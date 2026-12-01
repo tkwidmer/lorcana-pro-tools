@@ -68,6 +68,10 @@ export async function fetchRatings() {
   return publicFetch('?endpoint=ratings')
 }
 
+export async function searchRatings(query) {
+  return publicFetch(`?endpoint=ratings&q=${encodeURIComponent(query)}`)
+}
+
 export async function recomputeRatings() {
   return apiFetch('?endpoint=recompute-ratings', { method: 'POST' })
 }

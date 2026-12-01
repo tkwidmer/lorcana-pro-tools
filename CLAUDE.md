@@ -80,7 +80,7 @@ Pages in `src/pages/` are self-contained; shared logic lives in `src/lib/` as pu
 | `/field-breakdown` | `FieldBreakdownPage` | A room's decklists (pasted or carde.io PDF) → ink pairs for the Stream Overlay |
 | `/tournament-lookup` | `TournamentLookupPage` | Ravensburger live standings, ID analysis, pairing history, ink-pair metagame and matchup matrix |
 | `/results`, `/results/events/:id`, `/results/players/:id` | `Results*Page` | Public Tournament History archive |
-| `/results/ratings` | `ResultsRatingsPage` | Glicko player ratings over the archive, top 100 established players |
+| `/results/ratings` | `ResultsRatingsPage` | Glicko player ratings over the archive, top 100 established players, and a name search over every rated player |
 | `/teams`, `/teams/:slug`, `/teams/:slug/manage` | `TeamsPage`, `TeamPage`, `TeamManagePage` | Team Tracker: directory, a team's roster and archive results and the live majors its players are in, and the roster editor (admin or the team's manager) |
 | `/lore-tracker` | `LoreTrackerPage` | Mobile lore counter |
 | `/store-lookup` | `StoreLookupPage` | RPH store details and store-tier status |

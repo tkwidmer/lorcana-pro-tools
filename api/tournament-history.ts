@@ -34,6 +34,7 @@ import {
   getMajorParents,
   recomputeRatings,
   getTopRatings,
+  searchRatings,
   getPlayerRating,
   setStandingInks,
 } from './_lib/tournamentHistorySupabase.js'
@@ -517,32 +518,44 @@ async function handlePlayer(req: VercelRequest, res: VercelResponse) {
   }
 }
 
-const RATINGS_LIMIT = 100
+// ponytail: supabase-js caps a request at 1,000 rows; page with .range() once
+// established players near that (647 in Dec 2026).
+const RATINGS_LIMIT = 1000
 
-// The leaderboard: the top established players, each with the change from
-// their previous rated event.
-async function handleRatings(_req: VercelRequest, res: VercelResponse) {
+function ratingRow(r: any) {
+  const prev = r.history[r.history.length - 2]
+  return {
+    playerId: r.player_id,
+    playerName: r.player_name,
+    rating: Number(r.rating),
+    rd: Number(r.rd),
+    matches: r.matches,
+    wins: r.wins,
+    losses: r.losses,
+    draws: r.draws,
+    lastEventDate: r.last_event_date,
+    delta: prev ? Number(r.rating) - prev.rating : null,
+  }
+}
+
+// The leaderboard: every established player, each with the change from their
+// previous rated event. The page shows the top 100; `?q=` searches every rated
+// player by name, provisional ones included, and the page takes the rank of
+// an established one from the leaderboard.
+async function handleRatings(req: VercelRequest, res: VercelResponse) {
+  const q = str(req.query.q)?.trim()
   try {
+    if (q !== undefined) {
+      if (q.length < SEARCH_MIN_CHARS) return res.status(200).json({ players: [] })
+      const rows = await searchRatings(q)
+      res.setHeader('Cache-Control', SEARCH_CACHE)
+      return res.status(200).json({ players: rows.map(ratingRow) })
+    }
     const rows = await getTopRatings(RATINGS_LIMIT)
     res.setHeader('Cache-Control', PUBLIC_CACHE)
     return res.status(200).json({
       updatedAt: rows[0]?.updated_at ?? null,
-      players: rows.map((r: any, i: number) => {
-        const prev = r.history[r.history.length - 2]
-        return {
-          rank: i + 1,
-          playerId: r.player_id,
-          playerName: r.player_name,
-          rating: Number(r.rating),
-          rd: Number(r.rd),
-          matches: r.matches,
-          wins: r.wins,
-          losses: r.losses,
-          draws: r.draws,
-          lastEventDate: r.last_event_date,
-          delta: prev ? Number(r.rating) - prev.rating : null,
-        }
-      }),
+      players: rows.map((r: any, i: number) => ({ rank: i + 1, ...ratingRow(r) })),
     })
   } catch (err) {
     console.error('tournament-history ratings failed:', err instanceof Error ? err.message : err)

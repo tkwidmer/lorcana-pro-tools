@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchRatings } from '../lib/tournamentHistoryApi'
+import { fetchRatings, searchRatings } from '../lib/tournamentHistoryApi'
 import { formatEventDate, formatRating, formatRecord, ratingDelta } from '../lib/resultsArchive'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Card } from '../components/ui/Card'
+import { Input } from '../components/ui/Field'
 import { ArchiveFootnote, ArchiveLoading } from '../components/ResultsArchive'
 
 function deltaClass(delta) {
@@ -11,13 +12,44 @@ function deltaClass(delta) {
   return delta > 0 ? 'text-green-700' : 'text-red-700'
 }
 
+const TOP_N = 100
+const SEARCH_MIN_CHARS = 3 // matches the server's
+
 export function ResultsRatingsPage() {
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState(null)
 
   useEffect(() => {
     fetchRatings().then(setData).catch((e) => setError(e.message))
   }, [])
+
+  const needle = query.trim()
+  const searching = needle.length >= SEARCH_MIN_CHARS
+
+  useEffect(() => {
+    if (!searching) return
+    let stale = false
+    const timer = setTimeout(() => {
+      searchRatings(needle)
+        .then((r) => !stale && setResults({ needle, players: r.players }))
+        .catch((e) => !stale && setError(e.message))
+    }, 250)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [needle, searching])
+
+  // A searched player's rank comes from the leaderboard; provisional ones have none.
+  const rankById = new Map((data?.players ?? []).map((p) => [p.playerId, p.rank]))
+  const searchDone = searching && results?.needle === needle
+  const shown = !data
+    ? []
+    : searching
+      ? (searchDone ? results.players : []).map((p) => ({ ...p, rank: rankById.get(p.playerId) ?? null }))
+      : data.players.slice(0, TOP_N)
 
   return (
     <div className="w-full px-6 py-8">
@@ -41,6 +73,17 @@ export function ResultsRatingsPage() {
           <p className="text-sm text-gray-500">No ranked players yet.</p>
         ) : (
           <div className="overflow-x-auto">
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search every rated player"
+              aria-label="Search players"
+              className="mb-4 max-w-sm"
+            />
+            {searching && !searchDone && <ArchiveLoading />}
+            {searchDone && shown.length === 0 && <p className="text-sm text-gray-500">No rated player matches “{needle}”.</p>}
+            {searchDone && shown.length === 50 && <p className="text-xs text-gray-500 mb-2">Showing the 50 highest rated matches; type more of the name to narrow it.</p>}
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-gray-500 border-b border-gray-200">
@@ -54,9 +97,11 @@ export function ResultsRatingsPage() {
                 </tr>
               </thead>
               <tbody>
-                {data.players.map((p) => (
+                {shown.map((p) => (
                   <tr key={p.playerId} className="border-b border-gray-100">
-                    <td className="py-2 pr-4 text-right tabular-nums text-gray-500">{p.rank}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums text-gray-500" title={p.rank == null ? 'Provisional: rating deviation above 100' : undefined}>
+                      {p.rank ?? '–'}
+                    </td>
                     <td className="py-2 pr-4">
                       <Link to={`/results/players/${p.playerId}`} className="font-medium text-gray-900 hover:underline">
                         {p.playerName ?? p.playerId}

@@ -522,6 +522,20 @@ export async function getTopRatings(limit: number) {
   return data ?? []
 }
 
+// Every rated player whose name contains the query, established or not,
+// highest rated first.
+export async function searchRatings(query: string, limit = 50) {
+  const supabase = getSupabaseServiceClient()
+  const { data, error } = await supabase
+    .from('tournament_history_ratings')
+    .select(RATING_COLUMNS)
+    .ilike('player_name', `%${query}%`)
+    .order('rating', { ascending: false })
+    .limit(limit)
+  if (error) throw error
+  return data ?? []
+}
+
 // One player's rating with their rank among established players (null when
 // provisional), or null when they have no rated match.
 export async function getPlayerRating(playerId: string) {

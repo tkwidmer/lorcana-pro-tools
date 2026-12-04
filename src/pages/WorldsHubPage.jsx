@@ -12,7 +12,7 @@ import {
   fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches,
   fetchAllRegistrations, fetchDeck, mapWithConcurrency, matchResultForPlayer,
 } from '../lib/tournamentApi'
-import { WORLDS_EVENT_ID, WORLDS_FORMATS, deckSummary, withDeckInks, cardUsage, deckField } from '../lib/worldsHub'
+import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, deckSummary, withDeckInks, cardUsage, deckField } from '../lib/worldsHub'
 
 const RPH_URL = `https://tcg.ravensburgerplay.com/events/${WORLDS_EVENT_ID}`
 const pct = (n, d) => (d ? `${((n / d) * 100).toFixed(0)}%` : '—')
@@ -124,8 +124,15 @@ function StandingsTab({ rows, decks, matches, cardIndex }) {
                 <tr className="border-t border-gray-100 cursor-pointer hover:bg-gray-50" onClick={() => setOpen(open === id ? null : id)}>
                   <td className="px-4 py-2.5 font-mono text-gray-700">{entry.rank ?? '—'}</td>
                   <td className="px-4 py-2.5">
-                    <div className="font-medium text-gray-900">{entry.user_event_status.best_identifier}</div>
-                    <div className="text-xs text-gray-400">{entry.player.best_identifier}</div>
+                    <div className="flex items-center gap-3">
+                      {WORLDS_PHOTO_IDS.has(id)
+                        ? <img src={`/worlds/photos/${id}.jpg`} alt="" className="h-10 w-10 rounded-full object-cover" />
+                        : <div className="h-10 w-10 rounded-full bg-gray-100" />}
+                      <div>
+                        <div className="font-medium text-gray-900">{entry.user_event_status.best_identifier}</div>
+                        <div className="text-xs text-gray-400">{entry.player.best_identifier}</div>
+                      </div>
+                    </div>
                   </td>
                   <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_record}</td>
                   <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_points}</td>

@@ -16,6 +16,11 @@ export const WORLDS_FORMATS = [
   { key: 'sealed', label: 'Super Sealed', eventId: '1298647', phases: ['Phase 1'] },
 ]
 
+// Players with a headshot at /worlds/photos/<RPH user id>.jpg, cropped from
+// the official player cards and matched to the roster by name. Carlos Franco
+// is "Junior F" (CarlGoBoom) and David Solberg "Dave S" (Attackfortwo) there.
+export const WORLDS_PHOTO_IDS = new Set([41871, 22772, 7157, 23822, 7566, 29320, 227959, 42681, 7337, 74838, 15193, 31078])
+
 // A Play Hub deck → { id, inks, cards: [{ name, count }] }. The deck's
 // `descriptor.values` are its inks (three or more in Sealed).
 export function deckSummary(deck) {

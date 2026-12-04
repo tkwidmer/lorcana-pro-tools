@@ -232,69 +232,78 @@ function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf, format
   )
 }
 
-function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, setFormat }) {
+function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, setFormat, inks, onInksChange }) {
+  // The ink filter looks at the constructed decks only: Super Sealed decks run three inks or more.
+  const shown = rows.filter((entry) => !inks.length || ['core', 'infinity'].some((f) => hasInks(decks.byFormat[f].get(String(entry.player.id)), inks)))
   return (
-    <div className="border border-gray-200 rounded-lg overflow-x-auto">
-      <table className="w-full text-sm min-w-[640px]">
-        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-          <tr>
-            <th className="text-left px-4 py-2">#</th>
-            <th className="text-left px-4 py-2">Player</th>
-            <th className="text-right px-4 py-2">Record</th>
-            <th className="text-right px-4 py-2">Pts</th>
-            {WORLDS_FORMATS.map((f) => <th key={f.key} className="text-left px-4 py-2" title={`Deck inks and record in the ${f.label} Swiss rounds`}>{f.label}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((entry) => {
-            const id = entry.player.id
-            const parts = swissRecords(matches, id)
-            return (
-              <Fragment key={id}>
-                <tr ref={open === id ? scrollToOnce : undefined} className="border-t border-gray-100 cursor-pointer hover:bg-gray-50" onClick={() => setOpen(open === id ? null : id)}>
-                  <td className="px-4 py-2.5 font-mono text-gray-700">{entry.rank ?? '—'}</td>
-                  <td className="px-4 py-2.5">
-                    <div className="flex items-center gap-3">
-                      {WORLDS_PHOTO_IDS.has(id)
-                        ? <img src={`/worlds/photos/${id}.jpg`} alt="" className="h-10 w-10 rounded-full object-cover" />
-                        : <div className="h-10 w-10 rounded-full bg-gray-100" />}
-                      <div>
-                        <div className="font-medium text-gray-900">{entry.user_event_status.best_identifier}</div>
-                        <div className="text-xs text-gray-400">{entry.player.best_identifier}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_record}</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_points}</td>
-                  {WORLDS_FORMATS.map((f) => (
-                    <td key={f.key} className="px-4 py-2.5">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <InkToggles inks={inks} onChange={onInksChange} />
+        <span className="text-xs text-gray-500">Filters by Core and Infinity decks</span>
+      </div>
+      <div className="border border-gray-200 rounded-lg overflow-x-auto">
+        <table className="w-full text-sm min-w-[640px]">
+          <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+            <tr>
+              <th className="text-left px-4 py-2">#</th>
+              <th className="text-left px-4 py-2">Player</th>
+              <th className="text-right px-4 py-2">Record</th>
+              <th className="text-right px-4 py-2">Pts</th>
+              {WORLDS_FORMATS.map((f) => <th key={f.key} className="text-left px-4 py-2" title={`Deck inks and record in the ${f.label} Swiss rounds`}>{f.label}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((entry) => {
+              const id = entry.player.id
+              const parts = swissRecords(matches, id)
+              return (
+                <Fragment key={id}>
+                  <tr ref={open === id ? scrollToOnce : undefined} className="border-t border-gray-100 cursor-pointer hover:bg-gray-50" onClick={() => setOpen(open === id ? null : id)}>
+                    <td className="px-4 py-2.5 font-mono text-gray-700">{entry.rank ?? '—'}</td>
+                    <td className="px-4 py-2.5">
                       <div className="flex items-center gap-3">
-                        <InkIcons colors={decks.byFormat[f.key].get(String(id))?.inks ?? []} size={18} />
-                        {parts[f.key] && <span className="font-mono text-gray-700">{record(parts[f.key])}</span>}
+                        {WORLDS_PHOTO_IDS.has(id)
+                          ? <img src={`/worlds/photos/${id}.jpg`} alt="" className="h-10 w-10 rounded-full object-cover" />
+                          : <div className="h-10 w-10 rounded-full bg-gray-100" />}
+                        <div>
+                          <div className="font-medium text-gray-900">{entry.user_event_status.best_identifier}</div>
+                          <div className="text-xs text-gray-400">{entry.player.best_identifier}</div>
+                        </div>
                       </div>
                     </td>
-                  ))}
-                </tr>
-                {open === id && (
-                  <tr className="bg-gray-50">
-                    <td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-4">
-                      <PlayerPanel entry={entry} total={rows.length} decks={decks} matches={matches} cardIndex={cardIndex} format={format} setFormat={setFormat}
-                        recordOf={(pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? ''} />
-                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_record}</td>
+                    <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_points}</td>
+                    {WORLDS_FORMATS.map((f) => (
+                      <td key={f.key} className="px-4 py-2.5">
+                        <div className="flex items-center gap-3">
+                          <InkIcons colors={decks.byFormat[f.key].get(String(id))?.inks ?? []} size={18} />
+                          {parts[f.key] && <span className="font-mono text-gray-700">{record(parts[f.key])}</span>}
+                        </div>
+                      </td>
+                    ))}
                   </tr>
-                )}
-                {entry.rank === WORLDS_TOP_CUT && (
-                  <tr className="border-t-2 border-forge">
-                    <td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-1.5 text-xs font-display uppercase tracking-wide text-forge-ink">
-                      Top {WORLDS_TOP_CUT} cut · projected line {WORLDS_CUT_LINE.points} pts ({WORLDS_CUT_LINE.record}): 8-3 is safe, 7-4 goes to tiebreakers
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            )
-          })}
-        </tbody>
-      </table>
+                  {open === id && (
+                    <tr className="bg-gray-50">
+                      <td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-4">
+                        <PlayerPanel entry={entry} total={rows.length} decks={decks} matches={matches} cardIndex={cardIndex} format={format} setFormat={setFormat}
+                          recordOf={(pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? ''} />
+                      </td>
+                    </tr>
+                  )}
+                  {entry.rank === WORLDS_TOP_CUT && (
+                    <tr className="border-t-2 border-forge">
+                      <td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-1.5 text-xs font-display uppercase tracking-wide text-forge-ink">
+                        Top {WORLDS_TOP_CUT} cut · projected line {WORLDS_CUT_LINE.points} pts ({WORLDS_CUT_LINE.record}): 8-3 is safe, 7-4 goes to tiebreakers
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              )
+            })}
+            {!shown.length && <tr><td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-6 text-center text-gray-500">No player's Core or Infinity deck has those inks.</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
@@ -406,6 +415,27 @@ function ArchetypeTable({ rows, total, structure }) {
   )
 }
 
+// One toggle per ink; `inks` is the selection, deep-linked as ?ink=.
+function InkToggles({ inks, onChange }) {
+  return (
+    <div className="flex gap-1">
+      {VALID_INKS.map((ink) => (
+        <button
+          key={ink}
+          type="button"
+          aria-pressed={inks.includes(ink)}
+          onClick={() => onChange(inks.includes(ink) ? inks.filter((i) => i !== ink) : [...inks, ink])}
+          className={`p-1 rounded border-2 transition-opacity ${inks.includes(ink) ? 'border-forge bg-forge-soft' : 'border-transparent opacity-40 hover:opacity-80'}`}
+        >
+          <InkIcon color={ink} size={24} label={ink.charAt(0).toUpperCase() + ink.slice(1)} />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const hasInks = (deck, inks) => !!deck && inks.every((i) => deck.inks.includes(i))
+
 // Every card in the format, by how many decks run it; with a Top 8, how many
 // of the Top 8's decks do.
 function TopCardsTab({ decks, top8Decks, cardIndex, search, onSearchChange, inks, onInksChange }) {
@@ -413,24 +443,11 @@ function TopCardsTab({ decks, top8Decks, cardIndex, search, onSearchChange, inks
   const top8 = useMemo(() => top8Decks && new Map(cardUsage(top8Decks).map((r) => [r.name, r.decks])), [top8Decks])
   const term = search.trim().toLowerCase()
   const shown = rows.filter((r) => (!term || r.name.toLowerCase().includes(term)) && (!inks.length || r.inks.some((i) => inks.includes(i))))
-  const toggleInk = (ink) => onInksChange(inks.includes(ink) ? inks.filter((i) => i !== ink) : [...inks, ink])
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <Input type="search" value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search cards" className="max-w-xs" />
-        <div className="flex gap-1">
-          {VALID_INKS.map((ink) => (
-            <button
-              key={ink}
-              type="button"
-              aria-pressed={inks.includes(ink)}
-              onClick={() => toggleInk(ink)}
-              className={`p-1 rounded border-2 transition-opacity ${inks.includes(ink) ? 'border-forge bg-forge-soft' : 'border-transparent opacity-40 hover:opacity-80'}`}
-            >
-              <InkIcon color={ink} size={24} label={ink.charAt(0).toUpperCase() + ink.slice(1)} />
-            </button>
-          ))}
-        </div>
+        <InkToggles inks={inks} onChange={onInksChange} />
       </div>
       <div className="border border-gray-200 rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
@@ -462,14 +479,17 @@ function TopCardsTab({ decks, top8Decks, cardIndex, search, onSearchChange, inks
 }
 
 // One format's decklists, grouped by inks, most-played combination first.
-function DecklistsTab({ format, decks: allDecks, names, cardIndex, archetypes, search, onSearchChange }) {
+function DecklistsTab({ format, decks: allDecks, names, cardIndex, archetypes, search, onSearchChange, inks, onInksChange }) {
   const term = search.trim().toLowerCase()
-  const decks = term ? new Map([...allDecks].filter(([id]) => names.get(id)?.toLowerCase().includes(term))) : allDecks
+  const decks = new Map([...allDecks].filter(([id, d]) => (!term || names.get(id)?.toLowerCase().includes(term)) && hasInks(d, inks)))
   const groups = deckField([...decks.values()])
   return (
     <div className="space-y-8">
-      <Input type="search" value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search players" className="max-w-xs" />
-      {!groups.length && <p className="text-sm text-gray-500">No player matches "{search}".</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <Input type="search" value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search players" className="max-w-xs" />
+        <InkToggles inks={inks} onChange={onInksChange} />
+      </div>
+      {!groups.length && <p className="text-sm text-gray-500">No deck matches.</p>}
       {groups.map((g) => (
         <details key={g.key} open className="group">
           <summary className="cursor-pointer list-none">
@@ -509,7 +529,8 @@ export function WorldsHubPage() {
   const [error, setError] = useState(null)
   // Deep links: ?tab=, ?format= (the format picker and a player's deck tab),
   // ?player= (the Standings drill-in, by RPH user id), ?q= (Pairings search)
-  // ?card= and ?ink= (Top Cards search and ink filter) and ?name= (Decklists search).
+  // ?card= (Top Cards search), ?name= (Decklists search) and ?ink= (the ink
+  // filter on Standings, Top Cards and Decklists).
   const [params, setParams] = useSearchParams()
   const setParam = (key, value, fallback) => setParams((prev) => {
     const next = new URLSearchParams(prev)
@@ -529,8 +550,8 @@ export function WorldsHubPage() {
   const setSearchTerm = (q) => setParam('q', q, '')
   const cardSearch = params.get('card') ?? ''
   const setCardSearch = (q) => setParam('card', q, '')
-  const cardInks = params.get('ink')?.split(',').filter((i) => VALID_INKS.includes(i)) ?? []
-  const setCardInks = (inks) => setParam('ink', inks.join(','), '')
+  const inkFilter = params.get('ink')?.split(',').filter((i) => VALID_INKS.includes(i)) ?? []
+  const setInkFilter = (inks) => setParam('ink', inks.join(','), '')
   const deckSearch = params.get('name') ?? ''
   const setDeckSearch = (q) => setParam('name', q, '')
 
@@ -621,7 +642,7 @@ export function WorldsHubPage() {
             </div>
           )}
           {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex}
-            open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} />}
+            open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} inks={inkFilter} onInksChange={setInkFilter} />}
           {tab === 'meta' && fmt.queue && (
             <div className="mb-4 flex gap-1">
               <Button size="sm" variant={metaBy === 'inks' ? 'primary' : 'secondary'} onClick={() => setMetaBy('inks')}>Ink pairs</Button>
@@ -647,11 +668,11 @@ export function WorldsHubPage() {
               cardIndex={cardIndex}
               search={cardSearch}
               onSearchChange={setCardSearch}
-              inks={cardInks}
-              onInksChange={setCardInks}
+              inks={inkFilter}
+              onInksChange={setInkFilter}
             />
           )}
-          {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} archetypes={archetypes?.[format]} search={deckSearch} onSearchChange={setDeckSearch} />}
+          {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} archetypes={archetypes?.[format]} search={deckSearch} onSearchChange={setDeckSearch} inks={inkFilter} onInksChange={setInkFilter} />}
         </>
       )}
       <p className="mt-8 text-xs text-gray-500">

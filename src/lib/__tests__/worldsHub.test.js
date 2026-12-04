@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deckSummary, withDeckInks, cardUsage, deckField } from '../worldsHub'
+import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords } from '../worldsHub'
 import { inkPairMeta } from '../tournamentInks'
 
 const card = (display_name, quantity) => ({ quantity, card: { display_name } })
@@ -65,5 +65,29 @@ describe('cardUsage and deckField', () => {
       { key: 'amber/sapphire', inks: ['amber', 'sapphire'], players: 2 },
       { key: 'amethyst/ruby/steel', inks: ['amethyst', 'ruby', 'steel'], players: 1 },
     ])
+  })
+})
+
+describe('swissRecords', () => {
+  const m = (phase_name, winner, extra = {}) => ({
+    phase_name,
+    status: 'COMPLETE',
+    winning_player: winner,
+    games_won_by_winner: 2,
+    games_won_by_loser: 0,
+    player_match_relationships: [{ player: { id: 1 }, user_event_status: {} }, { player: { id: 2 }, user_event_status: {} }],
+    ...extra,
+  })
+
+  it('splits a player\'s record by format, Swiss only', () => {
+    const matches = [
+      m('Phase 1', 1), m('Phase 1', 2), m('Phase 1', 1, { match_is_bye: true, player_match_relationships: [{ player: { id: 1 }, user_event_status: {} }] }),
+      m('Phase 2', 1), m('Phase 2', null, { match_is_intentional_draw: true }), m('Phase 2', null, { status: 'IN_PROGRESS' }),
+      m('Phase 4', 1),
+    ]
+    expect(swissRecords(matches, 1)).toEqual({
+      sealed: { wins: 2, losses: 1, draws: 0 },
+      core: { wins: 1, losses: 0, draws: 1 },
+    })
   })
 })

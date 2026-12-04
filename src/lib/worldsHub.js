@@ -4,16 +4,18 @@
 // per player, joined to the main event's results by RPH user id (a
 // registration's user.id is a match or standings row's player.id).
 import { resolveColors } from './inkColors'
+import { matchResultForPlayer } from './tournamentApi'
 
 export const WORLDS_EVENT_ID = '1294131'
 
-// Which main-event phases play which format, from the published schedule
-// (Fri: Super Sealed ×3, Core ×4; Sat: Infinity ×4, Core top 8). Matches
-// carry their phase's `phase_name`.
+// Which main-event phases play which format, in event order, from the
+// published schedule (Fri: Super Sealed ×3 rounds, Core ×4; Sat: Infinity ×4,
+// then the Core top 8). `swiss` is the format's Swiss phase. Matches carry
+// their phase's `phase_name`.
 export const WORLDS_FORMATS = [
-  { key: 'core', label: 'Core', eventId: '1294131', phases: ['Phase 2', 'Phase 4'] },
-  { key: 'infinity', label: 'Infinity', eventId: '1294133', phases: ['Phase 3'] },
-  { key: 'sealed', label: 'Super Sealed', eventId: '1298647', phases: ['Phase 1'] },
+  { key: 'sealed', label: 'Super Sealed', eventId: '1298647', phases: ['Phase 1'], swiss: 'Phase 1' },
+  { key: 'core', label: 'Core', eventId: '1294131', phases: ['Phase 2', 'Phase 4'], swiss: 'Phase 2' },
+  { key: 'infinity', label: 'Infinity', eventId: '1294133', phases: ['Phase 3'], swiss: 'Phase 3' },
 ]
 
 // Players with a headshot at /worlds/photos/<RPH user id>.jpg, cropped from
@@ -81,4 +83,23 @@ export function deckField(decks) {
     rows.get(key).players++
   }
   return [...rows.values()].sort((a, b) => b.players - a.players || a.key.localeCompare(b.key))
+}
+
+// A player's record in each format's Swiss rounds: { sealed: { wins, losses,
+// draws }, ... }, a format with no finished match left out. A bye counts as a
+// win (it scores as one); unfinished matches are skipped.
+export function swissRecords(matches, playerId) {
+  const out = {}
+  for (const f of WORLDS_FORMATS) {
+    const rec = { wins: 0, losses: 0, draws: 0 }
+    for (const m of matches) {
+      if (m.phase_name !== f.swiss || !m.player_match_relationships.some((r) => r.player?.id === playerId)) continue
+      const { result } = matchResultForPlayer(m, playerId)
+      if (result === 'WIN' || result === 'BYE') rec.wins++
+      else if (result === 'LOSS') rec.losses++
+      else if (result === 'DRAW') rec.draws++
+    }
+    if (rec.wins + rec.losses + rec.draws) out[f.key] = rec
+  }
+  return out
 }

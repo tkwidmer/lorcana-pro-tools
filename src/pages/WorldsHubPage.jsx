@@ -12,9 +12,10 @@ import {
   fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches,
   fetchAllRegistrations, fetchDeck, mapWithConcurrency, matchResultForPlayer,
 } from '../lib/tournamentApi'
-import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, deckSummary, withDeckInks, cardUsage, deckField } from '../lib/worldsHub'
+import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckSummary, withDeckInks, cardUsage, deckField } from '../lib/worldsHub'
 
 const RPH_URL = `https://tcg.ravensburgerplay.com/events/${WORLDS_EVENT_ID}`
+const record = ({ wins, losses, draws }) => `${wins}-${losses}${draws ? `-${draws}` : ''}`
 const pct = (n, d) => (d ? `${((n / d) * 100).toFixed(0)}%` : '—')
 
 // Every player's submitted deck in each format: the three events'
@@ -113,12 +114,13 @@ function StandingsTab({ rows, decks, matches, cardIndex }) {
             <th className="text-left px-4 py-2">Player</th>
             <th className="text-right px-4 py-2">Record</th>
             <th className="text-right px-4 py-2">Pts</th>
-            {WORLDS_FORMATS.map((f) => <th key={f.key} className="text-left px-4 py-2">{f.label}</th>)}
+            {WORLDS_FORMATS.map((f) => <th key={f.key} className="text-left px-4 py-2" title={`Deck inks and record in the ${f.label} Swiss rounds`}>{f.label}</th>)}
           </tr>
         </thead>
         <tbody>
           {rows.map((entry) => {
             const id = entry.player.id
+            const parts = swissRecords(matches, id)
             return (
               <Fragment key={id}>
                 <tr className="border-t border-gray-100 cursor-pointer hover:bg-gray-50" onClick={() => setOpen(open === id ? null : id)}>
@@ -138,7 +140,10 @@ function StandingsTab({ rows, decks, matches, cardIndex }) {
                   <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_points}</td>
                   {WORLDS_FORMATS.map((f) => (
                     <td key={f.key} className="px-4 py-2.5">
-                      <InkIcons colors={decks.byFormat[f.key].get(String(id))?.inks ?? []} size={18} />
+                      <div className="flex items-center gap-3">
+                        <InkIcons colors={decks.byFormat[f.key].get(String(id))?.inks ?? []} size={18} />
+                        {parts[f.key] && <span className="font-mono text-gray-700">{record(parts[f.key])}</span>}
+                      </div>
                     </td>
                   ))}
                 </tr>

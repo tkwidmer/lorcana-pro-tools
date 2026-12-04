@@ -4,7 +4,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Tabs, Tab } from '../components/ui/Tabs'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Field'
-import { InkIcons } from '../components/InkIcons'
+import { InkIcon, InkIcons } from '../components/InkIcons'
 import { DeckListCard, DeckActions } from '../components/DeckListCard'
 import { InkMetaTab, InkMatrixTab, ConversionTab } from '../components/InkPairStats'
 import { useCards } from '../hooks/useCards'
@@ -22,6 +22,7 @@ import {
   fetchAllRegistrations, fetchDeck, mapWithConcurrency, matchResultForPlayer,
 } from '../lib/tournamentApi'
 import { fetchStats } from '../lib/duelsApi'
+import { resolveColors, VALID_INKS } from '../lib/inkColors'
 import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, WORLDS_CUT_LINE, deckArchetypes, archetypeField } from '../lib/worldsHub'
 
 const RPH_URL = `https://tcg.ravensburgerplay.com/events/${WORLDS_EVENT_ID}`
@@ -407,14 +408,30 @@ function ArchetypeTable({ rows, total, structure }) {
 
 // Every card in the format, by how many decks run it; with a Top 8, how many
 // of the Top 8's decks do.
-function TopCardsTab({ decks, top8Decks, search, onSearchChange }) {
-  const rows = useMemo(() => cardUsage(decks), [decks])
+function TopCardsTab({ decks, top8Decks, cardIndex, search, onSearchChange, inks, onInksChange }) {
+  const rows = useMemo(() => cardUsage(decks).map((r) => ({ ...r, inks: resolveColors([cardIndex.get(toSimpleName(r.name))?.color]) })), [decks, cardIndex])
   const top8 = useMemo(() => top8Decks && new Map(cardUsage(top8Decks).map((r) => [r.name, r.decks])), [top8Decks])
   const term = search.trim().toLowerCase()
-  const shown = term ? rows.filter((r) => r.name.toLowerCase().includes(term)) : rows
+  const shown = rows.filter((r) => (!term || r.name.toLowerCase().includes(term)) && (!inks.length || r.inks.some((i) => inks.includes(i))))
+  const toggleInk = (ink) => onInksChange(inks.includes(ink) ? inks.filter((i) => i !== ink) : [...inks, ink])
   return (
     <div className="space-y-3">
-      <Input type="search" value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search cards" className="max-w-xs" />
+      <div className="flex flex-wrap items-center gap-3">
+        <Input type="search" value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search cards" className="max-w-xs" />
+        <div className="flex gap-1">
+          {VALID_INKS.map((ink) => (
+            <button
+              key={ink}
+              type="button"
+              aria-pressed={inks.includes(ink)}
+              onClick={() => toggleInk(ink)}
+              className={`p-1 rounded border-2 transition-opacity ${inks.includes(ink) ? 'border-forge bg-forge-soft' : 'border-transparent opacity-40 hover:opacity-80'}`}
+            >
+              <InkIcon color={ink} size={24} label={ink.charAt(0).toUpperCase() + ink.slice(1)} />
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="border border-gray-200 rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
@@ -429,14 +446,14 @@ function TopCardsTab({ decks, top8Decks, search, onSearchChange }) {
           <tbody>
             {shown.map((r) => (
               <tr key={r.name} className="border-t border-gray-100">
-                <td className="px-4 py-2 text-gray-900">{r.name}</td>
+                <td className="px-4 py-2 text-gray-900"><span className="inline-flex items-center gap-2"><InkIcons colors={r.inks} size={16} />{r.name}</span></td>
                 <td className="px-4 py-2 text-right font-mono text-gray-900">{r.decks}</td>
                 <td className="px-4 py-2 text-right font-mono text-gray-600">{pct(r.decks, decks.length)}</td>
                 <td className="px-4 py-2 text-right font-mono text-gray-600">{(r.copies / r.decks).toFixed(1)}</td>
                 {top8 && <td className="px-4 py-2 text-right font-mono text-gray-900">{top8.get(r.name) ?? 0}</td>}
               </tr>
             ))}
-            {!shown.length && <tr><td colSpan={top8 ? 5 : 4} className="px-4 py-6 text-center text-gray-500">No card in this format matches "{search}".</td></tr>}
+            {!shown.length && <tr><td colSpan={top8 ? 5 : 4} className="px-4 py-6 text-center text-gray-500">No card in this format matches.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -492,7 +509,7 @@ export function WorldsHubPage() {
   const [error, setError] = useState(null)
   // Deep links: ?tab=, ?format= (the format picker and a player's deck tab),
   // ?player= (the Standings drill-in, by RPH user id), ?q= (Pairings search)
-  // ?card= (Top Cards search) and ?name= (Decklists search).
+  // ?card= and ?ink= (Top Cards search and ink filter) and ?name= (Decklists search).
   const [params, setParams] = useSearchParams()
   const setParam = (key, value, fallback) => setParams((prev) => {
     const next = new URLSearchParams(prev)
@@ -512,6 +529,8 @@ export function WorldsHubPage() {
   const setSearchTerm = (q) => setParam('q', q, '')
   const cardSearch = params.get('card') ?? ''
   const setCardSearch = (q) => setParam('card', q, '')
+  const cardInks = params.get('ink')?.split(',').filter((i) => VALID_INKS.includes(i)) ?? []
+  const setCardInks = (inks) => setParam('ink', inks.join(','), '')
   const deckSearch = params.get('name') ?? ''
   const setDeckSearch = (q) => setParam('name', q, '')
 
@@ -625,8 +644,11 @@ export function WorldsHubPage() {
             <TopCardsTab
               decks={[...formatDecks.values()]}
               top8Decks={top8Ids && [...formatDecks].filter(([id]) => top8Ids.has(id)).map(([, d]) => d)}
+              cardIndex={cardIndex}
               search={cardSearch}
               onSearchChange={setCardSearch}
+              inks={cardInks}
+              onInksChange={setCardInks}
             />
           )}
           {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} archetypes={archetypes?.[format]} search={deckSearch} onSearchChange={setDeckSearch} />}

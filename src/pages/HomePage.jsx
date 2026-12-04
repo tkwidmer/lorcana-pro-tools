@@ -5,6 +5,9 @@ import { ToolIcon } from '../components/ToolIcon'
 import { Badge } from '../components/ui/Badge'
 
 const SUBSTACK_URL = 'https://inkbornforge.substack.com'
+// The Worlds 2026 Hub banner shows for the championship week only (checked
+// when the app loads).
+const SHOW_WORLDS_BANNER = Date.now() < Date.parse('2026-12-11T18:00:00Z')
 
 const CARD = 'group flex flex-col gap-3 bg-white border border-gray-200 border-b-[3px] rounded-lg p-5 hover:border-gray-900 transition-colors'
 
@@ -76,6 +79,23 @@ export function HomePage() {
   return (
     <div className="w-full px-6 py-8 flex flex-col gap-12">
       <div>
+        {SHOW_WORLDS_BANNER && (
+          <Link
+            to="/worlds"
+            className="group mb-4 flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg bg-ink text-on-ink px-6 py-4"
+          >
+            <span className="h-9 w-9 shrink-0 grid place-items-center rounded bg-forge text-on-forge">
+              <ToolIcon name="globe" />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-display text-lg uppercase tracking-wide">Worlds 2026 is this weekend</span>
+              <span className="block text-sm opacity-80">Live standings, all 38 players' Core, Infinity and Super Sealed decklists, and the meta by format.</span>
+            </span>
+            <span className="sm:ml-auto shrink-0 font-display text-sm uppercase tracking-wider text-forge group-hover:underline">
+              Open the Worlds Hub →
+            </span>
+          </Link>
+        )}
         <img
           src="/inkborn_forge_substack_header.png"
           alt="InkbornForge — Hone Your Approach, Sharpen Your Play"

@@ -14,6 +14,9 @@ const FEW = 5 // cells under this many matches are drawn faded
 const abbr = (ink) => ink.slice(0, 3).toUpperCase()
 export const pairAbbr = (inks) => inks.map(abbr).join('/')
 export const pairName = (inks) => inks.map((i) => i.toUpperCase()).join(' / ')
+// Room for the most inks on any row (Super Sealed decks run three or more):
+// icons are `size` wide, 4 apart (shareBrand drawInks).
+const inksWidth = (rows, size) => Math.max(2, ...rows.map((r) => r.inks.length)) * (size + 4)
 
 export function shareFilename(structure, name) {
   const slug = structure.eventName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -48,8 +51,8 @@ function drawHeader(ctx, w, pad, { mark, title, structure, progress }) {
   brandHeader(ctx, w, pad, { mark, title, name: structure.eventName, line: eventLine(structure, progress) })
 }
 
-function drawFooter(ctx, w, h, pad, note, cam) {
-  brandFooter(ctx, w, h, pad, { note, url: URL_TEXT, cam })
+function drawFooter(ctx, w, h, pad, note, cam, structure) {
+  brandFooter(ctx, w, h, pad, { note, url: structure.shareUrl ?? URL_TEXT, cam })
 }
 
 const pct = (v, digits = 1) => (v == null ? '—' : `${v.toFixed(digits)}%`)
@@ -85,8 +88,9 @@ export async function renderMetaShareImage({ matches, structure, standings, firs
   drawHeader(ctx, W, PAD, { mark, title: 'METAGAME', structure })
 
   const players = rows.reduce((s, r) => s + r.players, 0)
-  const NAME_X = PAD + 82
-  const BAR_X = PAD + 400
+  const NAME_X = PAD + 14 + inksWidth(rows, 30)
+  ctx.font = `600 24px ${DISPLAY}`
+  const BAR_X = Math.max(PAD + 400, NAME_X + Math.max(...rows.map((r) => ctx.measureText(pairName(r.inks)).width)) + 30)
   const BAR_W = W - PAD - BAR_X - 300 - rankCol
   const COLS = { players: W - PAD - 210 - rankCol, share: W - PAD - 110 - rankCol, win: W - PAD - rankCol, cut: W - PAD - (standings ? 100 : 0), best: W - PAD }
   const head = { font: `500 17px ${DISPLAY}`, color: MUTED, align: 'right' }
@@ -125,7 +129,48 @@ export async function renderMetaShareImage({ matches, structure, standings, firs
   const note = firstCut
     ? `${players.toLocaleString('en-US')} decks · win % vs other pairs, mirrors out · ${firstCut.label} % (× the field's ${pct(firstCut.field)})`
     : `${players.toLocaleString('en-US')} players with a submitted deck · win % vs other pairs, draws as half, mirrors left out`
-  drawFooter(ctx, W, H, PAD, note, cam)
+  drawFooter(ctx, W, H, PAD, note, cam, structure)
+  return canvas
+}
+
+// The field by ink pair from the decklists alone, before any match (Worlds
+// Hub): `rows` are worldsHub.js deckField() rows ({ key, inks, players }).
+export async function renderDeckFieldShareImage({ rows, structure, video }) {
+  const { icons, mark } = await loadAssets(rows.map((r) => r.inks))
+  const PAD = 56
+  const TOP = 236
+  const { W, H, ROW, dpr, cam } = layout({ video, w: 1200, top: TOP, bottom: 110, n: rows.length, row: 58 })
+  const { canvas, ctx } = newCanvas(W, H, dpr)
+  drawHeader(ctx, W, PAD, { mark, title: 'THE FIELD', structure, progress: 'Submitted decklists' })
+
+  const players = rows.reduce((s, r) => s + r.players, 0)
+  const NAME_X = PAD + 14 + inksWidth(rows, 30)
+  ctx.font = `600 24px ${DISPLAY}`
+  const BAR_X = NAME_X + Math.max(...rows.map((r) => ctx.measureText(pairName(r.inks)).width)) + 40
+  const COLS = { players: W - PAD - 130, share: W - PAD }
+  const BAR_W = COLS.players - 90 - BAR_X
+  const head = { font: `500 17px ${DISPLAY}`, color: MUTED, align: 'right' }
+  text(ctx, 'INK PAIR', NAME_X, TOP - 20, { ...head, align: 'left' })
+  text(ctx, 'PLAYERS', COLS.players, TOP - 20, head)
+  text(ctx, 'SHARE', COLS.share, TOP - 20, head)
+
+  const max = Math.max(...rows.map((r) => r.players))
+  rows.forEach((r, i) => {
+    const y = TOP + i * ROW
+    const mid = y + ROW / 2
+    if (i % 2 === 0) { ctx.fillStyle = INK_2; ctx.fillRect(PAD, y, W - PAD * 2, ROW) }
+    drawInks(ctx, icons, r.inks, PAD + 10, mid, 30)
+    text(ctx, pairName(r.inks), NAME_X, mid, { font: `600 24px ${DISPLAY}`, baseline: 'middle' })
+    const len = Math.max(4, (r.players / max) * BAR_W)
+    r.inks.forEach((ink, k) => {
+      ctx.fillStyle = INK_FILL[ink]
+      ctx.fillRect(BAR_X + (len / r.inks.length) * k, mid - 9, len / r.inks.length, 18)
+    })
+    text(ctx, String(r.players), COLS.players, mid, { font: `600 24px ${DISPLAY}`, align: 'right', baseline: 'middle' })
+    text(ctx, pct((r.players / players) * 100), COLS.share, mid, { font: `600 24px ${DISPLAY}`, color: FORGE, align: 'right', baseline: 'middle' })
+  })
+
+  drawFooter(ctx, W, H, PAD, `${players} submitted decklists · records and win rates once the first round is reported`, cam, structure)
   return canvas
 }
 
@@ -162,7 +207,7 @@ export async function renderMatchupShareImage({ matches, structure, standings, v
   }
   pairs.forEach((p, j) => {
     const cx = colX(j) + CELL / 2
-    drawInks(ctx, icons, p.inks, cx - 29, HEAD_TOP + 28, 26)
+    drawInks(ctx, icons, p.inks, cx - (p.inks.length * 30 - 4) / 2, HEAD_TOP + 28, 26)
     text(ctx, pairAbbr(p.inks), cx, HEAD_TOP + 66, { font: `600 18px ${DISPLAY}`, align: 'center' })
     text(ctx, p.share < 1 ? '<1%' : `${Math.round(p.share)}%`, cx, HEAD_TOP + 86, { font: `400 15px ${SANS}`, color: MUTED, align: 'center' })
   })
@@ -174,8 +219,9 @@ export async function renderMatchupShareImage({ matches, structure, standings, v
     ctx.fillStyle = INK_2
     roundRect(ctx, PAD, y, LABEL_W, ROW, 4); ctx.fill()
     drawInks(ctx, icons, row.inks, PAD + 10, mid, 26)
-    text(ctx, fitText(ctx, pairName(row.inks), LABEL_W - 82, `600 21px ${DISPLAY}`), PAD + 74, mid - 4, { font: `600 21px ${DISPLAY}` })
-    text(ctx, `${row.players} players · ${row.share < 1 ? '<1' : Math.round(row.share)}%`, PAD + 74, mid + 20, { font: `400 15px ${SANS}`, color: MUTED })
+    const labelX = PAD + 14 + inksWidth([row], 26)
+    text(ctx, fitText(ctx, pairName(row.inks), LABEL_W - (labelX - PAD) - 8, `600 21px ${DISPLAY}`), labelX, mid - 4, { font: `600 21px ${DISPLAY}` })
+    text(ctx, `${row.players} players · ${row.share < 1 ? '<1' : Math.round(row.share)}%`, labelX, mid + 20, { font: `400 15px ${SANS}`, color: MUTED })
 
     ctx.strokeStyle = FORGE
     ctx.lineWidth = 1.5
@@ -216,7 +262,7 @@ export async function renderMatchupShareImage({ matches, structure, standings, v
     })
   })
 
-  drawFooter(ctx, W, H, PAD, `Row deck's match win % vs column deck · draws count as half · small number = matches · faded = under ${FEW} matches · ${decided.toLocaleString('en-US')} matches between different pairs`, cam)
+  drawFooter(ctx, W, H, PAD, `Row deck's match win % vs column deck · draws count as half · small number = matches · faded = under ${FEW} matches · ${decided.toLocaleString('en-US')} matches between different pairs`, cam, structure)
   return canvas
 }
 
@@ -280,7 +326,7 @@ export async function renderTeamsShareImage({ rows, structure, video }) {
     text(ctx, `of ${r.rosterSize}${cut ? ` · ${r.summary.inCut} in top ${cut}` : ''}`, COLS.members, mid + 28, { font: `400 18px ${SANS}`, color: MUTED, align: 'right', baseline: 'middle' })
   })
 
-  drawFooter(ctx, W, H, PAD, 'Ranked by best individual placement · record is every member combined', cam)
+  drawFooter(ctx, W, H, PAD, 'Ranked by best individual placement · record is every member combined', cam, structure)
   return canvas
 }
 
@@ -294,7 +340,7 @@ export async function renderBestOfShareImage({ matches, structure, standings, st
   const { canvas, ctx } = newCanvas(W, H, dpr)
   drawHeader(ctx, W, PAD, { mark, title: 'BEST OF', structure, progress: standingsLabel })
 
-  const NAME_X = PAD + 100
+  const NAME_X = PAD + 32 + inksWidth(rows, 30)
   const COLS = { standing: W - PAD - 180, record: W - PAD - 10 }
   const head = { font: `500 17px ${DISPLAY}`, color: MUTED, align: 'right' }
   text(ctx, 'INKS', PAD + 10, TOP - 20, { ...head, align: 'left' })
@@ -319,7 +365,7 @@ export async function renderBestOfShareImage({ matches, structure, standings, st
     text(ctx, r.entry.match_record, COLS.record, mid, { font: `600 24px ${DISPLAY}`, color: FORGE, align: 'right', baseline: 'middle' })
   })
 
-  drawFooter(ctx, W, H, PAD, 'Highest standing on each ink pair wins its Best Of promo · others = tied with them on points', cam)
+  drawFooter(ctx, W, H, PAD, 'Highest standing on each ink pair wins its Best Of promo · others = tied with them on points', cam, structure)
   return canvas
 }
 
@@ -338,7 +384,7 @@ export async function renderConversionShareImage({ funnel, labels, structure, vi
   const { canvas, ctx } = newCanvas(W, H, dpr)
   drawHeader(ctx, W, PAD, { mark, title: 'CONVERSION', structure })
 
-  const NAME_X = PAD + 82
+  const NAME_X = PAD + 14 + inksWidth(rows, 30)
   // Columns hang from the right edge, so a wide video frame widens the name column.
   const DAY1_X = W - PAD - labels.length * STAGE_W
   const stageX = (i) => DAY1_X + (i + 1) * STAGE_W // right edge of the stage's block
@@ -368,6 +414,6 @@ export async function renderConversionShareImage({ funnel, labels, structure, vi
   })
 
   const fieldNote = labels.map((label, i) => `${label} ${field.stages[i].count.toLocaleString('en-US')} (${pct(field.stages[i].conversion)})`).join(' · ')
-  drawFooter(ctx, W, H, PAD, `${field.players.toLocaleString('en-US')} decks · ${fieldNote} · 1.25× = 25% better than the field`, cam)
+  drawFooter(ctx, W, H, PAD, `${field.players.toLocaleString('en-US')} decks · ${fieldNote} · 1.25× = 25% better than the field`, cam, structure)
   return canvas
 }

@@ -8,6 +8,11 @@ import { DeckListCard } from '../components/DeckListCard'
 import { InkMetaTab, InkMatrixTab, ConversionTab } from '../components/InkPairStats'
 import { useCards } from '../hooks/useCards'
 import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
+import { ShareDownloadLink } from '../components/ShareDownloadLink'
+import { MatchesTab } from '../components/MatchesTab'
+import { EliminationBracket } from '../components/EliminationBracket'
+import { usePairingBadges } from '../hooks/usePairingBadges'
+import { renderDeckFieldShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
 import { casterNotesPath } from '../lib/streamOverlay'
 import { buildCardIndex, toSimpleName } from '../lib/cardAnalysis'
 import { cardPath } from '../lib/cardPrintings'
@@ -149,7 +154,7 @@ function DeckView({ deck, cardIndex }) {
 function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf }) {
   const id = entry.player.id
   const parts = swissRecords(matches, id)
-  const [format, setFormat] = useState(WORLDS_FORMATS[0].key)
+  const [format, setFormat] = useState('core')
   const deck = decks.byFormat[format].get(String(id))
   const rounds = matches.filter((m) => m.player_match_relationships.some((r) => r.player?.id === id))
   const formatOf = (m) => WORLDS_FORMATS.find((f) => f.phases.includes(m.phase_name))
@@ -283,36 +288,39 @@ function StandingsTab({ rows, decks, matches, cardIndex }) {
 }
 
 // The field from the decklists alone, before the format's first round.
-function DeckFieldTable({ decks }) {
+function DeckFieldTable({ decks, structure }) {
   const rows = deckField(decks)
   return (
-    <div className="border border-gray-200 rounded-lg overflow-hidden">
-      <table className="w-full text-sm">
-        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-          <tr>
-            <th className="text-left px-4 py-2">Inks</th>
-            <th className="text-right px-4 py-2">Players</th>
-            <th className="text-right px-4 py-2">Share</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key} className="border-t border-gray-100">
-              <td className="px-4 py-2.5">
-                <span className="inline-flex items-center gap-2">
-                  <InkIcons colors={r.inks} size={18} />
-                  <span className="capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
-                </span>
-              </td>
-              <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.players}</td>
-              <td className="px-4 py-2.5 text-right font-mono text-gray-600">{pct(r.players, decks.length)}</td>
+    <div className="space-y-3">
+      <div className="border border-gray-200 rounded-lg overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+            <tr>
+              <th className="text-left px-4 py-2">Inks</th>
+              <th className="text-right px-4 py-2">Players</th>
+              <th className="text-right px-4 py-2">Share</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="px-4 py-2 text-xs text-gray-500 border-t border-gray-100">
-        From the {decks.length} submitted decklists. Records and win rates appear once this format's first round is reported.
-      </p>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key} className="border-t border-gray-100">
+                <td className="px-4 py-2.5">
+                  <span className="inline-flex items-center gap-2">
+                    <InkIcons colors={r.inks} size={18} />
+                    <span className="capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
+                  </span>
+                </td>
+                <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.players}</td>
+                <td className="px-4 py-2.5 text-right font-mono text-gray-600">{pct(r.players, decks.length)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="px-4 py-2 text-xs text-gray-500 border-t border-gray-100">
+          From the {decks.length} submitted decklists. Records and win rates appear once this format's first round is reported.
+        </p>
+      </div>
+      <ShareDownloadLink render={(video) => renderDeckFieldShareImage({ rows, structure, video })} filename={shareFilename(structure, `${structure.gameplayFormat.toLowerCase().replace(/ /g, '-')}-field`)} />
     </div>
   )
 }
@@ -396,6 +404,9 @@ export function WorldsHubPage() {
   const formatDecks = decks?.byFormat[format]
   const inksById = useMemo(() => new Map([...(formatDecks ?? [])].map(([id, d]) => [id, d.inks])), [formatDecks])
   const inkedMatches = useMemo(() => (live ? withDeckInks(live.matches, inksById) : []), [live, inksById])
+  // The share images read their format label and footer URL from the
+  // structure; the main event's format is Core.
+  const fmtStructure = useMemo(() => live && { ...live.structure, gameplayFormat: fmt.label, shareUrl: 'inkbornforge.com/worlds' }, [live, fmt])
   const formatMatches = useMemo(() => inkedMatches.filter((m) => fmt.phases.includes(m.phase_name)), [inkedMatches, fmt])
   // The Top 8: whoever plays in the bracket, once it is paired.
   const top8Ids = useMemo(() => {
@@ -405,6 +416,14 @@ export function WorldsHubPage() {
   const names = useMemo(() => new Map((decks?.roster ?? []).map((e) => [String(e.player.id), e.user_event_status.best_identifier])), [decks])
 
   const rows = live?.standings ?? decks?.roster ?? []
+  // Every match with each player's inks for the format its phase plays.
+  const pairingMatches = useMemo(() => (live && decks ? WORLDS_FORMATS.flatMap((f) => withDeckInks(
+    live.matches.filter((m) => f.phases.includes(m.phase_name)),
+    new Map([...decks.byFormat[f.key]].map(([id, d]) => [id, d.inks])),
+  )) : []), [live, decks])
+  const badges = usePairingBadges()
+  const [searchTerm, setSearchTerm] = useState('')
+  const notesPathFor = (p1, p2) => casterNotesPath(p1, p2, (pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? '', 'Disney Lorcana World Championship 2026', WORLDS_EVENT_ID)
   const cutsDecided = live?.structure.cuts.some((c) => c.fromRoundId)
   const progress = live?.structure.activeRoundNumber ? `Round ${live.structure.activeRoundNumber} of ${live.structure.totalSwissRounds} Swiss` : 'Not started yet'
 
@@ -417,25 +436,34 @@ export function WorldsHubPage() {
       />
       {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
       <Tabs className="mb-4">
-        {[['standings', 'Standings'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['cards', 'Top Cards'], ['decks', 'Decklists']].map(([key, label]) => (
+        {[['standings', 'Standings'], ['pairings', 'Pairings'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['cards', 'Top Cards'], ['decks', 'Decklists']].map(([key, label]) => (
           <Tab key={key} active={tab === key} onClick={() => setTab(key)}>{label}</Tab>
         ))}
       </Tabs>
-      {tab !== 'standings' && <div className="mb-4"><FormatPicker format={format} onChange={setFormat} /></div>}
+      {tab !== 'standings' && tab !== 'pairings' && <div className="mb-4"><FormatPicker format={format} onChange={setFormat} /></div>}
 
       {!decks || !live ? (
         <p className="text-sm text-gray-500">Loading standings and 114 decklists…</p>
       ) : (
         <>
+          {tab === 'pairings' && (
+            <div className="space-y-6">
+              {pairingMatches.some((m) => m.phase_name === live.structure.eliminationPhaseName) && (
+                <EliminationBracket allMatches={pairingMatches} phaseName={live.structure.eliminationPhaseName} notesPathFor={notesPathFor} badges={badges} favorites={{}} team={{}} currentEventId={WORLDS_EVENT_ID} />
+              )}
+              <MatchesTab allMatches={pairingMatches} matchesLoading={false} favorites={{}} team={{}} badges={badges}
+                searchTerm={searchTerm} onSearchChange={setSearchTerm} currentEventId={WORLDS_EVENT_ID} notesPathFor={notesPathFor} />
+            </div>
+          )}
           {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex} />}
           {tab === 'meta' && (formatMatches.length
-            ? <InkMetaTab allMatches={formatMatches} structure={live.structure} standings={live.standings} />
-            : <DeckFieldTable decks={[...formatDecks.values()]} />)}
+            ? <InkMetaTab allMatches={formatMatches} structure={fmtStructure} standings={live.standings} />
+            : <DeckFieldTable decks={[...formatDecks.values()]} structure={fmtStructure} />)}
           {tab === 'matrix' && (formatMatches.length
-            ? <InkMatrixTab allMatches={formatMatches} structure={live.structure} standings={live.standings} />
+            ? <InkMatrixTab allMatches={formatMatches} structure={fmtStructure} standings={live.standings} />
             : <p className="text-sm text-gray-500">Matchups fill in once {fmt.label}'s first round is reported.</p>)}
           {tab === 'conversion' && (cutsDecided
-            ? <ConversionTab allMatches={inkedMatches} structure={live.structure} />
+            ? <ConversionTab allMatches={inkedMatches} structure={fmtStructure} />
             : <p className="text-sm text-gray-500">Conversion to the Top 8 shows once the last Swiss round's standings are in. Pick a format to see the Top 8 by that format's decks.</p>)}
           {tab === 'cards' && (
             <TopCardsTab
@@ -446,6 +474,9 @@ export function WorldsHubPage() {
           {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} />}
         </>
       )}
+      <p className="mt-8 text-xs text-gray-500">
+        Player photos from <a href="https://www.instagram.com/p/DgXlYyoGQp0/" target="_blank" rel="noreferrer" className="underline hover:text-gray-900">OneMoreLore.au</a>.
+      </p>
     </div>
   )
 }

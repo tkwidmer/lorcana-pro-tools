@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords } from '../worldsHub'
+import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords, deckStats } from '../worldsHub'
 import { inkPairMeta } from '../tournamentInks'
 
 const card = (display_name, quantity) => ({ quantity, card: { display_name } })
@@ -88,6 +88,26 @@ describe('swissRecords', () => {
     expect(swissRecords(matches, 1)).toEqual({
       sealed: { wins: 2, losses: 1, draws: 0 },
       core: { wins: 1, losses: 0, draws: 1 },
+    })
+  })
+})
+
+describe('deckStats', () => {
+  it('counts cards, inkable copies, average cost, kinds and the curve', () => {
+    const c = (cost, type, inkwell, subtypes = []) => ({ cost, type, inkwell, subtypes })
+    const stats = deckStats([
+      { count: 4, card: c(0, 'Character', true) },
+      { count: 2, card: c(3, 'Action', false, ['Song']) },
+      { count: 2, card: c(2, 'Action', true) },
+      { count: 1, card: c(10, 'Item', false) },
+      { count: 3, card: null },
+    ])
+    expect(stats).toEqual({
+      cards: 12,
+      inkable: 6,
+      avgCost: (0 + 6 + 4 + 10) / 9,
+      kinds: { Characters: 4, Actions: 2, Songs: 2, Items: 1, Locations: 0 },
+      curve: [4, 2, 2, 0, 0, 0, 0, 0, 1],
     })
   })
 })

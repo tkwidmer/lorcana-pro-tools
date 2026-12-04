@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Tabs, Tab } from '../components/ui/Tabs'
 import { Button } from '../components/ui/Button'
@@ -8,11 +9,12 @@ import { InkMetaTab, InkMatrixTab, ConversionTab } from '../components/InkPairSt
 import { useCards } from '../hooks/useCards'
 import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
 import { buildCardIndex, toSimpleName } from '../lib/cardAnalysis'
+import { cardPath } from '../lib/cardPrintings'
 import {
   fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches,
   fetchAllRegistrations, fetchDeck, mapWithConcurrency, matchResultForPlayer,
 } from '../lib/tournamentApi'
-import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckSummary, withDeckInks, cardUsage, deckField } from '../lib/worldsHub'
+import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField } from '../lib/worldsHub'
 
 const RPH_URL = `https://tcg.ravensburgerplay.com/events/${WORLDS_EVENT_ID}`
 const record = ({ wins, losses, draws }) => `${wins}-${losses}${draws ? `-${draws}` : ''}`
@@ -63,12 +65,120 @@ function FormatPicker({ format, onChange }) {
   )
 }
 
-function PlayerDetail({ entry, decks, matches, cardIndex }) {
-  const id = entry.player.id
-  const rounds = matches.filter((m) => m.player_match_relationships.some((r) => r.player?.id === id))
-  const formatOf = (m) => WORLDS_FORMATS.find((f) => f.phases.includes(m.phase_name))?.label
+const deckEntries = (deck, cardIndex) =>
+  deck.cards.map((c) => ({ key: c.name, name: c.name, count: c.count, card: cardIndex.get(toSimpleName(c.name)) ?? null }))
+
+function Tile({ label, children }) {
+  return (
+    <div className="bg-white border border-gray-200 rounded-lg px-4 py-3 min-w-[8rem]">
+      <div className="text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</div>
+      <div className="mt-1 flex items-center gap-2 text-2xl font-display text-gray-900">{children}</div>
+    </div>
+  )
+}
+
+// The deck's cards as images, cheapest first, each with its copy count and a
+// link to its card page; a name LorcanaJSON doesn't know is a plain tile.
+function CardGrid({ entries }) {
+  const sorted = [...entries].sort((a, b) => (a.card?.cost ?? 99) - (b.card?.cost ?? 99) || a.name.localeCompare(b.name))
+  return (
+    <ul className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 gap-3">
+      {sorted.map((e) => (
+        <li key={e.key} className="relative">
+          {e.card ? (
+            <Link to={cardPath(e.card)} className="block">
+              <img src={e.card.images.thumbnail} alt={e.name} loading="lazy" className="w-full rounded-lg border border-gray-200 hover:border-gray-900" />
+            </Link>
+          ) : (
+            <div className="aspect-[5/7] rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs text-gray-600">{e.name}</div>
+          )}
+          <span className="absolute top-1.5 right-1.5 rounded bg-gray-900/85 px-1.5 py-0.5 font-display text-sm text-white">×{e.count}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function CostCurve({ curve }) {
+  const max = Math.max(...curve, 1)
+  return (
+    <div className="flex items-end gap-2 h-28">
+      {curve.map((n, i) => (
+        <div key={CURVE_LABELS[i]} className="flex-1 flex flex-col items-center justify-end h-full">
+          <span className="text-xs font-mono text-gray-700">{n || ''}</span>
+          <div className="w-full max-w-12 bg-forge rounded-t" style={{ height: `${(n / max) * 70}%`, minHeight: 2 }} />
+          <span className="text-xs text-gray-500 mt-1">{CURVE_LABELS[i]}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function DeckView({ deck, cardIndex }) {
+  const [view, setView] = useState('cards')
+  const [copied, setCopied] = useState(false)
+  const entries = deckEntries(deck, cardIndex)
+  const stats = deckStats(entries)
+  const copy = async () => {
+    await navigator.clipboard.writeText(entries.map((e) => `${e.count} ${e.name}`).join('\n'))
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-500">
+        <span><b className="text-gray-900">{stats.cards}</b> cards</span>
+        <span><b className="text-gray-900">{stats.inkable}</b> inkable</span>
+        {stats.avgCost != null && <span>avg cost <b className="text-gray-900">{stats.avgCost.toFixed(2)}</b></span>}
+        {Object.entries(stats.kinds).filter(([, n]) => n).map(([k, n]) => <span key={k}>{k} <b className="text-gray-900">{n}</b></span>)}
+      </div>
+      <div className="flex gap-1">
+        <Button size="sm" variant={view === 'cards' ? 'primary' : 'secondary'} onClick={() => setView('cards')}>Cards</Button>
+        <Button size="sm" variant={view === 'list' ? 'primary' : 'secondary'} onClick={() => setView('list')}>List</Button>
+        <Button size="sm" onClick={copy}>{copied ? 'Copied' : 'Copy list'}</Button>
+      </div>
+      <CostCurve curve={stats.curve} />
+      {view === 'cards' ? <CardGrid entries={entries} /> : <div className="max-w-md"><DeckListCard title="Decklist" entries={entries} /></div>}
+    </div>
+  )
+}
+
+// A player opened from Standings: photo, rank and records, each format's deck
+// behind a tab, and their rounds.
+function PlayerPanel({ entry, total, decks, matches, cardIndex }) {
+  const id = entry.player.id
+  const parts = swissRecords(matches, id)
+  const [format, setFormat] = useState(WORLDS_FORMATS[0].key)
+  const deck = decks.byFormat[format].get(String(id))
+  const rounds = matches.filter((m) => m.player_match_relationships.some((r) => r.player?.id === id))
+  const formatOf = (m) => WORLDS_FORMATS.find((f) => f.phases.includes(m.phase_name))?.label
+  const omw = entry.opponent_match_win_percentage
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap gap-6">
+        {WORLDS_PHOTO_IDS.has(id) && <img src={`/worlds/cards/${id}.jpg`} alt="" className="h-64 rounded-lg" />}
+        <div className="space-y-3">
+          <div>
+            <h2 className="font-display text-3xl uppercase tracking-wide text-gray-900">{entry.user_event_status.best_identifier}</h2>
+            <div className="text-gray-500">
+              Play Hub: {entry.player.best_identifier} ·{' '}
+              <Link to={`/results/players/${id}`} className="text-forge-ink hover:underline">Player page: past events →</Link>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Tile label="Rank">{entry.rank ?? '—'}<span className="text-base text-gray-400">/ {total}</span></Tile>
+            <Tile label="Record">{entry.match_record}</Tile>
+            <Tile label="Points">{entry.match_points}</Tile>
+            <Tile label="OMW">{omw == null ? '—' : `${(omw * 100).toFixed(1)}%`}</Tile>
+            {WORLDS_FORMATS.map((f) => (
+              <Tile key={f.key} label={f.label}>
+                {parts[f.key] ? record(parts[f.key]) : '0-0'}
+                <InkIcons colors={decks.byFormat[f.key].get(String(id))?.inks ?? []} size={18} />
+              </Tile>
+            ))}
+          </div>
+        </div>
+      </div>
       {rounds.length > 0 && (
         <table className="text-sm">
           <tbody>
@@ -86,18 +196,15 @@ function PlayerDetail({ entry, decks, matches, cardIndex }) {
           </tbody>
         </table>
       )}
-      <div className="grid gap-4 md:grid-cols-3">
-        {WORLDS_FORMATS.map((f) => {
-          const deck = decks.byFormat[f.key].get(String(id))
-          if (!deck) return <p key={f.key} className="text-sm text-gray-500">No {f.label} deck submitted.</p>
-          return (
-            <DeckListCard
-              key={f.key}
-              title={<span className="inline-flex items-center gap-2">{f.label} <InkIcons colors={deck.inks} size={18} /></span>}
-              entries={deck.cards.map((c) => ({ key: c.name, name: c.name, count: c.count, card: cardIndex.get(toSimpleName(c.name)) ?? null }))}
-            />
-          )
-        })}
+      <div>
+        <Tabs className="mb-4">
+          {WORLDS_FORMATS.map((f) => (
+            <Tab key={f.key} active={format === f.key} onClick={() => setFormat(f.key)}>
+              <InkIcons colors={decks.byFormat[f.key].get(String(id))?.inks ?? []} size={16} /> {f.label}
+            </Tab>
+          ))}
+        </Tabs>
+        {deck ? <DeckView key={format} deck={deck} cardIndex={cardIndex} /> : <p className="text-sm text-gray-500">No deck submitted.</p>}
       </div>
     </div>
   )
@@ -150,7 +257,7 @@ function StandingsTab({ rows, decks, matches, cardIndex }) {
                 {open === id && (
                   <tr className="bg-gray-50">
                     <td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-4">
-                      <PlayerDetail entry={entry} decks={decks} matches={matches} cardIndex={cardIndex} />
+                      <PlayerPanel entry={entry} total={rows.length} decks={decks} matches={matches} cardIndex={cardIndex} />
                     </td>
                   </tr>
                 )}
@@ -247,7 +354,7 @@ function DecklistsTab({ format, decks, names, cardIndex }) {
               <DeckListCard
                 key={`${format}-${id}`}
                 title={names.get(id)}
-                entries={d.cards.map((c) => ({ key: c.name, name: c.name, count: c.count, card: cardIndex.get(toSimpleName(c.name)) ?? null }))}
+                entries={deckEntries(d, cardIndex)}
               />
             ))}
           </div>

@@ -18,8 +18,9 @@ export const WORLDS_FORMATS = [
   { key: 'infinity', label: 'Infinity', eventId: '1294133', phases: ['Phase 3'], swiss: 'Phase 3' },
 ]
 
-// Players with a headshot at /worlds/photos/<RPH user id>.jpg, cropped from
-// the official player cards and matched to the roster by name. Carlos Franco
+// Players with an official player card at /worlds/cards/<RPH user id>.jpg
+// (name and flag, shown in the drill-in) and a headshot cropped from it at
+// /worlds/photos/<RPH user id>.jpg (standings rows), matched to the roster by name. Carlos Franco
 // is "Junior F" (CarlGoBoom), David Solberg "Dave S" (Attackfortwo) and Luke
 // Goodwin "Luke v" (vVonderland), Marfin Schlusche "Martin S", Zhen Ji
 // "JIANIAN W" (CharlesWang) and Zhuzhao "Hao Z" (real G).
@@ -102,4 +103,26 @@ export function swissRecords(matches, playerId) {
     if (rec.wins + rec.losses + rec.draws) out[f.key] = rec
   }
   return out
+}
+
+// The numbers above a deck: total cards, inkable copies, average cost, copies
+// by kind (songs apart from other actions) and the cost curve (≤1, 2…8, 9+).
+// `entries` are { count, card } with `card` a LorcanaJSON card, null when the
+// name didn't match one (counted in `cards` only).
+export const CURVE_LABELS = ['≤1', '2', '3', '4', '5', '6', '7', '8', '9+']
+export function deckStats(entries) {
+  const kinds = { Characters: 0, Actions: 0, Songs: 0, Items: 0, Locations: 0 }
+  const curve = CURVE_LABELS.map(() => 0)
+  let cards = 0, inkable = 0, costSum = 0, matched = 0
+  for (const { count, card } of entries) {
+    cards += count
+    if (!card) continue
+    matched += count
+    costSum += card.cost * count
+    if (card.inkwell) inkable += count
+    const kind = card.type === 'Action' ? (card.subtypes?.includes('Song') ? 'Songs' : 'Actions') : `${card.type}s`
+    kinds[kind] += count
+    curve[Math.min(Math.max(card.cost, 1), 9) - 1] += count
+  }
+  return { cards, inkable, avgCost: matched ? costSum / matched : null, kinds, curve }
 }

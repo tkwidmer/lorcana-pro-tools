@@ -85,10 +85,11 @@ function Tile({ label, children }) {
 
 // The deck's cards as images, cheapest first, each with its copy count and a
 // link to its card page; a name LorcanaJSON doesn't know is a plain tile.
-function CardGrid({ entries }) {
+// `small` packs a whole deck into a row or two, for the Decklists tab.
+function CardGrid({ entries, small = false }) {
   const sorted = [...entries].sort((a, b) => (a.card?.cost ?? 99) - (b.card?.cost ?? 99) || a.name.localeCompare(b.name))
   return (
-    <ul className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 gap-3">
+    <ul className={small ? 'grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-1.5' : 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 gap-3'}>
       {sorted.map((e) => (
         <li key={e.key} className="relative">
           {e.card ? (
@@ -98,7 +99,7 @@ function CardGrid({ entries }) {
           ) : (
             <div className="aspect-[5/7] rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs text-gray-600">{e.name}</div>
           )}
-          <span className="absolute top-1.5 right-1.5 rounded bg-gray-900/85 px-1.5 py-0.5 font-display text-sm text-white">×{e.count}</span>
+          <span className={`absolute rounded bg-gray-900/85 font-display text-white ${small ? 'top-0.5 right-0.5 px-1 text-xs' : 'top-1.5 right-1.5 px-1.5 py-0.5 text-sm'}`}>×{e.count}</span>
         </li>
       ))}
     </ul>
@@ -383,13 +384,12 @@ function DecklistsTab({ format, decks, names, cardIndex }) {
             <InkIcons colors={g.inks} size={20} /> <span className="capitalize">{g.inks.join(' / ')}</span>
             <span className="text-gray-400 font-mono text-sm">{g.players}</span>
           </h2>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-6 xl:grid-cols-2">
             {[...decks].filter(([, d]) => d.inks.join('/') === g.key).map(([id, d]) => (
-              <DeckListCard
-                key={`${format}-${id}`}
-                title={names.get(id)}
-                entries={deckEntries(d, cardIndex)}
-              />
+              <div key={`${format}-${id}`}>
+                <Link to={`?player=${id}&format=${format}`} className="block mb-1.5 font-medium text-gray-900 hover:text-forge-ink">{names.get(id)}</Link>
+                <CardGrid entries={deckEntries(d, cardIndex)} small />
+              </div>
             ))}
           </div>
         </section>

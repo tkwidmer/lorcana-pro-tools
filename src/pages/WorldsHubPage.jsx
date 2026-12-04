@@ -20,7 +20,8 @@ import {
   fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches,
   fetchAllRegistrations, fetchDeck, mapWithConcurrency, matchResultForPlayer,
 } from '../lib/tournamentApi'
-import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, WORLDS_CUT_LINE } from '../lib/worldsHub'
+import { fetchStats } from '../lib/duelsApi'
+import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, WORLDS_CUT_LINE, deckArchetypes, archetypeField } from '../lib/worldsHub'
 
 const RPH_URL = `https://tcg.ravensburgerplay.com/events/${WORLDS_EVENT_ID}`
 const record = ({ wins, losses, draws }) => `${wins}-${losses}${draws ? `-${draws}` : ''}`
@@ -334,6 +335,48 @@ function DeckFieldTable({ decks, structure }) {
   )
 }
 
+// The format's decks by duels.ink archetype (Deck Doctor's match: at least
+// half the list shared with the archetype's average build), with each
+// archetype's record against the others.
+function ArchetypeTable({ rows, total }) {
+  return (
+    <div className="border border-gray-200 rounded-lg overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+          <tr>
+            <th className="text-left px-4 py-2">Archetype</th>
+            <th className="text-right px-4 py-2">Players</th>
+            <th className="text-right px-4 py-2">Share</th>
+            <th className="text-right px-4 py-2" title="Finished matches against other archetypes (mirrors left out)">Record</th>
+            <th className="text-right px-4 py-2">Win %</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key} className="border-t border-gray-100">
+              <td className="px-4 py-2.5">
+                <span className="inline-flex items-center gap-2">
+                  <InkIcons colors={r.inks} size={18} />
+                  {r.name
+                    ? <span className="text-gray-900 font-medium">{r.name}</span>
+                    : <span className="text-gray-500"><span className="capitalize">{r.inks.join('/')}</span>, no archetype</span>}
+                </span>
+              </td>
+              <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.players}</td>
+              <td className="px-4 py-2.5 text-right font-mono text-gray-600">{pct(r.players, total)}</td>
+              <td className="px-4 py-2.5 text-right font-mono text-gray-700">{r.wins + r.losses + r.draws ? `${r.wins}-${r.losses}-${r.draws}` : '—'}</td>
+              <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.wins + r.losses ? pct(r.wins, r.wins + r.losses) : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="px-4 py-2 text-xs text-gray-500 border-t border-gray-100">
+        Each decklist matched to duels.ink's named archetypes by overlap with the archetype's average build; under 50% overlap is no archetype.
+      </p>
+    </div>
+  )
+}
+
 // Every card in the format, by how many decks run it; with a Top 8, how many
 // of the Top 8's decks do.
 function TopCardsTab({ decks, top8Decks }) {
@@ -368,7 +411,7 @@ function TopCardsTab({ decks, top8Decks }) {
 }
 
 // One format's decklists, grouped by inks, most-played combination first.
-function DecklistsTab({ format, decks, names, cardIndex }) {
+function DecklistsTab({ format, decks, names, cardIndex, archetypes }) {
   const groups = deckField([...decks.values()])
   return (
     <div className="space-y-8">
@@ -382,7 +425,10 @@ function DecklistsTab({ format, decks, names, cardIndex }) {
             {[...decks].filter(([, d]) => d.inks.join('/') === g.key).map(([id, d]) => (
               <div key={`${format}-${id}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                  <Link to={`?player=${id}&format=${format}`} className="font-medium text-gray-900 hover:text-forge-ink">{names.get(id)}</Link>
+                  <div>
+                    <Link to={`?player=${id}&format=${format}`} className="font-medium text-gray-900 hover:text-forge-ink">{names.get(id)}</Link>
+                    {archetypes?.get(id) && <div className="text-xs text-gray-500">{archetypes.get(id)}</div>}
+                  </div>
                   <DeckActions entries={deckEntries(d, cardIndex)} />
                 </div>
                 <CardGrid entries={deckEntries(d, cardIndex)} small />
@@ -418,12 +464,23 @@ export function WorldsHubPage() {
   const setFormat = (key) => setParam('format', key, 'core')
   const openPlayer = params.get('player') && Number(params.get('player'))
   const setOpenPlayer = (id) => setParam('player', id, null)
+  const metaBy = params.get('by') === 'archetype' ? 'archetype' : 'inks'
+  const setMetaBy = (by) => setParam('by', by, 'inks')
   const searchTerm = params.get('q') ?? ''
   const setSearchTerm = (q) => setParam('q', q, '')
 
   useEffect(() => {
     loadDecks().then(setDecks).catch((e) => setError(e.message))
   }, [])
+  // Each Core and Infinity deck's duels.ink archetype: { core: Map, infinity: Map }.
+  const [archetypes, setArchetypes] = useState(null)
+  useEffect(() => {
+    if (!decks || !cards) return
+    Promise.all(WORLDS_FORMATS.filter((f) => f.queue).map(async (f) =>
+      [f.key, deckArchetypes(await fetchStats({ queue: f.queue, period: 'all_time' }), decks.byFormat[f.key], cards, cardIndex)]))
+      .then((entries) => setArchetypes(Object.fromEntries(entries)))
+      .catch((e) => setError(e.message))
+  }, [decks, cards, cardIndex])
   const refresh = useCallback(() => loadLive().then(setLive).catch((e) => setError(e.message)), [])
   useEffect(() => { refresh() }, [refresh])
   const liveStatus = useTournamentLiveUpdates(WORLDS_EVENT_ID, refresh)
@@ -496,7 +553,16 @@ export function WorldsHubPage() {
           )}
           {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex}
             open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} />}
-          {tab === 'meta' && (formatMatches.length
+          {tab === 'meta' && fmt.queue && (
+            <div className="mb-4 flex gap-1">
+              <Button size="sm" variant={metaBy === 'inks' ? 'primary' : 'secondary'} onClick={() => setMetaBy('inks')}>Ink pairs</Button>
+              <Button size="sm" variant={metaBy === 'archetype' ? 'primary' : 'secondary'} onClick={() => setMetaBy('archetype')}>Archetypes</Button>
+            </div>
+          )}
+          {tab === 'meta' && fmt.queue && metaBy === 'archetype' && (archetypes
+            ? <ArchetypeTable rows={archetypeField(formatDecks, archetypes[format], formatMatches)} total={formatDecks.size} />
+            : <p className="text-sm text-gray-500">Matching decks to duels.ink archetypes…</p>)}
+          {tab === 'meta' && (!fmt.queue || metaBy === 'inks') && (formatMatches.length
             ? <InkMetaTab allMatches={formatMatches} structure={fmtStructure} standings={live.standings} />
             : <DeckFieldTable decks={[...formatDecks.values()]} structure={fmtStructure} />)}
           {tab === 'matrix' && (formatMatches.length
@@ -511,7 +577,7 @@ export function WorldsHubPage() {
               top8Decks={top8Ids && [...formatDecks].filter(([id]) => top8Ids.has(id)).map(([, d]) => d)}
             />
           )}
-          {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} />}
+          {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} archetypes={archetypes?.[format]} />}
         </>
       )}
       <p className="mt-8 text-xs text-gray-500">

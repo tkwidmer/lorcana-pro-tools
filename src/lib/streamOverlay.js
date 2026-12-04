@@ -457,14 +457,17 @@ export function buildPlayerCard({ histories, headToHead, playerIds }) {
 // (StreamOverlayNotesPage reads these params): both player match
 // relationships, recordOf(playerId) for each side's current record, and the
 // event name. Inks are the deck each player submitted for this match.
-export function casterNotesPath(p1, p2, recordOf, eventName, eventId) {
+// `deckIds`, where the caller knows them (the Worlds Hub), are each side's Play
+// Hub deck id (`d1`, `d2`), which the page shows as card images.
+export function casterNotesPath(p1, p2, recordOf, eventName, eventId, deckIds = []) {
   const side = (rel, n) => ({
     [`p${n}`]: rel.player.id,
     [`n${n}`]: rel.user_event_status.best_identifier,
     [`r${n}`]: recordOf(rel.player.id),
     [`i${n}`]: (inksOfRelationship(rel) ?? []).join(','),
   })
-  return `/stream-overlay/notes?${new URLSearchParams({ ...side(p1, 1), ...side(p2, 2), event: eventName ?? '', eid: eventId })}`
+  const decks = Object.fromEntries(deckIds.flatMap((id, i) => (id ? [[`d${i + 1}`, id]] : [])))
+  return `/stream-overlay/notes?${new URLSearchParams({ ...side(p1, 1), ...side(p2, 2), event: eventName ?? '', eid: eventId, ...decks })}`
 }
 
 // One player's rounds in a Play Hub event, from fetchAllRoundMatches():

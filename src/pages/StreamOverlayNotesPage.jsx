@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { fetchPublicTable, subscribeToTable, logStreamEvent } from '../lib/streamTables'
 import { rowToState, timerRemainingMs, formatClock, casterPoints, buildPlayerCard, playerRounds } from '../lib/streamOverlay'
-import { fetchEventDetails, fetchAllRoundMatches } from '../lib/tournamentApi'
+import { fetchEventDetails, fetchAllRoundMatches, fetchDeck } from '../lib/tournamentApi'
 import { fetchPlayerTournamentHistory, fetchHeadToHead } from '../lib/tournamentHistoryApi'
 import { parseDeckList } from '../lib/parseDeckList'
+import { deckSummary } from '../lib/worldsHub'
+import { buildCardIndex, deckCardEntries } from '../lib/cardAnalysis'
+import { useCards } from '../hooks/useCards'
+import { CardGrid } from '../components/CardGrid'
 import { ordinal } from '../lib/resultsArchive'
 import { InkIcon } from '../components/InkIcons'
 
@@ -22,7 +26,9 @@ import { InkIcon } from '../components/InkIcons'
 // pairing from the archive alone: no clock, score, results or standings.
 //
 // Both modes show each player's rounds at the Play Hub event (`eid`, or the
-// table's linked event), fetched again whenever the table's round changes.
+// table's linked event), fetched again whenever the table's round changes,
+// and each decklist as card images: the table's pasted lists, or in the
+// matchup mode the Play Hub decks `d1`/`d2` (the Worlds Hub's links carry them).
 export function StreamOverlayNotesPage() {
   const [searchParams] = useSearchParams()
   const tableId = searchParams.get('table') ?? ''
@@ -32,6 +38,18 @@ export function StreamOverlayNotesPage() {
   const [row, setRow] = useState(null)
   const [error, setError] = useState(null)
   const [now, setNow] = useState(() => Date.now())
+  const { cards } = useCards()
+  const cardIndex = useMemo(() => buildCardIndex(cards ?? []), [cards])
+  const deckIds = [searchParams.get('d1'), searchParams.get('d2')]
+  const deckKey = deckIds.join('|')
+  const [playHubDecks, setPlayHubDecks] = useState(null) // { key, lists } | { key, error }
+  useEffect(() => {
+    const ids = deckKey.split('|')
+    if (!matchup || ids.every((id) => !id)) return
+    Promise.all(ids.map((id) => (id ? fetchDeck(id).then((d) => deckSummary(d).cards) : null)))
+      .then((lists) => setPlayHubDecks({ key: deckKey, lists }))
+      .catch((e) => setPlayHubDecks({ key: deckKey, error: e.message }))
+  }, [matchup, deckKey])
 
   useEffect(() => {
     if (!matchup) return
@@ -79,6 +97,8 @@ export function StreamOverlayNotesPage() {
   const standings = row.standings
   const results = row.results
   const eventRounds = rounds?.key === roundsKey ? rounds : null
+  const hubDecks = playHubDecks?.key === deckKey ? playHubDecks : null
+  const decklists = matchup ? hubDecks?.lists ?? [null, null] : players.map((p) => (p.decklist ? parseDeckList(p.decklist) : null))
   const onStream = r => [r.p1, r.p2].some(n => n && names.includes(n))
 
   return (
@@ -158,12 +178,11 @@ export function StreamOverlayNotesPage() {
               </>
             )}
 
-            {p.decklist && (
+            {hubDecks?.error && <p className="mt-4 text-sm text-gray-500">Decklists unavailable: {hubDecks.error}</p>}
+            {decklists[i] && (
               <>
                 <h3 className="mt-4 font-display uppercase tracking-wider text-xs text-gray-500">Decklist</h3>
-                <div className="mt-1 columns-2 text-sm leading-tight">
-                  {parseDeckList(p.decklist).map(c => <div key={c.name} className="break-inside-avoid">{c.count} {c.name}</div>)}
-                </div>
+                <CardGrid entries={deckCardEntries(decklists[i], cardIndex)} className="mt-1 grid grid-cols-4 xl:grid-cols-5 gap-2" />
               </>
             )}
           </div>

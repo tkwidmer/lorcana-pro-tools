@@ -1,0 +1,73 @@
+// The Disney Lorcana World Championship 2026 on Play Hub: one main event
+// (standings, matches, every round of every format) plus one deck-submission
+// event per other format. Each event's registrations carry a public deck_id
+// per player, joined to the main event's results by RPH user id (a
+// registration's user.id is a match or standings row's player.id).
+import { resolveColors } from './inkColors'
+
+export const WORLDS_EVENT_ID = '1294131'
+
+// Which main-event phases play which format, from the published schedule
+// (Fri: Super Sealed ×3, Core ×4; Sat: Infinity ×4, Core top 8). Matches
+// carry their phase's `phase_name`.
+export const WORLDS_FORMATS = [
+  { key: 'core', label: 'Core', eventId: '1294131', phases: ['Phase 2', 'Phase 4'] },
+  { key: 'infinity', label: 'Infinity', eventId: '1294133', phases: ['Phase 3'] },
+  { key: 'sealed', label: 'Super Sealed', eventId: '1298647', phases: ['Phase 1'] },
+]
+
+// A Play Hub deck → { id, inks, cards: [{ name, count }] }. The deck's
+// `descriptor.values` are its inks (three or more in Sealed).
+export function deckSummary(deck) {
+  return {
+    id: deck.id,
+    inks: resolveColors(deck.descriptor.values),
+    cards: deck.sections
+      .filter((s) => s.section_type === 'main')
+      .flatMap((s) => s.cards.map((c) => ({ name: c.card.display_name, count: c.quantity }))),
+  }
+}
+
+// Matches with each player's deck inks for one format stamped on as the
+// deck_descriptor_label RPH puts on matches at events that show descriptors
+// (Worlds doesn't), so tournamentInks.js and the Metagame, Matchups and
+// Conversion views read them unchanged. `inksById`: player id (string) → inks.
+export function withDeckInks(matches, inksById) {
+  return matches.map((m) => ({
+    ...m,
+    player_match_relationships: m.player_match_relationships.map((rel) => {
+      const inks = inksById.get(String(rel.player?.id))
+      return {
+        ...rel,
+        user_event_status: { ...rel.user_event_status, deck_descriptor_label: inks ? { parts: [{ value: inks.join(',') }] } : null },
+      }
+    }),
+  }))
+}
+
+// The cards across `decks` (deckSummary()s), most-played first: how many
+// decks run each and their total copies.
+export function cardUsage(decks) {
+  const rows = new Map()
+  for (const deck of decks) {
+    for (const { name, count } of deck.cards) {
+      if (!rows.has(name)) rows.set(name, { name, decks: 0, copies: 0 })
+      const row = rows.get(name)
+      row.decks++
+      row.copies += count
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.decks - a.decks || b.copies - a.copies || a.name.localeCompare(b.name))
+}
+
+// The field by ink combination from the decklists alone (before any match):
+// [{ key, inks, players }], most played first.
+export function deckField(decks) {
+  const rows = new Map()
+  for (const { inks } of decks) {
+    const key = inks.join('/')
+    if (!rows.has(key)) rows.set(key, { key, inks, players: 0 })
+    rows.get(key).players++
+  }
+  return [...rows.values()].sort((a, b) => b.players - a.players || a.key.localeCompare(b.key))
+}

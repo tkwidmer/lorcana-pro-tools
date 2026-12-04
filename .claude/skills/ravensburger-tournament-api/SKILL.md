@@ -150,7 +150,11 @@ Since Nov 2026, matches on events that show deck descriptors carry each player's
 
 Read by `src/lib/tournamentInks.js` and the import's `playerInksFromMatches()`; see `docs/agents/tournaments.md`.
 
-## Decklists (401 for us as of Nov 2026)
+## Decklists (public once published, Dec 2026)
+
+**Worlds 2026 (events 1294131, 1294133, 1298647, `settings.decklist_status = PUBLISHED`):** every registration carries `deck_id` (all 38 players, in all three events), and `GET {HYDRA_BASE}/deckbuilder/decks/{deck_id}/` answers 200 with no session (`/api/tournament?type=deck&deckId=`). The deck: `name`, `format` ("Core Constructed", "Sealed", ...), `card_count`, `descriptor.values` (its inks, e.g. `["amber","sapphire"]`; three or more in Sealed), `user.id`, and `sections[]` (`section_type: "main"`) of `{ quantity, card: { display_name: "Mowgli - Man Cub", attribute_values: { Ink, "Ink Cost", "Card Set", "Collector Number", "Card Image", ... } } }`. A registration's `user.id` is the `player.id` on matches and standings (Dave S = 42681 on both), so decks join to results by it. DLC London's registrations had `deck_id: null` (its lists were never published). The rest of this section predates that.
+
+### Before publication (401 as of Nov 2026)
 
 Full decklists exist on Play Hub but no unauthenticated read has worked. What the API exposes (event `GET {RAVEN_BASE}/events/{id}/`, public):
 

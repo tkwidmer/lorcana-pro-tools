@@ -28,6 +28,7 @@ const TITLES = {
   '/stream-overlay': 'Stream Overlay',
   '/settings': 'Settings',
   '/match-history': 'Match History',
+  '/worlds': 'Worlds 2026 Hub',
   '/gamelog': 'Gamelog Viewer',
   '/analytics': 'Analytics',
   '/winrate-matrix': 'Winrate Matrix',

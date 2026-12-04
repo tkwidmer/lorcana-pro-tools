@@ -441,6 +441,14 @@ export async function fetchAllRegistrations(eventId) {
   return allResults
 }
 
+// One submitted decklist by the deck_id a registration carries (public once
+// the event publishes decklists; see the ravensburger-tournament-api skill).
+export async function fetchDeck(deckId) {
+  const response = await fetch(`/api/tournament?type=deck&deckId=${deckId}`)
+  if (!response.ok) throw new Error(`Failed to fetch deck ${deckId} (HTTP ${response.status})`)
+  return response.json()
+}
+
 // A round's full standings in one call ({ standings, round_number }), with
 // match_points normalized to the current total — the standings snapshot
 // field is stale mid-event. With `eventId`, the proxy caches a finished

@@ -141,6 +141,12 @@ export const SECTIONS = [
     navLabel: 'Tournaments',
     tools: [
       {
+        path: '/worlds',
+        name: 'Worlds 2026 Hub',
+        icon: 'globe',
+        description: 'The Disney Lorcana World Championship live: standings, every player\'s Core, Infinity and Super Sealed decklist, the meta by format, matchups, Top 8 conversion and the most-played cards.',
+      },
+      {
         path: '/results',
         name: 'Tournament Results',
         icon: 'podium',

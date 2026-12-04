@@ -20,7 +20,7 @@ import {
   fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches,
   fetchAllRegistrations, fetchDeck, mapWithConcurrency, matchResultForPlayer,
 } from '../lib/tournamentApi'
-import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField } from '../lib/worldsHub'
+import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, WORLDS_CUT_LINE } from '../lib/worldsHub'
 
 const RPH_URL = `https://tcg.ravensburgerplay.com/events/${WORLDS_EVENT_ID}`
 const record = ({ wins, losses, draws }) => `${wins}-${losses}${draws ? `-${draws}` : ''}`
@@ -275,6 +275,13 @@ function StandingsTab({ rows, decks, matches, cardIndex }) {
                     <td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-4">
                       <PlayerPanel entry={entry} total={rows.length} decks={decks} matches={matches} cardIndex={cardIndex}
                         recordOf={(pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? ''} />
+                    </td>
+                  </tr>
+                )}
+                {entry.rank === WORLDS_TOP_CUT && (
+                  <tr className="border-t-2 border-forge">
+                    <td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-1.5 text-xs font-display uppercase tracking-wide text-forge-ink">
+                      Top {WORLDS_TOP_CUT} cut · projected line {WORLDS_CUT_LINE.points} pts ({WORLDS_CUT_LINE.record}): 8-3 is safe, 7-4 goes to tiebreakers
                     </td>
                   </tr>
                 )}

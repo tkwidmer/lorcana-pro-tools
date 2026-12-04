@@ -18,6 +18,13 @@ export const WORLDS_FORMATS = [
   { key: 'infinity', label: 'Infinity', eventId: '1294133', phases: ['Phase 3'], swiss: 'Phase 3' },
 ]
 
+// The top cut after 11 Swiss rounds (3 + 4 + 4) of 38 players, at 3 points a
+// win. 20,000 simulated Swisses (pairing by points, no rematches, 50/50
+// matches): 8th place finishes on 21 points (7-4) in 99.9% of runs; every
+// 8-3 makes it, a 7-4 does about 60% of the time on tiebreakers.
+export const WORLDS_TOP_CUT = 8
+export const WORLDS_CUT_LINE = { points: 21, record: '7-4' }
+
 // Players with an official player card at /worlds/cards/<RPH user id>.jpg
 // (name and flag, shown in the drill-in) and a headshot cropped from it at
 // /worlds/photos/<RPH user id>.jpg (standings rows), matched to the roster by name. Carlos Franco

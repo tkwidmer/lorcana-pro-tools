@@ -9,6 +9,9 @@ import { InkMetaTab, InkMatrixTab, ConversionTab } from '../components/InkPairSt
 import { useCards } from '../hooks/useCards'
 import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
 import { ShareDownloadLink } from '../components/ShareDownloadLink'
+import { MatchesTab } from '../components/MatchesTab'
+import { EliminationBracket } from '../components/EliminationBracket'
+import { usePairingBadges } from '../hooks/usePairingBadges'
 import { renderDeckFieldShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
 import { casterNotesPath } from '../lib/streamOverlay'
 import { buildCardIndex, toSimpleName } from '../lib/cardAnalysis'
@@ -413,6 +416,14 @@ export function WorldsHubPage() {
   const names = useMemo(() => new Map((decks?.roster ?? []).map((e) => [String(e.player.id), e.user_event_status.best_identifier])), [decks])
 
   const rows = live?.standings ?? decks?.roster ?? []
+  // Every match with each player's inks for the format its phase plays.
+  const pairingMatches = useMemo(() => (live && decks ? WORLDS_FORMATS.flatMap((f) => withDeckInks(
+    live.matches.filter((m) => f.phases.includes(m.phase_name)),
+    new Map([...decks.byFormat[f.key]].map(([id, d]) => [id, d.inks])),
+  )) : []), [live, decks])
+  const badges = usePairingBadges()
+  const [searchTerm, setSearchTerm] = useState('')
+  const notesPathFor = (p1, p2) => casterNotesPath(p1, p2, (pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? '', 'Disney Lorcana World Championship 2026', WORLDS_EVENT_ID)
   const cutsDecided = live?.structure.cuts.some((c) => c.fromRoundId)
   const progress = live?.structure.activeRoundNumber ? `Round ${live.structure.activeRoundNumber} of ${live.structure.totalSwissRounds} Swiss` : 'Not started yet'
 
@@ -425,16 +436,25 @@ export function WorldsHubPage() {
       />
       {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
       <Tabs className="mb-4">
-        {[['standings', 'Standings'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['cards', 'Top Cards'], ['decks', 'Decklists']].map(([key, label]) => (
+        {[['standings', 'Standings'], ['pairings', 'Pairings'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['cards', 'Top Cards'], ['decks', 'Decklists']].map(([key, label]) => (
           <Tab key={key} active={tab === key} onClick={() => setTab(key)}>{label}</Tab>
         ))}
       </Tabs>
-      {tab !== 'standings' && <div className="mb-4"><FormatPicker format={format} onChange={setFormat} /></div>}
+      {tab !== 'standings' && tab !== 'pairings' && <div className="mb-4"><FormatPicker format={format} onChange={setFormat} /></div>}
 
       {!decks || !live ? (
         <p className="text-sm text-gray-500">Loading standings and 114 decklists…</p>
       ) : (
         <>
+          {tab === 'pairings' && (
+            <div className="space-y-6">
+              {pairingMatches.some((m) => m.phase_name === live.structure.eliminationPhaseName) && (
+                <EliminationBracket allMatches={pairingMatches} phaseName={live.structure.eliminationPhaseName} notesPathFor={notesPathFor} badges={badges} favorites={{}} team={{}} currentEventId={WORLDS_EVENT_ID} />
+              )}
+              <MatchesTab allMatches={pairingMatches} matchesLoading={false} favorites={{}} team={{}} badges={badges}
+                searchTerm={searchTerm} onSearchChange={setSearchTerm} currentEventId={WORLDS_EVENT_ID} notesPathFor={notesPathFor} />
+            </div>
+          )}
           {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex} />}
           {tab === 'meta' && (formatMatches.length
             ? <InkMetaTab allMatches={formatMatches} structure={fmtStructure} standings={live.standings} />

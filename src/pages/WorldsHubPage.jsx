@@ -149,7 +149,7 @@ function DeckView({ deck, cardIndex }) {
 function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf }) {
   const id = entry.player.id
   const parts = swissRecords(matches, id)
-  const [format, setFormat] = useState(WORLDS_FORMATS[0].key)
+  const [format, setFormat] = useState('core')
   const deck = decks.byFormat[format].get(String(id))
   const rounds = matches.filter((m) => m.player_match_relationships.some((r) => r.player?.id === id))
   const formatOf = (m) => WORLDS_FORMATS.find((f) => f.phases.includes(m.phase_name))

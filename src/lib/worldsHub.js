@@ -18,8 +18,12 @@ export const WORLDS_FORMATS = [
 
 // Players with a headshot at /worlds/photos/<RPH user id>.jpg, cropped from
 // the official player cards and matched to the roster by name. Carlos Franco
-// is "Junior F" (CarlGoBoom) and David Solberg "Dave S" (Attackfortwo) there.
-export const WORLDS_PHOTO_IDS = new Set([41871, 22772, 7157, 23822, 7566, 29320, 227959, 42681, 7337, 74838, 15193, 31078])
+// is "Junior F" (CarlGoBoom), David Solberg "Dave S" (Attackfortwo) and Luke
+// Goodwin "Luke v" (vVonderland) there.
+export const WORLDS_PHOTO_IDS = new Set([
+  41871, 22772, 7157, 23822, 7566, 29320, 227959, 42681, 7337, 74838, 15193, 31078,
+  20766, 37302, 41843, 603373, 30715, 42490, 8999, 38899, 20329, 41853, 29008, 11933, 6809, 265940,
+])
 
 // A Play Hub deck → { id, inks, cards: [{ name, count }] }. The deck's
 // `descriptor.values` are its inks (three or more in Sealed).

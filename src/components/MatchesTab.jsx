@@ -1,8 +1,10 @@
 // One event's pairings, round by round (latest expanded), with search, the
 // favorites/team filter, pedigree and rivalry badges and a caster notes link
 // per match. Used by Tournament Lookup and the Worlds Hub; the favorites and
-// team filter shows only with `toggleFavorite` (Worlds has neither).
-import { useEffect, useState } from 'react'
+// team filter shows only with `toggleFavorite` (Worlds has neither). With
+// `renderMatchDetail(match, p1, p2)` each paired match gets a Decks toggle
+// that opens the returned content in a row beneath it (the Worlds Hub's decks).
+import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Input } from './ui/Field'
 import { Badge } from './ui/Badge'
@@ -47,8 +49,9 @@ const MATCH_FILTER_OPTIONS = [
   { key: 'team', label: 'Team' },
 ]
 
-export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites, team, badges, toggleFavorite, searchTerm, onSearchChange, currentEventId }) {
+export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites, team, badges, toggleFavorite, searchTerm, onSearchChange, currentEventId, renderMatchDetail }) {
   const [filterMode, setFilterMode] = useState('all') // 'all' | 'favorites' | 'team'
+  const [openMatch, setOpenMatch] = useState(null)
   // Rounds toggled away from their default expand/collapse state (default:
   // only the latest round expanded — large events can have 1000+ matches
   // in a single round, so earlier rounds start collapsed).
@@ -190,7 +193,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                         <th className="text-left px-4 py-2">Player 1</th>
                         <th className="text-center px-4 py-2 w-20">Result</th>
                         <th className="text-right px-4 py-2">Player 2</th>
-                        <th className="px-4 py-2 w-16"><span className="sr-only">Caster notes</span></th>
+                        <th className="px-4 py-2 w-16"><span className="sr-only">{renderMatchDetail ? 'Decks and caster notes' : 'Caster notes'}</span></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -216,7 +219,8 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                         const p2IsFavorite = p2 && !isBye && Boolean(favorites[String(p2.player.id)])
                         const p2OnTeam = p2 && !isBye && Boolean(team[String(p2.player.id)])
                         return (
-                          <tr key={match.id} className={`border-t border-gray-100${match.is_feature_match ? ' bg-forge-soft' : ''}`}>
+                          <Fragment key={match.id}>
+                          <tr className={`border-t border-gray-100${match.is_feature_match ? ' bg-forge-soft' : ''}`}>
                             <td className="px-4 py-2.5 text-gray-400 text-xs">{match.table_number ?? '—'}</td>
                             <td className="px-4 py-2.5">
                               <span className={`inline-flex items-center gap-1 font-medium ${p1Won ? 'text-green-700' : isDraw ? 'text-gray-700' : 'text-gray-400'}`}>
@@ -269,7 +273,17 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                                 )}
                               </span>
                             </td>
-                            <td className="px-4 py-2.5 text-right">
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                              {paired && renderMatchDetail && (
+                                <button
+                                  type="button"
+                                  onClick={() => setOpenMatch(openMatch === match.id ? null : match.id)}
+                                  className="mr-3 text-xs text-forge-ink hover:underline"
+                                  aria-expanded={openMatch === match.id}
+                                >
+                                  Decks {openMatch === match.id ? '▴' : '▾'}
+                                </button>
+                              )}
                               {paired && (
                                 <Link
                                   to={notesPathFor(p1, p2)}
@@ -283,6 +297,12 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                               )}
                             </td>
                           </tr>
+                          {openMatch === match.id && (
+                            <tr className="bg-gray-50">
+                              <td colSpan={5} className="px-4 py-4">{renderMatchDetail(match, p1, p2)}</td>
+                            </tr>
+                          )}
+                          </Fragment>
                         )
                       })}
                     </tbody>

@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Tabs, Tab } from '../components/ui/Tabs'
 import { Button } from '../components/ui/Button'
@@ -149,12 +149,20 @@ function DeckView({ deck, cardIndex }) {
   )
 }
 
+// A deep-linked player's row scrolls into view once, on the first load.
+let scrolledToPlayer = false
+const scrollToOnce = (el) => {
+  if (el && !scrolledToPlayer) {
+    scrolledToPlayer = true
+    el.scrollIntoView({ block: 'start' })
+  }
+}
+
 // A player opened from Standings: photo, rank and records, each format's deck
 // behind a tab, and their rounds.
-function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf }) {
+function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf, format, setFormat }) {
   const id = entry.player.id
   const parts = swissRecords(matches, id)
-  const [format, setFormat] = useState('core')
   const deck = decks.byFormat[format].get(String(id))
   const rounds = matches.filter((m) => m.player_match_relationships.some((r) => r.player?.id === id))
   const formatOf = (m) => WORLDS_FORMATS.find((f) => f.phases.includes(m.phase_name))
@@ -226,8 +234,7 @@ function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf }) {
   )
 }
 
-function StandingsTab({ rows, decks, matches, cardIndex }) {
-  const [open, setOpen] = useState(null)
+function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, setFormat }) {
   return (
     <div className="border border-gray-200 rounded-lg overflow-x-auto">
       <table className="w-full text-sm min-w-[640px]">
@@ -246,7 +253,7 @@ function StandingsTab({ rows, decks, matches, cardIndex }) {
             const parts = swissRecords(matches, id)
             return (
               <Fragment key={id}>
-                <tr className="border-t border-gray-100 cursor-pointer hover:bg-gray-50" onClick={() => setOpen(open === id ? null : id)}>
+                <tr ref={open === id ? scrollToOnce : undefined} className="border-t border-gray-100 cursor-pointer hover:bg-gray-50" onClick={() => setOpen(open === id ? null : id)}>
                   <td className="px-4 py-2.5 font-mono text-gray-700">{entry.rank ?? '—'}</td>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-3">
@@ -273,7 +280,7 @@ function StandingsTab({ rows, decks, matches, cardIndex }) {
                 {open === id && (
                   <tr className="bg-gray-50">
                     <td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-4">
-                      <PlayerPanel entry={entry} total={rows.length} decks={decks} matches={matches} cardIndex={cardIndex}
+                      <PlayerPanel entry={entry} total={rows.length} decks={decks} matches={matches} cardIndex={cardIndex} format={format} setFormat={setFormat}
                         recordOf={(pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? ''} />
                     </td>
                   </tr>
@@ -391,14 +398,31 @@ function DecklistsTab({ format, decks, names, cardIndex }) {
   )
 }
 
+const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['cards', 'Top Cards'], ['decks', 'Decklists']]
+
 export function WorldsHubPage() {
   const { cards } = useCards()
   const cardIndex = useMemo(() => buildCardIndex(cards ?? []), [cards])
   const [decks, setDecks] = useState(null)
   const [live, setLive] = useState(null)
   const [error, setError] = useState(null)
-  const [tab, setTab] = useState('standings')
-  const [format, setFormat] = useState('core')
+  // Deep links: ?tab=, ?format= (the format picker and a player's deck tab),
+  // ?player= (the Standings drill-in, by RPH user id) and ?q= (Pairings search).
+  const [params, setParams] = useSearchParams()
+  const setParam = (key, value, fallback) => setParams((prev) => {
+    const next = new URLSearchParams(prev)
+    if (value === fallback || value === null) next.delete(key)
+    else next.set(key, String(value))
+    return next
+  }, { replace: true })
+  const tab = TABS.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'standings'
+  const setTab = (key) => setParam('tab', key, 'standings')
+  const format = WORLDS_FORMATS.some((f) => f.key === params.get('format')) ? params.get('format') : 'core'
+  const setFormat = (key) => setParam('format', key, 'core')
+  const openPlayer = params.get('player') && Number(params.get('player'))
+  const setOpenPlayer = (id) => setParam('player', id, null)
+  const searchTerm = params.get('q') ?? ''
+  const setSearchTerm = (q) => setParam('q', q, '')
 
   useEffect(() => {
     loadDecks().then(setDecks).catch((e) => setError(e.message))
@@ -441,7 +465,6 @@ export function WorldsHubPage() {
     new Map([...decks.byFormat[f.key]].map(([id, d]) => [id, d.inks])),
   )) : []), [live, decks])
   const badges = usePairingBadges()
-  const [searchTerm, setSearchTerm] = useState('')
   const notesPathFor = (p1, p2) => casterNotesPath(p1, p2, (pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? '', 'Disney Lorcana World Championship 2026', WORLDS_EVENT_ID)
   const cutsDecided = live?.structure.cuts.some((c) => c.fromRoundId)
   const progress = live?.structure.activeRoundNumber ? `Round ${live.structure.activeRoundNumber} of ${live.structure.totalSwissRounds} Swiss` : 'Not started yet'
@@ -455,7 +478,7 @@ export function WorldsHubPage() {
       />
       {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
       <Tabs className="mb-4">
-        {[['standings', 'Standings'], ['pairings', 'Pairings'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['cards', 'Top Cards'], ['decks', 'Decklists']].map(([key, label]) => (
+        {TABS.map(([key, label]) => (
           <Tab key={key} active={tab === key} onClick={() => setTab(key)}>{label}</Tab>
         ))}
       </Tabs>
@@ -474,7 +497,8 @@ export function WorldsHubPage() {
                 searchTerm={searchTerm} onSearchChange={setSearchTerm} currentEventId={WORLDS_EVENT_ID} notesPathFor={notesPathFor} />
             </div>
           )}
-          {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex} />}
+          {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex}
+            open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} />}
           {tab === 'meta' && (formatMatches.length
             ? <InkMetaTab allMatches={formatMatches} structure={fmtStructure} standings={live.standings} />
             : <DeckFieldTable decks={[...formatDecks.values()]} structure={fmtStructure} />)}

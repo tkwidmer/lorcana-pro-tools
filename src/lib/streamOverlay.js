@@ -408,7 +408,7 @@ export const PLAYER_CARD_MEETINGS = 5
 // The pair's archive history as the view renders it, from the two
 // player-history responses and the head-to-head response that Tournament
 // Lookup's pairing panel already holds. Finishes: every top cut and Day 2
-// first (best rank first within each), then the rest by rank, capped at
+// first (best rank first within each, a tie to the larger field), then the rest by rank, capped at
 // what the card fits. Meetings: newest first, winner as a side index.
 // Rating: the whole Glicko rating, and the archive rank (null while provisional).
 export function buildPlayerCard({ histories, headToHead, playerIds }) {
@@ -423,7 +423,7 @@ export function buildPlayerCard({ histories, headToHead, playerIds }) {
     ...seriesCounts(h.events),
     finishes: [...h.events]
       .filter(e => e.rank != null)
-      .sort((a, b) => tier(a) - tier(b) || a.rank - b.rank || Date.parse(b.eventDate ?? 0) - Date.parse(a.eventDate ?? 0))
+      .sort((a, b) => tier(a) - tier(b) || a.rank - b.rank || (b.startingPlayerCount ?? 0) - (a.startingPlayerCount ?? 0) || Date.parse(b.eventDate ?? 0) - Date.parse(a.eventDate ?? 0))
       .slice(0, PLAYER_CARD_FINISHES)
       .map(e => ({
         event: shortEventName(e.eventName), year: e.eventDate ? new Date(e.eventDate).getUTCFullYear() : null,

@@ -82,6 +82,10 @@ describe('streamOverlay row mapping', () => {
     expect([card.players[1].rating, card.players[1].rank]).toEqual([null, null])
     expect(card.players[0].finishes.map(f => f.side)).toEqual([false, false, true, false])
     expect(card.players[1].finishes).toHaveLength(1)
+    const tied = buildPlayerCard({ histories: [{ ...histories[1], events: [
+      ev('DLC Ghent', '2026-03-06', 1, { madeTopCut: true, startingPlayerCount: 2024 }), ev('DLC São Paulo', '2026-04-25', 1, { madeTopCut: true, startingPlayerCount: 441 }),
+    ] }], headToHead: { matches: [] }, playerIds: ['a'] })
+    expect(tied.players[0].finishes.map(f => f.players)).toEqual([2024, 441])
     expect(card.headToHead.wins).toEqual([1, 1])
     expect(card.headToHead.draws).toBe(1)
     expect(card.headToHead.matches.map(m => [m.event, m.phase, m.winner, m.score])).toEqual([

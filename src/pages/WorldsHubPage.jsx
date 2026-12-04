@@ -8,6 +8,7 @@ import { DeckListCard } from '../components/DeckListCard'
 import { InkMetaTab, InkMatrixTab, ConversionTab } from '../components/InkPairStats'
 import { useCards } from '../hooks/useCards'
 import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
+import { casterNotesPath } from '../lib/streamOverlay'
 import { buildCardIndex, toSimpleName } from '../lib/cardAnalysis'
 import { cardPath } from '../lib/cardPrintings'
 import {
@@ -145,13 +146,19 @@ function DeckView({ deck, cardIndex }) {
 
 // A player opened from Standings: photo, rank and records, each format's deck
 // behind a tab, and their rounds.
-function PlayerPanel({ entry, total, decks, matches, cardIndex }) {
+function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf }) {
   const id = entry.player.id
   const parts = swissRecords(matches, id)
   const [format, setFormat] = useState(WORLDS_FORMATS[0].key)
   const deck = decks.byFormat[format].get(String(id))
   const rounds = matches.filter((m) => m.player_match_relationships.some((r) => r.player?.id === id))
-  const formatOf = (m) => WORLDS_FORMATS.find((f) => f.phases.includes(m.phase_name))?.label
+  const formatOf = (m) => WORLDS_FORMATS.find((f) => f.phases.includes(m.phase_name))
+  // Caster notes for one round, each side with the deck inks of that round's format.
+  const notesPath = (m) => {
+    const inks = new Map([...decks.byFormat[formatOf(m).key]].map(([pid, d]) => [pid, d.inks]))
+    const [p1, p2] = withDeckInks([m], inks)[0].player_match_relationships
+    return casterNotesPath(p1, p2, recordOf, 'Disney Lorcana World Championship 2026', WORLDS_EVENT_ID)
+  }
   const omw = entry.opponent_match_win_percentage
   return (
     <div className="space-y-6">
@@ -184,12 +191,16 @@ function PlayerPanel({ entry, total, decks, matches, cardIndex }) {
           <tbody>
             {rounds.map((m) => {
               const r = matchResultForPlayer(m, id)
+              const opp = m.player_match_relationships.find((rel) => rel.player && rel.player.id !== id)
               return (
                 <tr key={m.id}>
                   <td className="pr-4 text-gray-500">R{m.round_number}</td>
-                  <td className="pr-4 text-gray-500">{formatOf(m)}</td>
+                  <td className="pr-4 text-gray-500">{formatOf(m).label}</td>
                   <td className={`pr-4 font-semibold ${r.result === 'WIN' ? 'text-green-700' : r.result === 'LOSS' ? 'text-red-600' : 'text-gray-600'}`}>{r.result} {r.score}</td>
-                  <td className="text-gray-900">vs {r.opponent}</td>
+                  <td className="pr-4 text-gray-900">
+                    vs {opp ? <Link to={`/results/players/${opp.player.id}`} className="hover:underline">{r.opponent}</Link> : r.opponent}
+                  </td>
+                  <td>{opp && <Link to={notesPath(m)} className="text-forge-ink hover:underline">Notes ↗</Link>}</td>
                 </tr>
               )
             })}
@@ -257,7 +268,8 @@ function StandingsTab({ rows, decks, matches, cardIndex }) {
                 {open === id && (
                   <tr className="bg-gray-50">
                     <td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-4">
-                      <PlayerPanel entry={entry} total={rows.length} decks={decks} matches={matches} cardIndex={cardIndex} />
+                      <PlayerPanel entry={entry} total={rows.length} decks={decks} matches={matches} cardIndex={cardIndex}
+                        recordOf={(pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? ''} />
                     </td>
                   </tr>
                 )}

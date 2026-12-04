@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Tabs, Tab } from '../components/ui/Tabs'
 import { Button } from '../components/ui/Button'
+import { Input } from '../components/ui/Field'
 import { InkIcons } from '../components/InkIcons'
 import { DeckListCard, DeckActions } from '../components/DeckListCard'
 import { InkMetaTab, InkMatrixTab, ConversionTab } from '../components/InkPairStats'
@@ -406,49 +407,62 @@ function ArchetypeTable({ rows, total, structure }) {
 
 // Every card in the format, by how many decks run it; with a Top 8, how many
 // of the Top 8's decks do.
-function TopCardsTab({ decks, top8Decks }) {
+function TopCardsTab({ decks, top8Decks, search, onSearchChange }) {
   const rows = useMemo(() => cardUsage(decks), [decks])
   const top8 = useMemo(() => top8Decks && new Map(cardUsage(top8Decks).map((r) => [r.name, r.decks])), [top8Decks])
+  const term = search.trim().toLowerCase()
+  const shown = term ? rows.filter((r) => r.name.toLowerCase().includes(term)) : rows
   return (
-    <div className="border border-gray-200 rounded-lg overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-          <tr>
-            <th className="text-left px-4 py-2">Card</th>
-            <th className="text-right px-4 py-2">Decks</th>
-            <th className="text-right px-4 py-2">Share</th>
-            <th className="text-right px-4 py-2" title="Average copies in the decks that run it">Avg copies</th>
-            {top8 && <th className="text-right px-4 py-2">Top 8 decks</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.name} className="border-t border-gray-100">
-              <td className="px-4 py-2 text-gray-900">{r.name}</td>
-              <td className="px-4 py-2 text-right font-mono text-gray-900">{r.decks}</td>
-              <td className="px-4 py-2 text-right font-mono text-gray-600">{pct(r.decks, decks.length)}</td>
-              <td className="px-4 py-2 text-right font-mono text-gray-600">{(r.copies / r.decks).toFixed(1)}</td>
-              {top8 && <td className="px-4 py-2 text-right font-mono text-gray-900">{top8.get(r.name) ?? 0}</td>}
+    <div className="space-y-3">
+      <Input type="search" value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search cards" className="max-w-xs" />
+      <div className="border border-gray-200 rounded-lg overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+            <tr>
+              <th className="text-left px-4 py-2">Card</th>
+              <th className="text-right px-4 py-2">Decks</th>
+              <th className="text-right px-4 py-2">Share</th>
+              <th className="text-right px-4 py-2" title="Average copies in the decks that run it">Avg copies</th>
+              {top8 && <th className="text-right px-4 py-2">Top 8 decks</th>}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr key={r.name} className="border-t border-gray-100">
+                <td className="px-4 py-2 text-gray-900">{r.name}</td>
+                <td className="px-4 py-2 text-right font-mono text-gray-900">{r.decks}</td>
+                <td className="px-4 py-2 text-right font-mono text-gray-600">{pct(r.decks, decks.length)}</td>
+                <td className="px-4 py-2 text-right font-mono text-gray-600">{(r.copies / r.decks).toFixed(1)}</td>
+                {top8 && <td className="px-4 py-2 text-right font-mono text-gray-900">{top8.get(r.name) ?? 0}</td>}
+              </tr>
+            ))}
+            {!shown.length && <tr><td colSpan={top8 ? 5 : 4} className="px-4 py-6 text-center text-gray-500">No card in this format matches "{search}".</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
 
 // One format's decklists, grouped by inks, most-played combination first.
-function DecklistsTab({ format, decks, names, cardIndex, archetypes }) {
+function DecklistsTab({ format, decks: allDecks, names, cardIndex, archetypes, search, onSearchChange }) {
+  const term = search.trim().toLowerCase()
+  const decks = term ? new Map([...allDecks].filter(([id]) => names.get(id)?.toLowerCase().includes(term))) : allDecks
   const groups = deckField([...decks.values()])
   return (
     <div className="space-y-8">
+      <Input type="search" value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search players" className="max-w-xs" />
+      {!groups.length && <p className="text-sm text-gray-500">No player matches "{search}".</p>}
       {groups.map((g) => (
-        <section key={g.key}>
-          <h2 className="flex items-center gap-2 font-display uppercase tracking-wide text-gray-900 mb-3">
-            <InkIcons colors={g.inks} size={20} /> <span className="capitalize">{g.inks.join(' / ')}</span>
-            <span className="text-gray-400 font-mono text-sm">{g.players}</span>
-          </h2>
-          <div className="grid gap-6 xl:grid-cols-2">
+        <details key={g.key} open className="group">
+          <summary className="cursor-pointer list-none">
+            <h2 className="inline-flex items-center gap-2 font-display uppercase tracking-wide text-gray-900 hover:text-forge-ink">
+              <span className="text-gray-400 text-sm w-3 transition-transform group-open:rotate-90">▶</span>
+              <InkIcons colors={g.inks} size={20} /> <span className="capitalize">{g.inks.join(' / ')}</span>
+              <span className="text-gray-400 font-mono text-sm">{g.players}</span>
+            </h2>
+          </summary>
+          <div className="grid gap-6 xl:grid-cols-2 mt-3">
             {[...decks].filter(([, d]) => d.inks.join('/') === g.key).map(([id, d]) => (
               <div key={`${format}-${id}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
@@ -462,7 +476,7 @@ function DecklistsTab({ format, decks, names, cardIndex, archetypes }) {
               </div>
             ))}
           </div>
-        </section>
+        </details>
       ))}
     </div>
   )
@@ -477,7 +491,8 @@ export function WorldsHubPage() {
   const [live, setLive] = useState(null)
   const [error, setError] = useState(null)
   // Deep links: ?tab=, ?format= (the format picker and a player's deck tab),
-  // ?player= (the Standings drill-in, by RPH user id) and ?q= (Pairings search).
+  // ?player= (the Standings drill-in, by RPH user id), ?q= (Pairings search)
+  // ?card= (Top Cards search) and ?name= (Decklists search).
   const [params, setParams] = useSearchParams()
   const setParam = (key, value, fallback) => setParams((prev) => {
     const next = new URLSearchParams(prev)
@@ -495,6 +510,10 @@ export function WorldsHubPage() {
   const setMetaBy = (by) => setParam('by', by, 'inks')
   const searchTerm = params.get('q') ?? ''
   const setSearchTerm = (q) => setParam('q', q, '')
+  const cardSearch = params.get('card') ?? ''
+  const setCardSearch = (q) => setParam('card', q, '')
+  const deckSearch = params.get('name') ?? ''
+  const setDeckSearch = (q) => setParam('name', q, '')
 
   useEffect(() => {
     loadDecks().then(setDecks).catch((e) => setError(e.message))
@@ -606,9 +625,11 @@ export function WorldsHubPage() {
             <TopCardsTab
               decks={[...formatDecks.values()]}
               top8Decks={top8Ids && [...formatDecks].filter(([id]) => top8Ids.has(id)).map(([, d]) => d)}
+              search={cardSearch}
+              onSearchChange={setCardSearch}
             />
           )}
-          {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} archetypes={archetypes?.[format]} />}
+          {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} archetypes={archetypes?.[format]} search={deckSearch} onSearchChange={setDeckSearch} />}
         </>
       )}
       <p className="mt-8 text-xs text-gray-500">

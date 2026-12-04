@@ -19,12 +19,12 @@ export const WORLDS_FORMATS = [
 // Players with a headshot at /worlds/photos/<RPH user id>.jpg, cropped from
 // the official player cards and matched to the roster by name. Carlos Franco
 // is "Junior F" (CarlGoBoom), David Solberg "Dave S" (Attackfortwo) and Luke
-// Goodwin "Luke v" (vVonderland) there. The Zhen Ji and Zhuzhao cards are
-// handles that don't say which of Hao Z and JIANIAN W they are, so neither has one yet.
+// Goodwin "Luke v" (vVonderland), Marfin Schlusche "Martin S", Zhen Ji
+// "JIANIAN W" (CharlesWang) and Zhuzhao "Hao Z" (real G).
 export const WORLDS_PHOTO_IDS = new Set([
   41871, 22772, 7157, 23822, 7566, 29320, 227959, 42681, 7337, 74838, 15193, 31078,
   20766, 37302, 41843, 603373, 30715, 42490, 8999, 38899, 20329, 41853, 29008, 11933, 6809, 265940,
-  18546, 29739, 603406, 595851, 8730, 242285, 7644, 39634, 30812, 41528,
+  18546, 29739, 603406, 595851, 8730, 242285, 7644, 39634, 30812, 41528, 242283, 603407,
 ])
 
 // A Play Hub deck → { id, inks, cards: [{ name, count }] }. The deck's

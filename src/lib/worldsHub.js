@@ -5,17 +5,20 @@
 // registration's user.id is a match or standings row's player.id).
 import { resolveColors } from './inkColors'
 import { matchResultForPlayer } from './tournamentApi'
+import { assignArchetype, countsFromPasted, fieldCardIds } from './deckDoctor'
+import { toSimpleName } from './cardAnalysis'
 
 export const WORLDS_EVENT_ID = '1294131'
 
 // Which main-event phases play which format, in event order, from the
 // published schedule (Fri: Super Sealed ×3 rounds, Core ×4; Sat: Infinity ×4,
 // then the Core top 8). `swiss` is the format's Swiss phase. Matches carry
-// their phase's `phase_name`.
+// their phase's `phase_name`. `queue` is the duels.ink queue whose named
+// archetypes the format's decks are matched to (Sealed has none).
 export const WORLDS_FORMATS = [
   { key: 'sealed', label: 'Super Sealed', eventId: '1298647', phases: ['Phase 1'], swiss: 'Phase 1' },
-  { key: 'core', label: 'Core', eventId: '1294131', phases: ['Phase 2', 'Phase 4'], swiss: 'Phase 2' },
-  { key: 'infinity', label: 'Infinity', eventId: '1294133', phases: ['Phase 3'], swiss: 'Phase 3' },
+  { key: 'core', label: 'Core', eventId: '1294131', phases: ['Phase 2', 'Phase 4'], swiss: 'Phase 2', queue: 'core-bo1' },
+  { key: 'infinity', label: 'Infinity', eventId: '1294133', phases: ['Phase 3'], swiss: 'Phase 3', queue: 'infinity-bo1' },
 ]
 
 // The top cut after 11 Swiss rounds (3 + 4 + 4) of 38 players, at 3 points a
@@ -91,6 +94,44 @@ export function deckField(decks) {
     rows.get(key).players++
   }
   return [...rows.values()].sort((a, b) => b.players - a.players || a.key.localeCompare(b.key))
+}
+
+// Each deck's duels.ink archetype name, or null below Deck Doctor's 50%
+// overlap: Map<player id, name | null>. `stats` is the queue's
+// /api/stats/meta response, `cards` LorcanaJSON's, `cardIndex` buildCardIndex's.
+export function deckArchetypes(stats, decks, cards, cardIndex) {
+  const known = fieldCardIds(stats)
+  const out = new Map()
+  for (const [id, deck] of decks) {
+    const entries = deck.cards.map((c) => ({ card: cardIndex.get(toSimpleName(c.name)), count: c.count })).filter((e) => e.card)
+    out.set(id, assignArchetype(stats, deck.inks, countsFromPasted(entries, cards, known))?.name ?? null)
+  }
+  return out
+}
+
+// The field by archetype: { key, name (null: no archetype), inks, players,
+// share, wins, losses, draws }, most played first. Records count finished
+// matches between two decks of different archetypes (mirrors left out).
+export function archetypeField(decks, archetypes, matches) {
+  const keyOf = (id) => archetypes.get(id) ?? `other:${decks.get(id).inks.join('/')}`
+  const rows = new Map()
+  for (const [id, deck] of decks) {
+    const key = keyOf(id)
+    if (!rows.has(key)) rows.set(key, { key, name: archetypes.get(id) ?? null, inks: deck.inks, players: 0, wins: 0, losses: 0, draws: 0 })
+    rows.get(key).players++
+  }
+  for (const m of matches) {
+    const [a, b] = m.player_match_relationships.map((r) => String(r.player?.id))
+    if (!decks.has(a) || !decks.has(b) || keyOf(a) === keyOf(b)) continue
+    const { result } = matchResultForPlayer(m, m.player_match_relationships[0].player.id)
+    const [ra, rb] = [rows.get(keyOf(a)), rows.get(keyOf(b))]
+    if (result === 'WIN') { ra.wins++; rb.losses++ }
+    else if (result === 'LOSS') { ra.losses++; rb.wins++ }
+    else if (result === 'DRAW') { ra.draws++; rb.draws++ }
+  }
+  return [...rows.values()]
+    .map((r) => ({ ...r, share: r.players / decks.size }))
+    .sort((x, y) => y.players - x.players || (x.name === null) - (y.name === null) || x.key.localeCompare(y.key))
 }
 
 // A player's record in each format's Swiss rounds: { sealed: { wins, losses,

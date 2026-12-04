@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords, deckStats } from '../worldsHub'
+import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords, deckStats, archetypeField } from '../worldsHub'
 import { inkPairMeta } from '../tournamentInks'
 
 const card = (display_name, quantity) => ({ quantity, card: { display_name } })
@@ -89,6 +89,25 @@ describe('swissRecords', () => {
       sealed: { wins: 2, losses: 1, draws: 0 },
       core: { wins: 1, losses: 0, draws: 1 },
     })
+  })
+})
+
+describe('archetypeField', () => {
+  const rel = (id) => ({ player: { id }, user_event_status: {} })
+  const m = (a, b, winner, extra = {}) => ({ status: 'COMPLETE', winning_player: winner, player_match_relationships: [rel(a), rel(b)], ...extra })
+  const decks = new Map([['1', { inks: ['amber', 'steel'] }], ['2', { inks: ['amber', 'steel'] }], ['3', { inks: ['emerald', 'ruby'] }], ['4', { inks: ['emerald', 'ruby'] }]])
+  const archetypes = new Map([['1', 'Rockstar Aggro'], ['2', 'Rockstar Aggro'], ['3', 'Ruby R.E.D.'], ['4', null]])
+
+  it('groups decks by archetype, unmatched by inks, with non-mirror records', () => {
+    const rows = archetypeField(decks, archetypes, [
+      m(1, 3, 1), m(3, 2, 3), m(4, 1, 4), m(1, 2, 1),
+      m(2, 3, null, { match_is_intentional_draw: true }), m(2, 4, null, { status: 'IN_PROGRESS' }),
+    ])
+    expect(rows).toEqual([
+      { key: 'Rockstar Aggro', name: 'Rockstar Aggro', inks: ['amber', 'steel'], players: 2, share: 0.5, wins: 1, losses: 2, draws: 1 },
+      { key: 'Ruby R.E.D.', name: 'Ruby R.E.D.', inks: ['emerald', 'ruby'], players: 1, share: 0.25, wins: 1, losses: 1, draws: 1 },
+      { key: 'other:emerald/ruby', name: null, inks: ['emerald', 'ruby'], players: 1, share: 0.25, wins: 1, losses: 0, draws: 0 },
+    ])
   })
 })
 

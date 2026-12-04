@@ -454,12 +454,15 @@ function DecklistsTab({ format, decks: allDecks, names, cardIndex, archetypes, s
       <Input type="search" value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search players" className="max-w-xs" />
       {!groups.length && <p className="text-sm text-gray-500">No player matches "{search}".</p>}
       {groups.map((g) => (
-        <section key={g.key}>
-          <h2 className="flex items-center gap-2 font-display uppercase tracking-wide text-gray-900 mb-3">
-            <InkIcons colors={g.inks} size={20} /> <span className="capitalize">{g.inks.join(' / ')}</span>
-            <span className="text-gray-400 font-mono text-sm">{g.players}</span>
-          </h2>
-          <div className="grid gap-6 xl:grid-cols-2">
+        <details key={g.key} open className="group">
+          <summary className="cursor-pointer list-none">
+            <h2 className="inline-flex items-center gap-2 font-display uppercase tracking-wide text-gray-900 hover:text-forge-ink">
+              <span className="text-gray-400 text-sm w-3 transition-transform group-open:rotate-90">▶</span>
+              <InkIcons colors={g.inks} size={20} /> <span className="capitalize">{g.inks.join(' / ')}</span>
+              <span className="text-gray-400 font-mono text-sm">{g.players}</span>
+            </h2>
+          </summary>
+          <div className="grid gap-6 xl:grid-cols-2 mt-3">
             {[...decks].filter(([, d]) => d.inks.join('/') === g.key).map(([id, d]) => (
               <div key={`${format}-${id}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
@@ -473,7 +476,7 @@ function DecklistsTab({ format, decks: allDecks, names, cardIndex, archetypes, s
               </div>
             ))}
           </div>
-        </section>
+        </details>
       ))}
     </div>
   )

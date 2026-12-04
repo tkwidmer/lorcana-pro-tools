@@ -445,10 +445,14 @@ function TopCardsTab({ decks, top8Decks, search, onSearchChange }) {
 }
 
 // One format's decklists, grouped by inks, most-played combination first.
-function DecklistsTab({ format, decks, names, cardIndex, archetypes }) {
+function DecklistsTab({ format, decks: allDecks, names, cardIndex, archetypes, search, onSearchChange }) {
+  const term = search.trim().toLowerCase()
+  const decks = term ? new Map([...allDecks].filter(([id]) => names.get(id)?.toLowerCase().includes(term))) : allDecks
   const groups = deckField([...decks.values()])
   return (
     <div className="space-y-8">
+      <Input type="search" value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search players" className="max-w-xs" />
+      {!groups.length && <p className="text-sm text-gray-500">No player matches "{search}".</p>}
       {groups.map((g) => (
         <section key={g.key}>
           <h2 className="flex items-center gap-2 font-display uppercase tracking-wide text-gray-900 mb-3">
@@ -485,7 +489,7 @@ export function WorldsHubPage() {
   const [error, setError] = useState(null)
   // Deep links: ?tab=, ?format= (the format picker and a player's deck tab),
   // ?player= (the Standings drill-in, by RPH user id), ?q= (Pairings search)
-  // and ?card= (Top Cards search).
+  // ?card= (Top Cards search) and ?name= (Decklists search).
   const [params, setParams] = useSearchParams()
   const setParam = (key, value, fallback) => setParams((prev) => {
     const next = new URLSearchParams(prev)
@@ -505,6 +509,8 @@ export function WorldsHubPage() {
   const setSearchTerm = (q) => setParam('q', q, '')
   const cardSearch = params.get('card') ?? ''
   const setCardSearch = (q) => setParam('card', q, '')
+  const deckSearch = params.get('name') ?? ''
+  const setDeckSearch = (q) => setParam('name', q, '')
 
   useEffect(() => {
     loadDecks().then(setDecks).catch((e) => setError(e.message))
@@ -620,7 +626,7 @@ export function WorldsHubPage() {
               onSearchChange={setCardSearch}
             />
           )}
-          {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} archetypes={archetypes?.[format]} />}
+          {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} archetypes={archetypes?.[format]} search={deckSearch} onSearchChange={setDeckSearch} />}
         </>
       )}
       <p className="mt-8 text-xs text-gray-500">

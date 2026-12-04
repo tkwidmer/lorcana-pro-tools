@@ -232,12 +232,16 @@ function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf, format
   )
 }
 
-function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, setFormat, inks, onInksChange }) {
+function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, setFormat, search, onSearchChange, inks, onInksChange }) {
+  const term = search.trim().toLowerCase()
   // The ink filter looks at the constructed decks only: Super Sealed decks run three inks or more.
-  const shown = rows.filter((entry) => !inks.length || ['core', 'infinity'].some((f) => hasInks(decks.byFormat[f].get(String(entry.player.id)), inks)))
+  const shown = rows.filter((entry) =>
+    (!term || [entry.user_event_status.best_identifier, entry.player.best_identifier].some((n) => n?.toLowerCase().includes(term))) &&
+    (!inks.length || ['core', 'infinity'].some((f) => hasInks(decks.byFormat[f].get(String(entry.player.id)), inks))))
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
+        <Input type="search" value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search players" className="max-w-xs" />
         <InkToggles inks={inks} onChange={onInksChange} />
         <span className="text-xs text-gray-500">Filters by Core and Infinity decks</span>
       </div>
@@ -300,7 +304,7 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
                 </Fragment>
               )
             })}
-            {!shown.length && <tr><td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-6 text-center text-gray-500">No player's Core or Infinity deck has those inks.</td></tr>}
+            {!shown.length && <tr><td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-6 text-center text-gray-500">No player matches.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -529,7 +533,7 @@ export function WorldsHubPage() {
   const [error, setError] = useState(null)
   // Deep links: ?tab=, ?format= (the format picker and a player's deck tab),
   // ?player= (the Standings drill-in, by RPH user id), ?q= (Pairings search)
-  // ?card= (Top Cards search), ?name= (Decklists search) and ?ink= (the ink
+  // ?card= (Top Cards search), ?name= (the player search on Standings and Decklists) and ?ink= (the ink
   // filter on Standings, Top Cards and Decklists).
   const [params, setParams] = useSearchParams()
   const setParam = (key, value, fallback) => setParams((prev) => {
@@ -552,8 +556,8 @@ export function WorldsHubPage() {
   const setCardSearch = (q) => setParam('card', q, '')
   const inkFilter = params.get('ink')?.split(',').filter((i) => VALID_INKS.includes(i)) ?? []
   const setInkFilter = (inks) => setParam('ink', inks.join(','), '')
-  const deckSearch = params.get('name') ?? ''
-  const setDeckSearch = (q) => setParam('name', q, '')
+  const playerSearch = params.get('name') ?? ''
+  const setPlayerSearch = (q) => setParam('name', q, '')
 
   useEffect(() => {
     loadDecks().then(setDecks).catch((e) => setError(e.message))
@@ -642,7 +646,7 @@ export function WorldsHubPage() {
             </div>
           )}
           {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex}
-            open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} inks={inkFilter} onInksChange={setInkFilter} />}
+            open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter} />}
           {tab === 'meta' && fmt.queue && (
             <div className="mb-4 flex gap-1">
               <Button size="sm" variant={metaBy === 'inks' ? 'primary' : 'secondary'} onClick={() => setMetaBy('inks')}>Ink pairs</Button>
@@ -672,7 +676,7 @@ export function WorldsHubPage() {
               onInksChange={setInkFilter}
             />
           )}
-          {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} archetypes={archetypes?.[format]} search={deckSearch} onSearchChange={setDeckSearch} inks={inkFilter} onInksChange={setInkFilter} />}
+          {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} archetypes={archetypes?.[format]} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter} />}
         </>
       )}
       <p className="mt-8 text-xs text-gray-500">

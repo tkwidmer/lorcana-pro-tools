@@ -4,7 +4,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Tabs, Tab } from '../components/ui/Tabs'
 import { Button } from '../components/ui/Button'
 import { InkIcons } from '../components/InkIcons'
-import { DeckListCard } from '../components/DeckListCard'
+import { DeckListCard, DeckActions } from '../components/DeckListCard'
 import { InkMetaTab, InkMatrixTab, ConversionTab } from '../components/InkPairStats'
 import { useCards } from '../hooks/useCards'
 import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
@@ -123,14 +123,8 @@ function CostCurve({ curve }) {
 
 function DeckView({ deck, cardIndex }) {
   const [view, setView] = useState('cards')
-  const [copied, setCopied] = useState(false)
   const entries = deckEntries(deck, cardIndex)
   const stats = deckStats(entries)
-  const copy = async () => {
-    await navigator.clipboard.writeText(entries.map((e) => `${e.count} ${e.name}`).join('\n'))
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
-  }
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-500">
@@ -139,10 +133,10 @@ function DeckView({ deck, cardIndex }) {
         {stats.avgCost != null && <span>avg cost <b className="text-gray-900">{stats.avgCost.toFixed(2)}</b></span>}
         {Object.entries(stats.kinds).filter(([, n]) => n).map(([k, n]) => <span key={k}>{k} <b className="text-gray-900">{n}</b></span>)}
       </div>
-      <div className="flex gap-1">
+      <div className="flex flex-wrap gap-1">
         <Button size="sm" variant={view === 'cards' ? 'primary' : 'secondary'} onClick={() => setView('cards')}>Cards</Button>
         <Button size="sm" variant={view === 'list' ? 'primary' : 'secondary'} onClick={() => setView('list')}>List</Button>
-        <Button size="sm" onClick={copy}>{copied ? 'Copied' : 'Copy list'}</Button>
+        {view === 'cards' && <DeckActions entries={entries} />}
       </div>
       <CostCurve curve={stats.curve} />
       {view === 'cards' ? <CardGrid entries={entries} /> : <div className="max-w-md"><DeckListCard title="Decklist" entries={entries} /></div>}
@@ -387,7 +381,10 @@ function DecklistsTab({ format, decks, names, cardIndex }) {
           <div className="grid gap-6 xl:grid-cols-2">
             {[...decks].filter(([, d]) => d.inks.join('/') === g.key).map(([id, d]) => (
               <div key={`${format}-${id}`}>
-                <Link to={`?player=${id}&format=${format}`} className="block mb-1.5 font-medium text-gray-900 hover:text-forge-ink">{names.get(id)}</Link>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <Link to={`?player=${id}&format=${format}`} className="font-medium text-gray-900 hover:text-forge-ink">{names.get(id)}</Link>
+                  <DeckActions entries={deckEntries(d, cardIndex)} />
+                </div>
                 <CardGrid entries={deckEntries(d, cardIndex)} small />
               </div>
             ))}

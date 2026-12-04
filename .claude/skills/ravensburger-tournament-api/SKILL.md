@@ -393,6 +393,12 @@ primary live-update mechanism. This one is guaranteed to work in every
 browser (no proxy/network caveats like Pusher) and needs no payload to be
 useful, so it's the more load-bearing of the two mechanisms in practice.
 
+Fourth live test (Worlds 2026, event 1294131, round 1, 2026-12-04): subscribed
+19:57:24, a match completed between 20:00:25 and 20:00:55, and nothing but
+`pusher:subscription_succeeded` arrived. So `TournamentLookupPage` and
+`WorldsHubPage` also refetch every 60 seconds while the tab is visible
+(matches on a live round are CDN-cached 30 s, so faster gains nothing).
+
 **Sandbox note:** this channel could not be verified end-to-end from
 Playwright inside the agent sandbox — a raw `new WebSocket('wss://ws-us2.pusher.com/...')`
 call from a sandboxed headless Chromium never received a single event

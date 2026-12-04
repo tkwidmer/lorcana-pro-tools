@@ -406,12 +406,17 @@ export function WorldsHubPage() {
   const refresh = useCallback(() => loadLive().then(setLive).catch((e) => setError(e.message)), [])
   useEffect(() => { refresh() }, [refresh])
   const liveStatus = useTournamentLiveUpdates(WORLDS_EVENT_ID, refresh)
-  // Like Tournament Lookup (and the Play Hub itself): refetch when the tab
-  // comes back into view, since Pusher doesn't reliably push match results.
+  // Like Tournament Lookup: the Play Hub's Pusher channel doesn't push match
+  // results, so refetch when the tab comes back into view and every 60s
+  // while it's visible.
   useEffect(() => {
     const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    const id = setInterval(onVisible, 60000)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      clearInterval(id)
+    }
   }, [refresh])
 
   const fmt = WORLDS_FORMATS.find((f) => f.key === format)

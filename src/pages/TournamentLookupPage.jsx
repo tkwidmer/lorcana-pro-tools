@@ -604,7 +604,13 @@ export function TournamentLookupPage() {
       if (document.visibilityState === 'visible') refreshLiveData()
     }
     document.addEventListener('visibilitychange', handleVisibility)
-    return () => document.removeEventListener('visibilitychange', handleVisibility)
+    // The Pusher channel doesn't push match results (no message on a match
+    // completing, Worlds 2026 round 1), so also refetch every 60s while visible.
+    const id = setInterval(handleVisibility, 60000)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility)
+      clearInterval(id)
+    }
     // refreshLiveData is intentionally excluded — it's recreated every
     // render but only currentEventId should re-subscribe the listener;
     // refreshLiveData reads other state via functional setState updaters,

@@ -419,6 +419,16 @@ function ArchetypeTable({ rows, total, structure }) {
   )
 }
 
+// Ink pairs / Archetypes, on Metagame and Decklists; deep-linked as ?by=archetype.
+function GroupBySwitch({ value, onChange, className = '' }) {
+  return (
+    <div className={`flex gap-1 ${className}`}>
+      <Button size="sm" variant={value === 'inks' ? 'primary' : 'secondary'} onClick={() => onChange('inks')}>Ink pairs</Button>
+      <Button size="sm" variant={value === 'archetype' ? 'primary' : 'secondary'} onClick={() => onChange('archetype')}>Archetypes</Button>
+    </div>
+  )
+}
+
 // One toggle per ink; `inks` is the selection, deep-linked as ?ink=.
 function InkToggles({ inks, onChange }) {
   return (
@@ -483,33 +493,40 @@ function TopCardsTab({ decks, top8Decks, cardIndex, search, onSearchChange, inks
 }
 
 // One format's decklists, grouped by inks, most-played combination first.
-function DecklistsTab({ format, decks: allDecks, names, cardIndex, archetypes, search, onSearchChange, inks, onInksChange }) {
+// Grouped by inks, or with `groupBy` 'archetype' (Core and Infinity, once the
+// archetypes are matched) by archetype, unmatched decks by their inks.
+function DecklistsTab({ format, decks: allDecks, names, cardIndex, archetypes, groupBy, onGroupByChange, search, onSearchChange, inks, onInksChange }) {
   const term = search.trim().toLowerCase()
   const decks = new Map([...allDecks].filter(([id, d]) => (!term || names.get(id)?.toLowerCase().includes(term)) && hasInks(d, inks)))
-  const groups = deckField([...decks.values()])
+  const hasArchetypes = !!WORLDS_FORMATS.find((f) => f.key === format).queue
+  const byArchetype = groupBy === 'archetype' && !!archetypes
+  const groupOf = (id, d) => (byArchetype ? archetypes.get(id) ?? `other:${d.inks.join('/')}` : d.inks.join('/'))
+  const groups = byArchetype ? archetypeField(decks, archetypes, []) : deckField([...decks.values()])
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-3">
+        {hasArchetypes && <GroupBySwitch value={groupBy} onChange={onGroupByChange} />}
         <Input type="search" value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search players" className="max-w-xs" />
         <InkToggles inks={inks} onChange={onInksChange} />
       </div>
+      {hasArchetypes && groupBy === 'archetype' && !archetypes && <p className="text-sm text-gray-500">Matching decks to duels.ink archetypes…</p>}
       {!groups.length && <p className="text-sm text-gray-500">No deck matches.</p>}
       {groups.map((g) => (
         <details key={g.key} open className="group">
           <summary className="cursor-pointer list-none">
             <h2 className="inline-flex items-center gap-2 font-display uppercase tracking-wide text-gray-900 hover:text-forge-ink">
               <span className="text-gray-400 text-sm w-3 transition-transform group-open:rotate-90">▶</span>
-              <InkIcons colors={g.inks} size={20} /> <span className="capitalize">{g.inks.join(' / ')}</span>
+              <InkIcons colors={g.inks} size={20} /> <span>{byArchetype ? g.name ?? `${g.inks.join(' / ')} · no archetype` : g.inks.join(' / ')}</span>
               <span className="text-gray-400 font-mono text-sm">{g.players}</span>
             </h2>
           </summary>
           <div className="grid gap-6 xl:grid-cols-2 mt-3">
-            {[...decks].filter(([, d]) => d.inks.join('/') === g.key).map(([id, d]) => (
+            {[...decks].filter(([id, d]) => groupOf(id, d) === g.key).map(([id, d]) => (
               <div key={`${format}-${id}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                   <div>
                     <Link to={`?player=${id}&format=${format}`} className="font-medium text-gray-900 hover:text-forge-ink">{names.get(id)}</Link>
-                    {archetypes?.get(id) && <div className="text-xs text-gray-500">{archetypes.get(id)}</div>}
+                    {!byArchetype && archetypes?.get(id) && <div className="text-xs text-gray-500">{archetypes.get(id)}</div>}
                   </div>
                   <DeckActions entries={deckEntries(d, cardIndex)} />
                 </div>
@@ -548,8 +565,8 @@ export function WorldsHubPage() {
   const setFormat = (key) => setParam('format', key, 'core')
   const openPlayer = params.get('player') && Number(params.get('player'))
   const setOpenPlayer = (id) => setParam('player', id, null)
-  const metaBy = params.get('by') === 'archetype' ? 'archetype' : 'inks'
-  const setMetaBy = (by) => setParam('by', by, 'inks')
+  const groupBy = params.get('by') === 'archetype' ? 'archetype' : 'inks'
+  const setGroupBy = (by) => setParam('by', by, 'inks')
   const searchTerm = params.get('q') ?? ''
   const setSearchTerm = (q) => setParam('q', q, '')
   const cardSearch = params.get('card') ?? ''
@@ -647,16 +664,11 @@ export function WorldsHubPage() {
           )}
           {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex}
             open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter} />}
-          {tab === 'meta' && fmt.queue && (
-            <div className="mb-4 flex gap-1">
-              <Button size="sm" variant={metaBy === 'inks' ? 'primary' : 'secondary'} onClick={() => setMetaBy('inks')}>Ink pairs</Button>
-              <Button size="sm" variant={metaBy === 'archetype' ? 'primary' : 'secondary'} onClick={() => setMetaBy('archetype')}>Archetypes</Button>
-            </div>
-          )}
-          {tab === 'meta' && fmt.queue && metaBy === 'archetype' && (archetypes
+          {tab === 'meta' && fmt.queue && <GroupBySwitch value={groupBy} onChange={setGroupBy} className="mb-4" />}
+          {tab === 'meta' && fmt.queue && groupBy === 'archetype' && (archetypes
             ? <ArchetypeTable rows={archetypeField(formatDecks, archetypes[format], formatMatches)} total={formatDecks.size} structure={fmtStructure} />
             : <p className="text-sm text-gray-500">Matching decks to duels.ink archetypes…</p>)}
-          {tab === 'meta' && (!fmt.queue || metaBy === 'inks') && (formatMatches.length
+          {tab === 'meta' && (!fmt.queue || groupBy === 'inks') && (formatMatches.length
             ? <InkMetaTab allMatches={formatMatches} structure={fmtStructure} standings={live.standings} />
             : <DeckFieldTable decks={[...formatDecks.values()]} structure={fmtStructure} />)}
           {tab === 'matrix' && (formatMatches.length
@@ -676,7 +688,7 @@ export function WorldsHubPage() {
               onInksChange={setInkFilter}
             />
           )}
-          {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} archetypes={archetypes?.[format]} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter} />}
+          {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} archetypes={archetypes?.[format]} groupBy={groupBy} onGroupByChange={setGroupBy} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter} />}
         </>
       )}
       <p className="mt-8 text-xs text-gray-500">

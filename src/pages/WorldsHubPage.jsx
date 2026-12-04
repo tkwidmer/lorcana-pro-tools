@@ -406,6 +406,13 @@ export function WorldsHubPage() {
   const refresh = useCallback(() => loadLive().then(setLive).catch((e) => setError(e.message)), [])
   useEffect(() => { refresh() }, [refresh])
   const liveStatus = useTournamentLiveUpdates(WORLDS_EVENT_ID, refresh)
+  // Like Tournament Lookup (and the Play Hub itself): refetch when the tab
+  // comes back into view, since Pusher doesn't reliably push match results.
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [refresh])
 
   const fmt = WORLDS_FORMATS.find((f) => f.key === format)
   const formatDecks = decks?.byFormat[format]

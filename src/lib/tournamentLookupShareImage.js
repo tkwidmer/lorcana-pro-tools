@@ -174,6 +174,49 @@ export async function renderDeckFieldShareImage({ rows, structure, video }) {
   return canvas
 }
 
+// The field by duels.ink archetype (Worlds Hub): `rows` are worldsHub.js
+// archetypeField() rows ({ key, name, inks, players, share, wins, losses,
+// draws }); `name` null is a deck matching no archetype.
+export async function renderArchetypeShareImage({ rows, structure, video }) {
+  const { icons, mark } = await loadAssets(rows.map((r) => r.inks))
+  const PAD = 56
+  const TOP = 236
+  const { W, H, ROW, dpr, cam } = layout({ video, w: 1200, top: TOP, bottom: 110, n: rows.length, row: 58 })
+  const { canvas, ctx } = newCanvas(W, H, dpr)
+  drawHeader(ctx, W, PAD, { mark, title: 'ARCHETYPES', structure })
+
+  const players = rows.reduce((s, r) => s + r.players, 0)
+  const NAME_X = PAD + 14 + inksWidth(rows, 30)
+  const COLS = { players: W - PAD - 400, share: W - PAD - 290, record: W - PAD - 130, win: W - PAD }
+  const head = { font: `500 17px ${DISPLAY}`, color: MUTED, align: 'right' }
+  text(ctx, 'ARCHETYPE', NAME_X, TOP - 20, { ...head, align: 'left' })
+  text(ctx, 'PLAYERS', COLS.players, TOP - 20, head)
+  text(ctx, 'SHARE', COLS.share, TOP - 20, head)
+  text(ctx, 'RECORD', COLS.record, TOP - 20, head)
+  text(ctx, 'WIN %', COLS.win, TOP - 20, head)
+
+  const nameFont = `600 24px ${DISPLAY}`
+  const cell = { font: nameFont, align: 'right', baseline: 'middle' }
+  rows.forEach((r, i) => {
+    const y = TOP + i * ROW
+    const mid = y + ROW / 2
+    if (i % 2 === 0) { ctx.fillStyle = INK_2; ctx.fillRect(PAD, y, W - PAD * 2, ROW) }
+    drawInks(ctx, icons, r.inks, PAD + 10, mid, 30)
+    const name = r.name ? r.name.toUpperCase() : `${pairName(r.inks)} · NO ARCHETYPE`
+    text(ctx, fitText(ctx, name, COLS.players - 110 - NAME_X, nameFont), NAME_X, mid, { font: nameFont, color: r.name ? PAPER : MUTED, baseline: 'middle' })
+    text(ctx, String(r.players), COLS.players, mid, cell)
+    text(ctx, pct(r.share * 100), COLS.share, mid, { ...cell, color: FORGE })
+    const games = r.wins + r.losses
+    text(ctx, games + r.draws ? `${r.wins}-${r.losses}-${r.draws}` : '—', COLS.record, mid, { ...cell, color: MUTED })
+    const wr = games ? (r.wins / games) * 100 : null
+    const color = wr == null ? MUTED : wr >= 52 ? '#6fd39a' : wr <= 48 ? '#f08a8a' : PAPER
+    text(ctx, pct(wr), COLS.win, mid, { ...cell, color })
+  })
+
+  drawFooter(ctx, W, H, PAD, `${players} decklists matched to duels.ink archetypes · records vs other archetypes, mirrors left out`, cam, structure)
+  return canvas
+}
+
 // Row pair's match win rate against each column pair, beside its overall
 // win rate and record vs the field and (with standings) its best rank;
 // sized to the number of pairs.

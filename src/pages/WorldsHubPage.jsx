@@ -12,7 +12,7 @@ import { ShareDownloadLink } from '../components/ShareDownloadLink'
 import { MatchesTab } from '../components/MatchesTab'
 import { EliminationBracket } from '../components/EliminationBracket'
 import { usePairingBadges } from '../hooks/usePairingBadges'
-import { renderDeckFieldShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
+import { renderDeckFieldShareImage, renderArchetypeShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
 import { casterNotesPath } from '../lib/streamOverlay'
 import { buildCardIndex, toSimpleName } from '../lib/cardAnalysis'
 import { cardPath } from '../lib/cardPrintings'
@@ -338,8 +338,9 @@ function DeckFieldTable({ decks, structure }) {
 // The format's decks by duels.ink archetype (Deck Doctor's match: at least
 // half the list shared with the archetype's average build), with each
 // archetype's record against the others.
-function ArchetypeTable({ rows, total }) {
+function ArchetypeTable({ rows, total, structure }) {
   return (
+    <div className="space-y-3">
     <div className="border border-gray-200 rounded-lg overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
@@ -373,6 +374,8 @@ function ArchetypeTable({ rows, total }) {
       <p className="px-4 py-2 text-xs text-gray-500 border-t border-gray-100">
         Each decklist matched to duels.ink's named archetypes by overlap with the archetype's average build; under 50% overlap is no archetype.
       </p>
+    </div>
+      <ShareDownloadLink render={(video) => renderArchetypeShareImage({ rows, structure, video })} filename={shareFilename(structure, `${structure.gameplayFormat.toLowerCase().replace(/ /g, '-')}-archetypes`)} />
     </div>
   )
 }
@@ -560,7 +563,7 @@ export function WorldsHubPage() {
             </div>
           )}
           {tab === 'meta' && fmt.queue && metaBy === 'archetype' && (archetypes
-            ? <ArchetypeTable rows={archetypeField(formatDecks, archetypes[format], formatMatches)} total={formatDecks.size} />
+            ? <ArchetypeTable rows={archetypeField(formatDecks, archetypes[format], formatMatches)} total={formatDecks.size} structure={fmtStructure} />
             : <p className="text-sm text-gray-500">Matching decks to duels.ink archetypes…</p>)}
           {tab === 'meta' && (!fmt.queue || metaBy === 'inks') && (formatMatches.length
             ? <InkMetaTab allMatches={formatMatches} structure={fmtStructure} standings={live.standings} />

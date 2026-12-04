@@ -25,6 +25,7 @@ function tournamentApiDevProxy() {
         const roundId = url.searchParams.get('roundId')
         const storeId = url.searchParams.get('storeId')
         const storeNumericId = url.searchParams.get('storeNumericId')
+        const deckId = url.searchParams.get('deckId')
         const page = url.searchParams.get('page') || '1'
         const pageSize = url.searchParams.get('pageSize') || '10'
 
@@ -37,10 +38,16 @@ function tournamentApiDevProxy() {
             target = `${RAVEN_BASE}/events/${eventId}/registrations/?page=${page}&page_size=${pageSize}`
             break
           case 'standings':
-            target = `${RAVEN_BASE}/tournament-rounds/${roundId}/standings/paginated/?page=${page}&page_size=${pageSize}`
+            target = `${RAVEN_BASE}/tournament-rounds/${roundId}/standings/`
             break
           case 'matches':
             target = `${HYDRA_BASE}/tournament-rounds/${roundId}/matches/paginated/?page=${page}&page_size=${pageSize}&avoid_cache=false`
+            break
+          case 'templates':
+            target = `${HYDRA_BASE}/event-configuration-templates/?game_slug=disney-lorcana`
+            break
+          case 'deck':
+            target = `${HYDRA_BASE}/deckbuilder/decks/${deckId}/`
             break
           case 'store':
             target = `${HYDRA_BASE}/game-stores/${storeId}/`

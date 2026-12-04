@@ -64,6 +64,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const roundId = str(req.query.roundId)
   const storeId = str(req.query.storeId)
   const storeNumericId = str(req.query.storeNumericId)
+  const deckId = str(req.query.deckId)
   const page = clampInt(str(req.query.page), 1, 10000)
   const pageSize = clampInt(str(req.query.pageSize), 10, 500)
 
@@ -95,6 +96,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!storeId) return res.status(400).json({ error: 'Missing storeId' })
       if (!ID_RE.test(storeId)) return res.status(400).json({ error: 'Invalid storeId' })
       url = `${HYDRA_BASE}/game-stores/${encodeURIComponent(storeId)}/`
+      break
+    case 'deck':
+      // A submitted decklist, public once the event publishes decklists
+      // (Worlds 2026: registrations carry each player's deck_id).
+      if (!deckId) return res.status(400).json({ error: 'Missing deckId' })
+      if (!ID_RE.test(deckId)) return res.status(400).json({ error: 'Invalid deckId' })
+      url = `${HYDRA_BASE}/deckbuilder/decks/${encodeURIComponent(deckId)}/`
       break
     case 'templates':
       // Event configuration templates: the only place RPH keeps a phase's
@@ -137,8 +145,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(502).json({ error: 'Invalid JSON from tournament API' })
     }
 
+    // A published decklist doesn't change; an hour at the CDN keeps a page of
+    // 100+ decks from hitting upstream on every load.
+    const cacheControl = type === 'deck'
+      ? 'public, max-age=3600, s-maxage=3600'
+      : matchesSettled(type, data) || (await finishedPromise) ? 'public, max-age=86400, s-maxage=604800' : 'max-age=30, s-maxage=30'
     res.status(200)
-      .setHeader('Cache-Control', matchesSettled(type, data) || (await finishedPromise) ? 'public, max-age=86400, s-maxage=604800' : 'max-age=30, s-maxage=30')
+      .setHeader('Cache-Control', cacheControl)
       .json(data)
   } catch (e) {
     console.error('tournament upstream unreachable', type, url, e)

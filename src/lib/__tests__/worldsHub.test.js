@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deckSummary, withDeckInks, cardUsage, deckField } from '../worldsHub'
+import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords, deckStats } from '../worldsHub'
 import { inkPairMeta } from '../tournamentInks'
 
 const card = (display_name, quantity) => ({ quantity, card: { display_name } })
@@ -65,5 +65,49 @@ describe('cardUsage and deckField', () => {
       { key: 'amber/sapphire', inks: ['amber', 'sapphire'], players: 2 },
       { key: 'amethyst/ruby/steel', inks: ['amethyst', 'ruby', 'steel'], players: 1 },
     ])
+  })
+})
+
+describe('swissRecords', () => {
+  const m = (phase_name, winner, extra = {}) => ({
+    phase_name,
+    status: 'COMPLETE',
+    winning_player: winner,
+    games_won_by_winner: 2,
+    games_won_by_loser: 0,
+    player_match_relationships: [{ player: { id: 1 }, user_event_status: {} }, { player: { id: 2 }, user_event_status: {} }],
+    ...extra,
+  })
+
+  it('splits a player\'s record by format, Swiss only', () => {
+    const matches = [
+      m('Phase 1', 1), m('Phase 1', 2), m('Phase 1', 1, { match_is_bye: true, player_match_relationships: [{ player: { id: 1 }, user_event_status: {} }] }),
+      m('Phase 2', 1), m('Phase 2', null, { match_is_intentional_draw: true }), m('Phase 2', null, { status: 'IN_PROGRESS' }),
+      m('Phase 4', 1),
+    ]
+    expect(swissRecords(matches, 1)).toEqual({
+      sealed: { wins: 2, losses: 1, draws: 0 },
+      core: { wins: 1, losses: 0, draws: 1 },
+    })
+  })
+})
+
+describe('deckStats', () => {
+  it('counts cards, inkable copies, average cost, kinds and the curve', () => {
+    const c = (cost, type, inkwell, subtypes = []) => ({ cost, type, inkwell, subtypes })
+    const stats = deckStats([
+      { count: 4, card: c(0, 'Character', true) },
+      { count: 2, card: c(3, 'Action', false, ['Song']) },
+      { count: 2, card: c(2, 'Action', true) },
+      { count: 1, card: c(10, 'Item', false) },
+      { count: 3, card: null },
+    ])
+    expect(stats).toEqual({
+      cards: 12,
+      inkable: 6,
+      avgCost: (0 + 6 + 4 + 10) / 9,
+      kinds: { Characters: 4, Actions: 2, Songs: 2, Items: 1, Locations: 0 },
+      curve: [4, 2, 2, 0, 0, 0, 0, 0, 1],
+    })
   })
 })

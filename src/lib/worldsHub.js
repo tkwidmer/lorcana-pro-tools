@@ -4,17 +4,31 @@
 // per player, joined to the main event's results by RPH user id (a
 // registration's user.id is a match or standings row's player.id).
 import { resolveColors } from './inkColors'
+import { matchResultForPlayer } from './tournamentApi'
 
 export const WORLDS_EVENT_ID = '1294131'
 
-// Which main-event phases play which format, from the published schedule
-// (Fri: Super Sealed ×3, Core ×4; Sat: Infinity ×4, Core top 8). Matches
-// carry their phase's `phase_name`.
+// Which main-event phases play which format, in event order, from the
+// published schedule (Fri: Super Sealed ×3 rounds, Core ×4; Sat: Infinity ×4,
+// then the Core top 8). `swiss` is the format's Swiss phase. Matches carry
+// their phase's `phase_name`.
 export const WORLDS_FORMATS = [
-  { key: 'core', label: 'Core', eventId: '1294131', phases: ['Phase 2', 'Phase 4'] },
-  { key: 'infinity', label: 'Infinity', eventId: '1294133', phases: ['Phase 3'] },
-  { key: 'sealed', label: 'Super Sealed', eventId: '1298647', phases: ['Phase 1'] },
+  { key: 'sealed', label: 'Super Sealed', eventId: '1298647', phases: ['Phase 1'], swiss: 'Phase 1' },
+  { key: 'core', label: 'Core', eventId: '1294131', phases: ['Phase 2', 'Phase 4'], swiss: 'Phase 2' },
+  { key: 'infinity', label: 'Infinity', eventId: '1294133', phases: ['Phase 3'], swiss: 'Phase 3' },
 ]
+
+// Players with an official player card at /worlds/cards/<RPH user id>.jpg
+// (name and flag, shown in the drill-in) and a headshot cropped from it at
+// /worlds/photos/<RPH user id>.jpg (standings rows), matched to the roster by name. Carlos Franco
+// is "Junior F" (CarlGoBoom), David Solberg "Dave S" (Attackfortwo) and Luke
+// Goodwin "Luke v" (vVonderland), Marfin Schlusche "Martin S", Zhen Ji
+// "JIANIAN W" (CharlesWang) and Zhuzhao "Hao Z" (real G).
+export const WORLDS_PHOTO_IDS = new Set([
+  41871, 22772, 7157, 23822, 7566, 29320, 227959, 42681, 7337, 74838, 15193, 31078,
+  20766, 37302, 41843, 603373, 30715, 42490, 8999, 38899, 20329, 41853, 29008, 11933, 6809, 265940,
+  18546, 29739, 603406, 595851, 8730, 242285, 7644, 39634, 30812, 41528, 242283, 603407,
+])
 
 // A Play Hub deck → { id, inks, cards: [{ name, count }] }. The deck's
 // `descriptor.values` are its inks (three or more in Sealed).
@@ -70,4 +84,45 @@ export function deckField(decks) {
     rows.get(key).players++
   }
   return [...rows.values()].sort((a, b) => b.players - a.players || a.key.localeCompare(b.key))
+}
+
+// A player's record in each format's Swiss rounds: { sealed: { wins, losses,
+// draws }, ... }, a format with no finished match left out. A bye counts as a
+// win (it scores as one); unfinished matches are skipped.
+export function swissRecords(matches, playerId) {
+  const out = {}
+  for (const f of WORLDS_FORMATS) {
+    const rec = { wins: 0, losses: 0, draws: 0 }
+    for (const m of matches) {
+      if (m.phase_name !== f.swiss || !m.player_match_relationships.some((r) => r.player?.id === playerId)) continue
+      const { result } = matchResultForPlayer(m, playerId)
+      if (result === 'WIN' || result === 'BYE') rec.wins++
+      else if (result === 'LOSS') rec.losses++
+      else if (result === 'DRAW') rec.draws++
+    }
+    if (rec.wins + rec.losses + rec.draws) out[f.key] = rec
+  }
+  return out
+}
+
+// The numbers above a deck: total cards, inkable copies, average cost, copies
+// by kind (songs apart from other actions) and the cost curve (≤1, 2…8, 9+).
+// `entries` are { count, card } with `card` a LorcanaJSON card, null when the
+// name didn't match one (counted in `cards` only).
+export const CURVE_LABELS = ['≤1', '2', '3', '4', '5', '6', '7', '8', '9+']
+export function deckStats(entries) {
+  const kinds = { Characters: 0, Actions: 0, Songs: 0, Items: 0, Locations: 0 }
+  const curve = CURVE_LABELS.map(() => 0)
+  let cards = 0, inkable = 0, costSum = 0, matched = 0
+  for (const { count, card } of entries) {
+    cards += count
+    if (!card) continue
+    matched += count
+    costSum += card.cost * count
+    if (card.inkwell) inkable += count
+    const kind = card.type === 'Action' ? (card.subtypes?.includes('Song') ? 'Songs' : 'Actions') : `${card.type}s`
+    kinds[kind] += count
+    curve[Math.min(Math.max(card.cost, 1), 9) - 1] += count
+  }
+  return { cards, inkable, avgCost: matched ? costSum / matched : null, kinds, curve }
 }

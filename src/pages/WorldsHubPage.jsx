@@ -446,6 +446,9 @@ export function WorldsHubPage() {
           {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} />}
         </>
       )}
+      <p className="mt-8 text-xs text-gray-500">
+        Player photos from <a href="https://www.instagram.com/p/DgXlYyoGQp0/" target="_blank" rel="noreferrer" className="underline hover:text-gray-900">OneMoreLore.au</a>.
+      </p>
     </div>
   )
 }

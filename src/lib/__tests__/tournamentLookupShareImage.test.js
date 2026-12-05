@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { pairAbbr, pairName, eventLine, cellFill, shareFilename } from '../tournamentLookupShareImage'
+import { pairAbbr, pairName, eventLine, cellFill, shareFilename, archetypeShortName } from '../tournamentLookupShareImage'
 
 describe('tournamentLookupShareImage helpers', () => {
   it('names pairs for headers and rows', () => {
@@ -28,5 +28,15 @@ describe('tournamentLookupShareImage helpers', () => {
     expect(g70).toBeGreaterThan(r70)
     expect(cellFill(0)).toBe(cellFill(25))
     expect(cellFill(100)).toBe(cellFill(75))
+  })
+})
+
+describe('archetypeShortName', () => {
+  it('drops the leading ink pair the icons already show', () => {
+    expect(archetypeShortName('Amber/Sapphire Detectives', ['amber', 'sapphire'])).toBe('Detectives')
+    expect(archetypeShortName('Emerald/Ruby Ruby R.E.D.', ['emerald', 'ruby'])).toBe('Ruby R.E.D.')
+  })
+  it('keeps a name that does not start with the deck\'s inks', () => {
+    expect(archetypeShortName('Steelsong', ['amber', 'steel'])).toBe('Steelsong')
   })
 })

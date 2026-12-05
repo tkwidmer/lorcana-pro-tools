@@ -15,7 +15,7 @@ import { ShareDownloadLink } from '../components/ShareDownloadLink'
 import { MatchesTab } from '../components/MatchesTab'
 import { EliminationBracket } from '../components/EliminationBracket'
 import { usePairingBadges } from '../hooks/usePairingBadges'
-import { renderDeckFieldShareImage, renderArchetypeShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
+import { renderDeckFieldShareImage, renderArchetypeShareImage, renderArchetypeMatrixShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
 import { casterNotesPath } from '../lib/streamOverlay'
 import { buildCardIndex, toSimpleName, deckCardEntries } from '../lib/cardAnalysis'
 import {
@@ -406,7 +406,7 @@ function ArchetypeTable({ rows, total, structure, showWinRate }) {
 
 // Row archetype's record against each column archetype, numbered so the
 // columns stay narrow; win rates (draws left out) once a round is complete.
-function ArchetypeMatrix({ rows, cells, showWinRate }) {
+function ArchetypeMatrix({ rows, cells, showWinRate, structure }) {
   const label = (r) => r.name ?? `${r.inks.join('/')}, no archetype`
   return (
     <div className="space-y-2">
@@ -463,6 +463,7 @@ function ArchetypeMatrix({ rows, cells, showWinRate }) {
       <p className="text-xs text-gray-500">
         Each cell is the row archetype's record against the column archetype, numbered as in the rows, with the number of finished matches below; the diagonal counts mirrors. Win % and Record are each archetype's matches against the others (mirrors left out). {showWinRate ? 'Win rates leave draws out. Small samples swing hard.' : 'Win rates show once a round of this format is complete.'}
       </p>
+      <ShareDownloadLink render={(video) => renderArchetypeMatrixShareImage({ rows, cells, structure, showWinRate, video })} filename={shareFilename(structure, `${structure.gameplayFormat.toLowerCase().replace(/ /g, '-')}-archetype-matchups`)} />
     </div>
   )
 }
@@ -724,7 +725,7 @@ export function WorldsHubPage() {
             ? <InkMetaTab allMatches={formatMatches} structure={fmtStructure} standings={live.standings} />
             : <DeckFieldTable decks={[...formatDecks.values()]} structure={fmtStructure} />)}
           {tab === 'matrix' && fmt.queue && groupBy === 'archetype' && formatMatches.length > 0 && (archetypes
-            ? <ArchetypeMatrix rows={archetypeField(formatDecks, archetypes[format], formatMatches)} cells={archetypeMatrix(formatDecks, archetypes[format], formatMatches)} showWinRate={hasFinishedRound(formatMatches)} />
+            ? <ArchetypeMatrix rows={archetypeField(formatDecks, archetypes[format], formatMatches)} cells={archetypeMatrix(formatDecks, archetypes[format], formatMatches)} showWinRate={hasFinishedRound(formatMatches)} structure={fmtStructure} />
             : <p className="text-sm text-gray-500">Matching decks to duels.ink archetypes…</p>)}
           {tab === 'matrix' && (!fmt.queue || groupBy === 'inks' || !formatMatches.length) && (formatMatches.length
             ? <InkMatrixTab allMatches={formatMatches} structure={fmtStructure} standings={live.standings} />

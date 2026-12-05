@@ -134,6 +134,16 @@ export function archetypeField(decks, archetypes, matches) {
     .sort((x, y) => y.players - x.players || (x.name === null) - (y.name === null) || x.key.localeCompare(y.key))
 }
 
+// True once some round of `matches` has every match decided (a winner, a
+// draw, a bye or an assigned loss): before that a win rate is a handful of
+// early reports.
+export function hasFinishedRound(matches) {
+  const open = new Set(matches
+    .filter((m) => matchResultForPlayer(m, m.player_match_relationships[0]?.player?.id).result === 'IN PROGRESS')
+    .map((m) => m.round_number))
+  return matches.some((m) => !open.has(m.round_number))
+}
+
 // A player's record in each format's Swiss rounds: { sealed: { wins, losses,
 // draws }, ... }, a format with no finished match left out. A bye counts as a
 // win (it scores as one); unfinished matches are skipped.

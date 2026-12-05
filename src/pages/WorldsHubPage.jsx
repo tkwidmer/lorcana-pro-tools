@@ -242,9 +242,7 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
               <th className="text-left px-4 py-2">Player</th>
               <th className="text-right px-4 py-2">Record</th>
               <th className="text-right px-4 py-2">Pts</th>
-              {tiebreakerCols.map(({ key, label }, i) => (
-                <th key={key} className="text-right px-4 py-2" title={`Tiebreaker ${i + 1}: ${label}`}>{TIEBREAKER_ABBR[key] ?? key}</th>
-              ))}
+              <th className="text-right px-4 py-2 whitespace-nowrap" title={tiebreakerCols.map(({ label }) => label).join(' / ')}>{tiebreakerCols.map(({ key }) => TIEBREAKER_ABBR[key] ?? key).join(' / ')}</th>
               {WORLDS_FORMATS.map((f) => <th key={f.key} className="text-left px-4 py-2" title={`Deck inks and record in the ${f.label} Swiss rounds`}>{f.label}</th>)}
             </tr>
           </thead>
@@ -269,9 +267,7 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_record}</td>
                     <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_points}</td>
-                    {formatTiebreakers(entry, tiebreakers).ordered.map(({ key, value }) => (
-                      <td key={key} className="px-4 py-2.5 text-right font-mono text-gray-600">{value}</td>
-                    ))}
+                    <td className="px-4 py-2.5 text-right font-mono text-gray-600 whitespace-nowrap">{formatTiebreakers(entry, tiebreakers).ordered.map(({ value }) => value).join(' / ')}</td>
                     {WORLDS_FORMATS.map((f) => (
                       <td key={f.key} className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
@@ -283,7 +279,7 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
                   </tr>
                   {open === id && (
                     <tr className="bg-gray-50">
-                      <td colSpan={4 + tiebreakerCols.length + WORLDS_FORMATS.length} className="px-4 py-4">
+                      <td colSpan={5 + WORLDS_FORMATS.length} className="px-4 py-4">
                         <PlayerPanel entry={entry} total={rows.length} decks={decks} matches={matches} cardIndex={cardIndex} format={format} setFormat={setFormat} tiebreakers={tiebreakers}
                           recordOf={(pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? ''} />
                       </td>
@@ -291,7 +287,7 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
                   )}
                   {entry.rank === WORLDS_TOP_CUT && (
                     <tr className="border-t-2 border-forge">
-                      <td colSpan={4 + tiebreakerCols.length + WORLDS_FORMATS.length} className="px-4 py-1.5 text-xs font-display uppercase tracking-wide text-forge-ink">
+                      <td colSpan={5 + WORLDS_FORMATS.length} className="px-4 py-1.5 text-xs font-display uppercase tracking-wide text-forge-ink">
                         Top {WORLDS_TOP_CUT} cut · projected line {WORLDS_CUT_LINE.points} pts ({WORLDS_CUT_LINE.record}): 8-3 is safe, 7-4 goes to tiebreakers
                       </td>
                     </tr>
@@ -299,7 +295,7 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
                 </Fragment>
               )
             })}
-            {!shown.length && <tr><td colSpan={4 + tiebreakerCols.length + WORLDS_FORMATS.length} className="px-4 py-6 text-center text-gray-500">No player matches.</td></tr>}
+            {!shown.length && <tr><td colSpan={5 + WORLDS_FORMATS.length} className="px-4 py-6 text-center text-gray-500">No player matches.</td></tr>}
           </tbody>
         </table>
       </div>

@@ -21,12 +21,15 @@ import { buildCardIndex, toSimpleName, deckCardEntries } from '../lib/cardAnalys
 import {
   fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches,
   fetchAllRegistrations, fetchDeck, mapWithConcurrency, matchResultForPlayer,
+  formatTiebreakers,
 } from '../lib/tournamentApi'
 import { fetchStats } from '../lib/duelsApi'
 import { resolveColors, VALID_INKS } from '../lib/inkColors'
 import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, WORLDS_CUT_LINE, deckArchetypes, archetypeField, archetypeMatrix, hasFinishedRound } from '../lib/worldsHub'
 
 const RPH_URL = `https://tcg.ravensburgerplay.com/events/${WORLDS_EVENT_ID}`
+// Tiebreaker column heads; formatTiebreakers() gives the full names (titles).
+const TIEBREAKER_ABBR = { opponent_match_win_percentage: 'OMW', game_win_percentage: 'GW', opponent_game_win_percentage: 'OGW' }
 const record = ({ wins, losses, draws }) => `${wins}-${losses}${draws ? `-${draws}` : ''}`
 const pct = (n, d) => (d ? `${((n / d) * 100).toFixed(0)}%` : '—')
 
@@ -142,7 +145,7 @@ const scrollToOnce = (el) => {
 
 // A player opened from Standings: photo, rank and records, each format's deck
 // behind a tab, and their rounds.
-function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf, format, setFormat }) {
+function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf, format, setFormat, tiebreakers }) {
   const id = entry.player.id
   const parts = swissRecords(matches, id)
   const deck = decks.byFormat[format].get(String(id))
@@ -154,7 +157,6 @@ function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf, format
     const [p1, p2] = withDeckInks([m], inks)[0].player_match_relationships
     return worldsNotesPath(p1, p2, m, decks, recordOf)
   }
-  const omw = entry.opponent_match_win_percentage
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap gap-6">
@@ -171,7 +173,9 @@ function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf, format
             <Tile label="Rank">{entry.rank ?? '—'}<span className="text-base text-gray-400">/ {total}</span></Tile>
             <Tile label="Record">{entry.match_record}</Tile>
             <Tile label="Points">{entry.match_points}</Tile>
-            <Tile label="OMW">{omw == null ? '—' : `${(omw * 100).toFixed(1)}%`}</Tile>
+            {formatTiebreakers(entry, tiebreakers).ordered.map(({ key, value }) => (
+              <Tile key={key} label={TIEBREAKER_ABBR[key] ?? key}>{value}%</Tile>
+            ))}
             {WORLDS_FORMATS.map((f) => (
               <Tile key={f.key} label={f.label}>
                 {parts[f.key] ? record(parts[f.key]) : '0-0'}
@@ -216,7 +220,8 @@ function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf, format
   )
 }
 
-function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, setFormat, search, onSearchChange, inks, onInksChange }) {
+function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, setFormat, search, onSearchChange, inks, onInksChange, tiebreakers }) {
+  const tiebreakerCols = formatTiebreakers({}, tiebreakers).ordered
   const term = search.trim().toLowerCase()
   // The ink filter looks at the constructed decks only: Super Sealed decks run three inks or more.
   const shown = rows.filter((entry) =>
@@ -237,6 +242,9 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
               <th className="text-left px-4 py-2">Player</th>
               <th className="text-right px-4 py-2">Record</th>
               <th className="text-right px-4 py-2">Pts</th>
+              {tiebreakerCols.map(({ key, label }, i) => (
+                <th key={key} className="text-right px-4 py-2" title={`Tiebreaker ${i + 1}: ${label}`}>{TIEBREAKER_ABBR[key] ?? key}</th>
+              ))}
               {WORLDS_FORMATS.map((f) => <th key={f.key} className="text-left px-4 py-2" title={`Deck inks and record in the ${f.label} Swiss rounds`}>{f.label}</th>)}
             </tr>
           </thead>
@@ -261,6 +269,9 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
                     </td>
                     <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_record}</td>
                     <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_points}</td>
+                    {formatTiebreakers(entry, tiebreakers).ordered.map(({ key, value }) => (
+                      <td key={key} className="px-4 py-2.5 text-right font-mono text-gray-600">{value}</td>
+                    ))}
                     {WORLDS_FORMATS.map((f) => (
                       <td key={f.key} className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
@@ -272,15 +283,15 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
                   </tr>
                   {open === id && (
                     <tr className="bg-gray-50">
-                      <td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-4">
-                        <PlayerPanel entry={entry} total={rows.length} decks={decks} matches={matches} cardIndex={cardIndex} format={format} setFormat={setFormat}
+                      <td colSpan={4 + tiebreakerCols.length + WORLDS_FORMATS.length} className="px-4 py-4">
+                        <PlayerPanel entry={entry} total={rows.length} decks={decks} matches={matches} cardIndex={cardIndex} format={format} setFormat={setFormat} tiebreakers={tiebreakers}
                           recordOf={(pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? ''} />
                       </td>
                     </tr>
                   )}
                   {entry.rank === WORLDS_TOP_CUT && (
                     <tr className="border-t-2 border-forge">
-                      <td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-1.5 text-xs font-display uppercase tracking-wide text-forge-ink">
+                      <td colSpan={4 + tiebreakerCols.length + WORLDS_FORMATS.length} className="px-4 py-1.5 text-xs font-display uppercase tracking-wide text-forge-ink">
                         Top {WORLDS_TOP_CUT} cut · projected line {WORLDS_CUT_LINE.points} pts ({WORLDS_CUT_LINE.record}): 8-3 is safe, 7-4 goes to tiebreakers
                       </td>
                     </tr>
@@ -288,7 +299,7 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
                 </Fragment>
               )
             })}
-            {!shown.length && <tr><td colSpan={4 + WORLDS_FORMATS.length} className="px-4 py-6 text-center text-gray-500">No player matches.</td></tr>}
+            {!shown.length && <tr><td colSpan={4 + tiebreakerCols.length + WORLDS_FORMATS.length} className="px-4 py-6 text-center text-gray-500">No player matches.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -721,7 +732,8 @@ export function WorldsHubPage() {
             </div>
           )}
           {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex}
-            open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter} />}
+            open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter}
+            tiebreakers={live.structure.tiebreakers} />}
           {(tab === 'meta' || tab === 'matrix') && fmt.queue && <GroupBySwitch value={groupBy} onChange={setGroupBy} className="mb-4" />}
           {tab === 'meta' && fmt.queue && groupBy === 'archetype' && (archetypes
             ? <ArchetypeTable rows={archetypeField(formatDecks, archetypes[format], formatMatches)} total={formatDecks.size} structure={fmtStructure} showWinRate={hasFinishedRound(formatMatches)} />

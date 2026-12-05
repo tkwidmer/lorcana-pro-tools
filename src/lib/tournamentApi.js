@@ -417,6 +417,60 @@ export function matchResultForPlayer(match, playerId) {
   return { result: won ? 'WIN' : 'LOSS', score, opponent: oppName }
 }
 
+// Standings rebuilt from the Swiss matches reported so far, in Play Hub's
+// standings-row shape, so a round in progress shows before Play Hub publishes
+// it. Play Hub's rules, matched to 8 decimals on every OMW, GW, OGW and rank
+// of Worlds 2026 rounds 8 and 9: match win % = points / (3 x matches) and
+// game win % = game points / (3 x games), each floored at 0.33 (not 1/3); OMW
+// and OGW average the player's unique opponents (a rematch counts once); rank
+// by points, then OMW, GW, OGW. `published` is the latest standings (players,
+// drops); `matches` every Swiss match, unreported ones skipped.
+// ponytail: a bye as a 2-0 win and a draw's games split evenly are unverified
+// (Worlds has had neither); check against the first event that does.
+const TIEBREAK_FLOOR = 0.33
+export function liveStandings(published, matches) {
+  const stats = new Map(published.map((e) => [e.player.id, { points: 0, w: 0, l: 0, d: 0, gamePoints: 0, games: 0, opponents: new Set() }]))
+  for (const m of matches) {
+    const won = m.games_won_by_winner ?? 0
+    const lost = m.games_won_by_loser ?? 0
+    const drawn = m.games_drawn ?? 0
+    for (const r of m.player_match_relationships) {
+      const s = stats.get(r.player.id)
+      const { result } = matchResultForPlayer(m, r.player.id)
+      if (!s || result === 'IN PROGRESS') continue
+      const opp = m.player_match_relationships.find((o) => o.player.id !== r.player.id)
+      if (opp && result !== 'BYE') s.opponents.add(opp.player.id)
+      if (result === 'BYE') { s.points += 3; s.w += 1; s.gamePoints += 6; s.games += 2 }
+      else if (result === 'DRAW') { s.points += 1; s.d += 1; s.gamePoints += 1.5 * (won + lost) + drawn; s.games += won + lost + drawn }
+      else if (result === 'WIN') { s.points += 3; s.w += 1; s.gamePoints += 3 * won + drawn; s.games += won + lost + drawn }
+      else if (m.match_is_loss) { s.l += 1; s.games += 2 }
+      else { s.l += 1; s.gamePoints += 3 * lost + drawn; s.games += won + lost + drawn }
+    }
+  }
+  const mwp = (s) => Math.max(TIEBREAK_FLOOR, s.points / (3 * (s.w + s.l + s.d) || 1))
+  const gwp = (s) => Math.max(TIEBREAK_FLOOR, s.games ? s.gamePoints / (3 * s.games) : 0)
+  const avg = (ids, f) => (ids.size ? [...ids].reduce((sum, id) => sum + f(stats.get(id)), 0) / ids.size : 0)
+  return published
+    .map((e) => {
+      const s = stats.get(e.player.id)
+      const record = `${s.w}-${s.l}-${s.d}`
+      return {
+        ...e,
+        match_points: s.points,
+        match_record: record,
+        record,
+        opponent_match_win_percentage: avg(s.opponents, mwp),
+        game_win_percentage: gwp(s),
+        opponent_game_win_percentage: avg(s.opponents, gwp),
+      }
+    })
+    .sort((a, b) => b.match_points - a.match_points
+      || b.opponent_match_win_percentage - a.opponent_match_win_percentage
+      || b.game_win_percentage - a.game_win_percentage
+      || b.opponent_game_win_percentage - a.opponent_game_win_percentage)
+    .map((e, i) => ({ ...e, rank: i + 1 }))
+}
+
 // Keep backward compat
 export function getCurrentRoundId(eventDetails) {
   return getTournamentStructure(eventDetails)?.currentRoundId ?? null

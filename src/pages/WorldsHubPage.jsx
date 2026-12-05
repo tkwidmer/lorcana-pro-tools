@@ -25,7 +25,7 @@ import { buildCardIndex, toSimpleName, deckCardEntries } from '../lib/cardAnalys
 import {
   fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches,
   fetchAllRegistrations, fetchDeck, mapWithConcurrency, matchResultForPlayer,
-  formatTiebreakers,
+  formatTiebreakers, liveStandings,
 } from '../lib/tournamentApi'
 import { fetchStats } from '../lib/duelsApi'
 import { resolveColors, VALID_INKS } from '../lib/inkColors'
@@ -224,7 +224,7 @@ function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf, format
   )
 }
 
-function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, setFormat, search, onSearchChange, inks, onInksChange, tiebreakers, cut }) {
+function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, setFormat, search, onSearchChange, inks, onInksChange, tiebreakers, cut, liveRound }) {
   const tiebreakerCols = formatTiebreakers({}, tiebreakers).ordered
   const term = search.trim().toLowerCase()
   // The ink filter looks at the constructed decks only: Super Sealed decks run three inks or more.
@@ -238,6 +238,11 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
         <InkToggles inks={inks} onChange={onInksChange} />
         <span className="text-xs text-gray-500">Filters by Core and Infinity decks</span>
       </div>
+      {liveRound && (
+        <p className="text-sm text-forge-ink">
+          Live: {liveRound.reported} of {liveRound.total} round {liveRound.round} results in. Points, tiebreakers and ranks are recalculated from them; Play Hub publishes its standings when the round ends.
+        </p>
+      )}
       <div className="border border-gray-200 rounded-lg overflow-x-auto">
         <table className="w-full text-sm min-w-[640px]">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
@@ -784,7 +789,19 @@ export function WorldsHubPage() {
   }, [live])
   const names = useMemo(() => new Map((decks?.roster ?? []).map((e) => [String(e.player.id), e.user_event_status.best_identifier])), [decks])
 
-  const rows = live?.standings ?? decks?.roster ?? []
+  // Standings rebuilt from every reported Swiss match (liveStandings()), so a
+  // round in progress shows before Play Hub publishes it; identical to Play
+  // Hub's once it does. `liveRound` says how much of the newer round is in.
+  const swissMatches = useMemo(() => live?.matches.filter((m) => m.phase_name !== live.structure.eliminationPhaseName) ?? [], [live])
+  const liveRows = useMemo(() => live?.standings && liveStandings(live.standings, swissMatches), [live, swissMatches])
+  const liveRound = useMemo(() => {
+    const round = Math.max(0, ...swissMatches.map((m) => m.round_number))
+    if (!liveRows || round <= live.structure.currentRoundNumber) return null
+    const inRound = swissMatches.filter((m) => m.round_number === round)
+    const reported = inRound.filter((m) => matchResultForPlayer(m, m.player_match_relationships[0].player.id).result !== 'IN PROGRESS').length
+    return { round, reported, total: inRound.length }
+  }, [swissMatches, liveRows, live])
+  const rows = liveRows ?? decks?.roster ?? []
   // Every match with each player's inks for the format its phase plays.
   const pairingMatches = useMemo(() => (live && decks ? WORLDS_FORMATS.flatMap((f) => withDeckInks(
     live.matches.filter((m) => f.phases.includes(m.phase_name)),
@@ -834,7 +851,11 @@ export function WorldsHubPage() {
           {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex}
             open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter}
             tiebreakers={live.structure.tiebreakers}
-            cut={cutLine(live.standings, live.structure.swissRoundsRemaining, live.structure.totalSwissRounds)} />}
+            liveRound={liveRound}
+            // The line is projected from whole rounds: the rebuilt standings once the newer round is fully reported.
+            cut={liveRound?.reported === liveRound?.total && liveRound
+              ? cutLine(liveRows, live.structure.totalSwissRounds - liveRound.round, live.structure.totalSwissRounds)
+              : cutLine(live.standings, live.structure.swissRoundsRemaining, live.structure.totalSwissRounds)} />}
           {(tab === 'meta' || tab === 'matrix') && fmt.queue && <GroupBySwitch value={groupBy} onChange={setGroupBy} className="mb-4" />}
           {tab === 'meta' && fmt.queue && groupBy === 'archetype' && (archetypes
             ? <ArchetypeTable rows={archetypeField(formatDecks, archetypes[format], formatMatches)} total={formatDecks.size} structure={fmtStructure} showWinRate={hasFinishedRound(formatMatches)} />

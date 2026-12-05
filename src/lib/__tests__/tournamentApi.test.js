@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { getTournamentStructure, withPhasePoints, formatTiebreakers, analyzeAdvancement, analyzeId, projectCut, extractEventId, fetchRoundMatches } from '../tournamentApi'
+import { getTournamentStructure, withPhasePoints, formatTiebreakers, analyzeAdvancement, analyzeId, projectCut, extractEventId, fetchRoundMatches, liveStandings } from '../tournamentApi'
 
 const roundComplete = (id, n) => ({ id, round_number: n, status: 'COMPLETE', standings_status: 'GENERATED' })
 const roundInProgress = (id, n) => ({ id, round_number: n, status: 'IN_PROGRESS', standings_status: 'GENERATED' })
@@ -347,5 +347,31 @@ describe('fetchRoundMatches', () => {
     vi.unstubAllGlobals()
     expect(requested).toEqual([1, 2, 3])
     expect(matches.map((m) => m.id)).toEqual([1, 2, 3])
+  })
+})
+
+describe('liveStandings', () => {
+  const row = (id) => ({ player: { id }, user_event_status: { best_identifier: `P${id}` } })
+  const rel = (id) => ({ player: { id }, user_event_status: { best_identifier: `P${id}` } })
+  const match = (winner, loser, won = 2, lost = 0, status = 'COMPLETE') =>
+    ({ status, winning_player: status === 'COMPLETE' ? winner : null, games_won_by_winner: won, games_won_by_loser: lost, games_drawn: 0, player_match_relationships: [rel(winner), rel(loser)] })
+  const published = [1, 2, 3, 4].map(row)
+
+  it('counts reported results, skips unreported ones and ranks by points', () => {
+    const rows = liveStandings(published, [match(1, 2), match(3, 4, 2, 1), match(1, 3, 2, 0, 'IN_PROGRESS')])
+    expect(rows.map((r) => [r.player.id, r.rank, r.match_points, r.match_record])).toEqual([
+      [1, 1, 3, '1-0-0'], [3, 2, 3, '1-0-0'], [4, 3, 0, '0-1-0'], [2, 4, 0, '0-1-0'],
+    ])
+    // 3 won 2-1: GW 6/9; 4 lost 1-2: GW 3/9 = 0.333…, above the floor; 2 lost 0-2: floored to 0.33.
+    const by = Object.fromEntries(rows.map((r) => [r.player.id, r]))
+    expect(by[3].game_win_percentage).toBeCloseTo(6 / 9)
+    expect(by[2].game_win_percentage).toBe(0.33)
+    expect(by[1].opponent_match_win_percentage).toBe(0.33)
+  })
+
+  it('counts a rematched opponent once in OMW', () => {
+    // 1 beats 2 twice and loses to 3: opponents {2 (0-2, floored 0.33), 3 (1-0, 1.0)} → (0.33 + 1) / 2
+    const rows = liveStandings(published, [match(1, 2), match(1, 2), match(3, 1)])
+    expect(rows.find((r) => r.player.id === 1).opponent_match_win_percentage).toBeCloseTo(0.665)
   })
 })

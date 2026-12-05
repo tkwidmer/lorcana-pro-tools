@@ -400,3 +400,8 @@ export function getLegality(card) {
   return { core: coreAllowed, infinity: infAllowed, banned: isBanned, rotationRisk }
 }
 
+// [{ name, count }] → CardGrid / DeckListCard rows, each with its LorcanaJSON
+// card from buildCardIndex()'s index (null for a name it doesn't know).
+export function deckCardEntries(cards, cardIndex) {
+  return cards.map((c) => ({ key: c.name, name: c.name, count: c.count, card: cardIndex.get(toSimpleName(c.name)) ?? null }))
+}

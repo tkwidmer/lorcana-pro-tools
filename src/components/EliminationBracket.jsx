@@ -65,7 +65,7 @@ function BracketMatch({ match, notesPathFor, badges, favorites, team, toggleFavo
       )}
       {paired && notesPathFor && (
         <Link
-          to={notesPathFor(p1, p2)}
+          to={notesPathFor(p1, p2, match)}
           target="_blank"
           rel="noopener"
           title="Caster notes for this match"

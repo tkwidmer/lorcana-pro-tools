@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords, deckStats, archetypeField, hasFinishedRound } from '../worldsHub'
+import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords, deckStats, archetypeField, archetypeMatrix, hasFinishedRound } from '../worldsHub'
 import { inkPairMeta } from '../tournamentInks'
 
 const card = (display_name, quantity) => ({ quantity, card: { display_name } })
@@ -108,6 +108,18 @@ describe('archetypeField', () => {
       { key: 'Ruby R.E.D.', name: 'Ruby R.E.D.', inks: ['emerald', 'ruby'], players: 1, share: 0.25, wins: 1, losses: 1, draws: 1 },
       { key: 'other:emerald/ruby', name: null, inks: ['emerald', 'ruby'], players: 1, share: 0.25, wins: 1, losses: 0, draws: 0 },
     ])
+  })
+
+  it('archetypeMatrix gives each side its record against the other, mirrors once on the diagonal', () => {
+    const cells = archetypeMatrix(decks, archetypes, [
+      m(1, 3, 1), m(3, 2, 3), m(1, 2, 1),
+      m(2, 3, null, { match_is_intentional_draw: true }), m(2, 4, null, { status: 'IN_PROGRESS' }),
+    ])
+    expect(Object.fromEntries(cells)).toEqual({
+      'Rockstar Aggro|Ruby R.E.D.': { wins: 1, losses: 1, draws: 1 },
+      'Ruby R.E.D.|Rockstar Aggro': { wins: 1, losses: 1, draws: 1 },
+      'Rockstar Aggro|Rockstar Aggro': { wins: 1, losses: 0, draws: 0 },
+    })
   })
 })
 

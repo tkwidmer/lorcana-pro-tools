@@ -112,8 +112,10 @@ export function deckArchetypes(stats, decks, cards, cardIndex) {
 // The field by archetype: { key, name (null: no archetype), inks, players,
 // share, wins, losses, draws }, most played first. Records count finished
 // matches between two decks of different archetypes (mirrors left out).
+const archetypeKeyOf = (decks, archetypes) => (id) => archetypes.get(id) ?? `other:${decks.get(id).inks.join('/')}`
+
 export function archetypeField(decks, archetypes, matches) {
-  const keyOf = (id) => archetypes.get(id) ?? `other:${decks.get(id).inks.join('/')}`
+  const keyOf = archetypeKeyOf(decks, archetypes)
   const rows = new Map()
   for (const [id, deck] of decks) {
     const key = keyOf(id)
@@ -132,6 +134,30 @@ export function archetypeField(decks, archetypes, matches) {
   return [...rows.values()]
     .map((r) => ({ ...r, share: r.players / decks.size }))
     .sort((x, y) => y.players - x.players || (x.name === null) - (y.name === null) || x.key.localeCompare(y.key))
+}
+
+// Archetype-vs-archetype records, keyed like archetypeField()'s rows:
+// cells.get(`${row}|${col}`) is { wins, losses, draws } for the row's decks
+// against the column's, over finished matches. The diagonal counts mirrors once.
+export function archetypeMatrix(decks, archetypes, matches) {
+  const keyOf = archetypeKeyOf(decks, archetypes)
+  const cells = new Map()
+  const add = (row, col, field) => {
+    const k = `${row}|${col}`
+    if (!cells.has(k)) cells.set(k, { wins: 0, losses: 0, draws: 0 })
+    cells.get(k)[field]++
+  }
+  const FIELD = { WIN: 'wins', LOSS: 'losses', DRAW: 'draws' }
+  const FLIP = { wins: 'losses', losses: 'wins', draws: 'draws' }
+  for (const m of matches) {
+    const [a, b] = m.player_match_relationships.map((r) => String(r.player?.id))
+    if (!decks.has(a) || !decks.has(b)) continue
+    const field = FIELD[matchResultForPlayer(m, m.player_match_relationships[0].player.id).result]
+    if (!field) continue
+    add(keyOf(a), keyOf(b), field)
+    if (keyOf(a) !== keyOf(b)) add(keyOf(b), keyOf(a), FLIP[field])
+  }
+  return cells
 }
 
 // True once some round of `matches` has every match decided (a winner, a

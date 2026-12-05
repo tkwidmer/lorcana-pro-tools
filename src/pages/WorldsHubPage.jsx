@@ -5,6 +5,7 @@ import { Tabs, Tab } from '../components/ui/Tabs'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Field'
 import { InkIcon, InkIcons } from '../components/InkIcons'
+import { winrateCellColor } from '../lib/statColors'
 import { DeckListCard, DeckActions } from '../components/DeckListCard'
 import { CardGrid } from '../components/CardGrid'
 import { InkMetaTab, InkMatrixTab, ConversionTab } from '../components/InkPairStats'
@@ -23,7 +24,7 @@ import {
 } from '../lib/tournamentApi'
 import { fetchStats } from '../lib/duelsApi'
 import { resolveColors, VALID_INKS } from '../lib/inkColors'
-import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, WORLDS_CUT_LINE, deckArchetypes, archetypeField, hasFinishedRound } from '../lib/worldsHub'
+import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, WORLDS_CUT_LINE, deckArchetypes, archetypeField, archetypeMatrix, hasFinishedRound } from '../lib/worldsHub'
 
 const RPH_URL = `https://tcg.ravensburgerplay.com/events/${WORLDS_EVENT_ID}`
 const record = ({ wins, losses, draws }) => `${wins}-${losses}${draws ? `-${draws}` : ''}`
@@ -403,6 +404,69 @@ function ArchetypeTable({ rows, total, structure, showWinRate }) {
   )
 }
 
+// Row archetype's record against each column archetype, numbered so the
+// columns stay narrow; win rates (draws left out) once a round is complete.
+function ArchetypeMatrix({ rows, cells, showWinRate }) {
+  const label = (r) => r.name ?? `${r.inks.join('/')}, no archetype`
+  return (
+    <div className="space-y-2">
+      <div className="overflow-x-auto border border-gray-200 rounded-lg">
+        <table className="text-xs border-separate border-spacing-0.5">
+          <thead>
+            <tr>
+              <th className="px-2 py-1 text-left text-gray-500 font-normal">Archetype</th>
+              <th className="px-2 py-1 text-right text-gray-500 font-normal">Win %</th>
+              <th className="px-2 py-1 pr-4 text-right text-gray-500 font-normal">Record</th>
+              {rows.map((c, i) => (
+                <th key={c.key} className="px-1 py-1 font-mono text-gray-500 font-normal" title={label(c)}>{i + 1}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={row.key}>
+                <th className="px-2 py-1 text-left font-normal whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="font-mono text-gray-400 w-5 text-right">{i + 1}</span>
+                    <InkIcons colors={row.inks} size={16} />
+                    <span className={row.name ? 'text-gray-900 font-medium' : 'text-gray-500'}>{label(row)}</span>
+                    <span className="font-mono text-gray-400">{row.players}</span>
+                  </span>
+                </th>
+                <td className="px-2 py-1 text-right font-mono font-semibold text-gray-900">{showWinRate && row.wins + row.losses ? pct(row.wins, row.wins + row.losses) : '—'}</td>
+                <td className="px-2 py-1 pr-4 text-right font-mono text-gray-600 whitespace-nowrap">{record(row)}</td>
+                {rows.map((col) => {
+                  const rec = cells.get(`${row.key}|${col.key}`)
+                  const mirror = row.key === col.key
+                  const decided = rec && rec.wins + rec.losses
+                  const wr = decided ? (rec.wins / decided) * 100 : null
+                  return (
+                    <td
+                      key={col.key}
+                      title={rec ? `${label(row)} vs ${label(col)}: ${record(rec)}` : undefined}
+                      className={`w-14 h-10 text-center rounded ${!rec ? 'bg-gray-50' : mirror || !showWinRate || wr == null ? 'bg-gray-100' : winrateCellColor(wr)}`}
+                    >
+                      {rec && (
+                        <>
+                          <div className="font-mono font-semibold text-gray-900">{mirror ? '—' : showWinRate && wr != null ? `${Math.round(wr)}%` : record(rec)}</div>
+                          <div className="text-[10px] text-gray-500">{rec.wins + rec.losses + rec.draws}</div>
+                        </>
+                      )}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-gray-500">
+        Each cell is the row archetype's record against the column archetype, numbered as in the rows, with the number of finished matches below; the diagonal counts mirrors. Win % and Record are each archetype's matches against the others (mirrors left out). {showWinRate ? 'Win rates leave draws out. Small samples swing hard.' : 'Win rates show once a round of this format is complete.'}
+      </p>
+    </div>
+  )
+}
+
 // Ink pairs / Archetypes, on Metagame and Decklists; deep-linked as ?by=archetype.
 function GroupBySwitch({ value, onChange, className = '' }) {
   return (
@@ -652,14 +716,17 @@ export function WorldsHubPage() {
           )}
           {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex}
             open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter} />}
-          {tab === 'meta' && fmt.queue && <GroupBySwitch value={groupBy} onChange={setGroupBy} className="mb-4" />}
+          {(tab === 'meta' || tab === 'matrix') && fmt.queue && <GroupBySwitch value={groupBy} onChange={setGroupBy} className="mb-4" />}
           {tab === 'meta' && fmt.queue && groupBy === 'archetype' && (archetypes
             ? <ArchetypeTable rows={archetypeField(formatDecks, archetypes[format], formatMatches)} total={formatDecks.size} structure={fmtStructure} showWinRate={hasFinishedRound(formatMatches)} />
             : <p className="text-sm text-gray-500">Matching decks to duels.ink archetypes…</p>)}
           {tab === 'meta' && (!fmt.queue || groupBy === 'inks') && (formatMatches.length
             ? <InkMetaTab allMatches={formatMatches} structure={fmtStructure} standings={live.standings} />
             : <DeckFieldTable decks={[...formatDecks.values()]} structure={fmtStructure} />)}
-          {tab === 'matrix' && (formatMatches.length
+          {tab === 'matrix' && fmt.queue && groupBy === 'archetype' && formatMatches.length > 0 && (archetypes
+            ? <ArchetypeMatrix rows={archetypeField(formatDecks, archetypes[format], formatMatches)} cells={archetypeMatrix(formatDecks, archetypes[format], formatMatches)} showWinRate={hasFinishedRound(formatMatches)} />
+            : <p className="text-sm text-gray-500">Matching decks to duels.ink archetypes…</p>)}
+          {tab === 'matrix' && (!fmt.queue || groupBy === 'inks' || !formatMatches.length) && (formatMatches.length
             ? <InkMatrixTab allMatches={formatMatches} structure={fmtStructure} standings={live.standings} />
             : <p className="text-sm text-gray-500">Matchups fill in once {fmt.label}'s first round is reported.</p>)}
           {tab === 'conversion' && (cutsDecided

@@ -25,7 +25,7 @@ import {
 } from '../lib/tournamentApi'
 import { fetchStats } from '../lib/duelsApi'
 import { resolveColors, VALID_INKS } from '../lib/inkColors'
-import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, WORLDS_CUT_LINE, deckArchetypes, archetypeField, archetypeMatrix, hasFinishedRound } from '../lib/worldsHub'
+import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, cutLine, deckArchetypes, archetypeField, archetypeMatrix, hasFinishedRound } from '../lib/worldsHub'
 
 const RPH_URL = `https://tcg.ravensburgerplay.com/events/${WORLDS_EVENT_ID}`
 // Tiebreaker column heads; formatTiebreakers() gives the full names (titles).
@@ -220,7 +220,7 @@ function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf, format
   )
 }
 
-function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, setFormat, search, onSearchChange, inks, onInksChange, tiebreakers }) {
+function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, setFormat, search, onSearchChange, inks, onInksChange, tiebreakers, cut }) {
   const tiebreakerCols = formatTiebreakers({}, tiebreakers).ordered
   const term = search.trim().toLowerCase()
   // The ink filter looks at the constructed decks only: Super Sealed decks run three inks or more.
@@ -288,7 +288,10 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
                   {entry.rank === WORLDS_TOP_CUT && (
                     <tr className="border-t-2 border-forge">
                       <td colSpan={5 + WORLDS_FORMATS.length} className="px-4 py-1.5 text-xs font-display uppercase tracking-wide text-forge-ink">
-                        Top {WORLDS_TOP_CUT} cut · projected line {WORLDS_CUT_LINE.points} pts ({WORLDS_CUT_LINE.record}): 8-3 is safe, 7-4 goes to tiebreakers
+                        Top {WORLDS_TOP_CUT} cut{cut && <>
+                          {' · projected from live standings: '}
+                          {[cut.safe && `${cut.safe} is safe`, cut.bubble && `${cut.bubble} goes to tiebreakers (about ${cut.spots} of ${cut.players})`].filter(Boolean).join(', ')}
+                        </>}
                       </td>
                     </tr>
                   )}
@@ -729,7 +732,8 @@ export function WorldsHubPage() {
           )}
           {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex}
             open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter}
-            tiebreakers={live.structure.tiebreakers} />}
+            tiebreakers={live.structure.tiebreakers}
+            cut={cutLine(live.standings, live.structure.swissRoundsRemaining, live.structure.totalSwissRounds)} />}
           {(tab === 'meta' || tab === 'matrix') && fmt.queue && <GroupBySwitch value={groupBy} onChange={setGroupBy} className="mb-4" />}
           {tab === 'meta' && fmt.queue && groupBy === 'archetype' && (archetypes
             ? <ArchetypeTable rows={archetypeField(formatDecks, archetypes[format], formatMatches)} total={formatDecks.size} structure={fmtStructure} showWinRate={hasFinishedRound(formatMatches)} />

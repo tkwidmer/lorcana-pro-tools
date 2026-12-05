@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords, deckStats, archetypeField, archetypeMatrix, hasFinishedRound } from '../worldsHub'
+import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords, deckStats, archetypeField, archetypeMatrix, hasFinishedRound, cutLine } from '../worldsHub'
 import { inkPairMeta } from '../tournamentInks'
 
 const card = (display_name, quantity) => ({ quantity, card: { display_name } })
@@ -154,5 +154,23 @@ describe('hasFinishedRound', () => {
   })
   it('is true once one round has every match decided', () => {
     expect(hasFinishedRound([m(4, 'COMPLETE', 1), m(4, 'COMPLETE', 2), m(5, 'IN_PROGRESS', null)])).toBe(true)
+  })
+})
+
+describe('cutLine', () => {
+  const row = (match_points, status = 'COMPLETE') => ({ match_points, user_event_status: { registration_status: status } })
+  const rows = (pts, n) => Array.from({ length: n }, () => row(pts))
+
+  it('projects the line from the standings after round 9 of 11', () => {
+    const standings = [...rows(24, 1), ...rows(21, 2), ...rows(18, 6), ...rows(15, 10), ...rows(12, 10), ...rows(9, 5), ...rows(6, 4, 'DROPPED')]
+    expect(cutLine(standings, 2, 11)).toEqual({ safe: '8-3', bubble: '7-4', spots: 4, players: 6 })
+  })
+
+  it('writes draws as a third number and is null once Swiss is over', () => {
+    expect(cutLine([...rows(22, 8), ...rows(19, 8)], 0, 11)).toBeNull()
+    // one round left: 22 ×2, 19 ×6, 16 ×4; the line lands exactly under 19, so no bubble
+    expect(cutLine([...rows(19, 4), ...rows(16, 8)], 1, 11)).toMatchObject({ safe: '6-4-1', bubble: null })
+    // 22 ×3, 19 ×6: 3 safe, 5 of 6 on 19
+    expect(cutLine([...rows(19, 6), ...rows(16, 6)], 1, 11)).toMatchObject({ safe: '7-3-1', bubble: '6-4-1', spots: 5, players: 6 })
   })
 })

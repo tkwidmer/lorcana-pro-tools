@@ -17,6 +17,10 @@ import { EliminationBracket } from '../components/EliminationBracket'
 import { usePairingBadges } from '../hooks/usePairingBadges'
 import { renderDeckFieldShareImage, renderArchetypeShareImage, renderArchetypeMatrixShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
 import { casterNotesPath } from '../lib/streamOverlay'
+import { renderTeamsShareImage } from '../lib/tournamentLookupShareImage'
+import { fetchTeams } from '../lib/tournamentHistoryApi'
+import { teamsAtEvent, topTeamsByBestPlacement } from '../lib/teams'
+import { TeamLogo } from '../components/TeamLogo'
 import { buildCardIndex, toSimpleName, deckCardEntries } from '../lib/cardAnalysis'
 import {
   fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches,
@@ -601,7 +605,104 @@ function DecklistsTab({ format, decks: allDecks, names, cardIndex, archetypes, g
   )
 }
 
-const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['cards', 'Top Cards'], ['decks', 'Decklists']]
+// Team Tracker teams with a player at Worlds, ranked like Tournament Lookup's
+// Teams tab (teamsAtEvent(): combined match points); a team opens to its
+// players with their deck inks per format, each linking to their drill-in.
+function TeamsTab({ standings, decks, structure }) {
+  const [teams, setTeams] = useState(null)
+  const [error, setError] = useState(null)
+  const [open, setOpen] = useState(null)
+  useEffect(() => {
+    fetchTeams().then((data) => setTeams(data.teams.filter((t) => !t.disbandedOn))).catch((e) => setError(e.message))
+  }, [])
+  if (error) return <p className="text-sm text-red-600">{error}</p>
+  if (!teams) return <p className="text-sm text-gray-500">Loading teams…</p>
+  const rows = teamsAtEvent(teams, standings, WORLDS_TOP_CUT)
+  const top = topTeamsByBestPlacement(rows)
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-gray-500">
+        Every <Link to="/teams" className="text-forge-ink hover:underline">Team Tracker</Link> team with a player at Worlds,
+        by combined match points. Tap a team to see its players.
+      </p>
+      {rows.length === 0 ? (
+        <p className="text-sm text-gray-500 py-10 text-center border border-dashed border-gray-300 rounded-lg bg-white">No Team Tracker team has a player at Worlds.</p>
+      ) : (
+        <div className="border border-gray-200 rounded-lg overflow-x-auto bg-white">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+              <tr>
+                <th className="text-left px-4 py-2 w-12">#</th>
+                <th className="text-left px-4 py-2">Team</th>
+                <th className="text-right px-4 py-2">Players</th>
+                <th className="text-right px-4 py-2">Record</th>
+                <th className="text-right px-4 py-2">Pts</th>
+                <th className="text-right px-4 py-2">Best</th>
+                <th className="text-right px-4 py-2">In top {WORLDS_TOP_CUT}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, i) => (
+                <Fragment key={row.slug}>
+                  <tr onClick={() => setOpen(open === row.slug ? null : row.slug)} className="border-t border-gray-100 hover:bg-gray-50 cursor-pointer">
+                    <td className="px-4 py-2.5 text-gray-500 font-medium">{i + 1}</td>
+                    <td className="px-4 py-2.5">
+                      <span className="inline-flex items-center gap-2 font-medium text-gray-900">
+                        <TeamLogo name={row.name} logoUrl={row.logoUrl} size="h-6 w-6" className="text-[10px]" />
+                        {row.name}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{row.inEvent}<span className="text-gray-400"> / {row.rosterSize}</span></td>
+                    <td className="px-4 py-2.5 text-right font-mono text-gray-900">{row.summary.wins}-{row.summary.losses}-{row.summary.draws}</td>
+                    <td className="px-4 py-2.5 text-right font-mono font-bold text-gray-900">{row.points}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{row.summary.bestRank === null ? '—' : `#${row.summary.bestRank}`}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{row.summary.inCut}</td>
+                  </tr>
+                  {open === row.slug && (
+                    <tr className="bg-gray-50">
+                      <td colSpan={7} className="px-4 py-3">
+                        <table className="w-full text-sm">
+                          <thead className="text-xs uppercase tracking-wide text-gray-500">
+                            <tr>
+                              <th className="text-left px-2 py-1">#</th>
+                              <th className="text-left px-2 py-1">Player</th>
+                              <th className="text-right px-2 py-1">Record</th>
+                              {WORLDS_FORMATS.map((f) => <th key={f.key} className="text-left px-2 py-1">{f.label}</th>)}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {[...row.entries].sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity)).map((e) => (
+                              <tr key={e.player.id} className="border-t border-gray-200">
+                                <td className="px-2 py-1.5 font-mono text-gray-700">{e.rank ?? '—'}</td>
+                                <td className="px-2 py-1.5">
+                                  <Link to={`/worlds?player=${e.player.id}`} className="font-medium text-gray-900 hover:text-forge-ink hover:underline">{e.user_event_status.best_identifier}</Link>
+                                  {e.user_event_status.registration_status === 'DROPPED' && <span className="ml-2 text-xs text-gray-400">dropped</span>}
+                                </td>
+                                <td className="px-2 py-1.5 text-right font-mono text-gray-900">{e.record}</td>
+                                {WORLDS_FORMATS.map((f) => (
+                                  <td key={f.key} className="px-2 py-1.5"><InkIcons colors={decks?.byFormat[f.key].get(String(e.player.id))?.inks ?? []} size={16} /></td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {top.length > 0 && (
+        <ShareDownloadLink render={(video) => renderTeamsShareImage({ rows: top, structure, video })} filename={shareFilename(structure, 'teams')} />
+      )}
+    </div>
+  )
+}
+
+const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['cards', 'Top Cards'], ['decks', 'Decklists'], ['teams', 'Teams']]
 
 export function WorldsHubPage() {
   const { cards } = useCards()
@@ -704,7 +805,7 @@ export function WorldsHubPage() {
           <Tab key={key} active={tab === key} onClick={() => setTab(key)}>{label}</Tab>
         ))}
       </Tabs>
-      {tab !== 'standings' && tab !== 'pairings' && <div className="mb-4"><FormatPicker format={format} onChange={setFormat} /></div>}
+      {!['standings', 'pairings', 'teams'].includes(tab) && <div className="mb-4"><FormatPicker format={format} onChange={setFormat} /></div>}
 
       {!decks || !live ? (
         <p className="text-sm text-gray-500">Loading standings and 114 decklists…</p>
@@ -757,6 +858,7 @@ export function WorldsHubPage() {
               onInksChange={setInkFilter}
             />
           )}
+          {tab === 'teams' && <TeamsTab standings={rows} decks={decks} structure={{ ...live.structure, topCutSize: WORLDS_TOP_CUT, gameplayFormat: null, shareUrl: 'inkbornforge.com/worlds' }} />}
           {tab === 'decks' && <DecklistsTab format={format} decks={formatDecks} names={names} cardIndex={cardIndex} archetypes={archetypes?.[format]} groupBy={groupBy} onGroupByChange={setGroupBy} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter} />}
         </>
       )}

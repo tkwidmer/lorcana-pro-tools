@@ -410,6 +410,11 @@ describe('streamOverlay caster notes link', () => {
     const params = new URLSearchParams(casterNotesPath(rel(11, 'Ryan', 'ruby,amber'), rel(22, 'Dylan & Co'), id => records[id], 'Open', '1254364').split('?')[1])
     expect(Object.fromEntries(params)).toEqual({ p1: '11', n1: 'Ryan', r1: '7-1-0', i1: 'amber,ruby', p2: '22', n2: 'Dylan & Co', r2: '6-2-0', i2: '', event: 'Open', eid: '1254364' })
   })
+  it('carries each side\'s Play Hub deck id when given, leaving out a side without one', () => {
+    const params = new URLSearchParams(casterNotesPath(rel(11, 'Ryan'), rel(22, 'Dylan'), () => '', 'Worlds', '1294131', ['deck-a', undefined]).split('?')[1])
+    expect(params.get('d1')).toBe('deck-a')
+    expect(params.has('d2')).toBe(false)
+  })
   it('lists one player\'s rounds with the opponent, their inks, result and score from the player\'s side', () => {
     const match = (round, a, b, o = {}) => ({ round_number: round, status: 'COMPLETE', player_match_relationships: [a, b].filter(Boolean), ...o })
     const matches = [

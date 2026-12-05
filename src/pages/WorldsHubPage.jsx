@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Field'
 import { InkIcon, InkIcons } from '../components/InkIcons'
 import { DeckListCard, DeckActions } from '../components/DeckListCard'
+import { CardGrid } from '../components/CardGrid'
 import { InkMetaTab, InkMatrixTab, ConversionTab } from '../components/InkPairStats'
 import { useCards } from '../hooks/useCards'
 import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
@@ -15,8 +16,7 @@ import { EliminationBracket } from '../components/EliminationBracket'
 import { usePairingBadges } from '../hooks/usePairingBadges'
 import { renderDeckFieldShareImage, renderArchetypeShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
 import { casterNotesPath } from '../lib/streamOverlay'
-import { buildCardIndex, toSimpleName } from '../lib/cardAnalysis'
-import { cardPath } from '../lib/cardPrintings'
+import { buildCardIndex, toSimpleName, deckCardEntries } from '../lib/cardAnalysis'
 import {
   fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches,
   fetchAllRegistrations, fetchDeck, mapWithConcurrency, matchResultForPlayer,
@@ -74,8 +74,14 @@ function FormatPicker({ format, onChange }) {
   )
 }
 
-const deckEntries = (deck, cardIndex) =>
-  deck.cards.map((c) => ({ key: c.name, name: c.name, count: c.count, card: cardIndex.get(toSimpleName(c.name)) ?? null }))
+const deckEntries = (deck, cardIndex) => deckCardEntries(deck.cards, cardIndex)
+
+// Caster notes for a Worlds match, with both players' decks for the format that round plays.
+const worldsNotesPath = (p1, p2, match, decks, recordOf) => {
+  const byId = decks.byFormat[WORLDS_FORMATS.find((f) => f.phases.includes(match.phase_name)).key]
+  return casterNotesPath(p1, p2, recordOf, 'Disney Lorcana World Championship 2026', WORLDS_EVENT_ID,
+    [p1, p2].map((r) => byId.get(String(r.player.id))?.id))
+}
 
 function Tile({ label, children }) {
   return (
@@ -83,29 +89,6 @@ function Tile({ label, children }) {
       <div className="text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</div>
       <div className="mt-1 flex items-center gap-2 text-2xl font-display text-gray-900">{children}</div>
     </div>
-  )
-}
-
-// The deck's cards as images, cheapest first, each with its copy count and a
-// link to its card page; a name LorcanaJSON doesn't know is a plain tile.
-// `small` packs a whole deck into a row or two, for the Decklists tab.
-function CardGrid({ entries, small = false }) {
-  const sorted = [...entries].sort((a, b) => (a.card?.cost ?? 99) - (b.card?.cost ?? 99) || a.name.localeCompare(b.name))
-  return (
-    <ul className={small ? 'grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-1.5' : 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 gap-3'}>
-      {sorted.map((e) => (
-        <li key={e.key} className="relative">
-          {e.card ? (
-            <Link to={cardPath(e.card)} className="block">
-              <img src={e.card.images.thumbnail} alt={e.name} loading="lazy" className="w-full rounded-lg border border-gray-200 hover:border-gray-900" />
-            </Link>
-          ) : (
-            <div className="aspect-[5/7] rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs text-gray-600">{e.name}</div>
-          )}
-          <span className={`absolute rounded bg-gray-900/85 font-display text-white ${small ? 'top-0.5 right-0.5 px-1 text-xs' : 'top-1.5 right-1.5 px-1.5 py-0.5 text-sm'}`}>×{e.count}</span>
-        </li>
-      ))}
-    </ul>
   )
 }
 
@@ -168,7 +151,7 @@ function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf, format
   const notesPath = (m) => {
     const inks = new Map([...decks.byFormat[formatOf(m).key]].map(([pid, d]) => [pid, d.inks]))
     const [p1, p2] = withDeckInks([m], inks)[0].player_match_relationships
-    return casterNotesPath(p1, p2, recordOf, 'Disney Lorcana World Championship 2026', WORLDS_EVENT_ID)
+    return worldsNotesPath(p1, p2, m, decks, recordOf)
   }
   const omw = entry.opponent_match_win_percentage
   return (
@@ -552,7 +535,7 @@ export function WorldsHubPage() {
   // Deep links: ?tab=, ?format= (the format picker and a player's deck tab),
   // ?player= (the Standings drill-in, by RPH user id), ?q= (Pairings search)
   // ?card= (Top Cards search), ?name= (the player search on Standings and Decklists) and ?ink= (the ink
-  // filter on Standings, Top Cards and Decklists).
+  // filter on Standings, Pairings, Top Cards and Decklists).
   const [params, setParams] = useSearchParams()
   const setParam = (key, value, fallback) => setParams((prev) => {
     const next = new URLSearchParams(prev)
@@ -627,7 +610,7 @@ export function WorldsHubPage() {
     new Map([...decks.byFormat[f.key]].map(([id, d]) => [id, d.inks])),
   )) : []), [live, decks])
   const badges = usePairingBadges()
-  const notesPathFor = (p1, p2) => casterNotesPath(p1, p2, (pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? '', 'Disney Lorcana World Championship 2026', WORLDS_EVENT_ID)
+  const notesPathFor = (p1, p2, match) => worldsNotesPath(p1, p2, match, decks, (pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? '')
   const cutsDecided = live?.structure.cuts.some((c) => c.fromRoundId)
   const progress = live?.structure.activeRoundNumber ? `Round ${live.structure.activeRoundNumber} of ${live.structure.totalSwissRounds} Swiss` : 'Not started yet'
 
@@ -655,7 +638,11 @@ export function WorldsHubPage() {
               {pairingMatches.some((m) => m.phase_name === live.structure.eliminationPhaseName) && (
                 <EliminationBracket allMatches={pairingMatches} phaseName={live.structure.eliminationPhaseName} notesPathFor={notesPathFor} badges={badges} favorites={{}} team={{}} currentEventId={WORLDS_EVENT_ID} />
               )}
-              <MatchesTab allMatches={pairingMatches} matchesLoading={false} favorites={{}} team={{}} badges={badges}
+              <InkToggles inks={inkFilter} onChange={setInkFilter} />
+              <MatchesTab allMatches={inkFilter.length ? pairingMatches.filter((m) => {
+                const byId = decks.byFormat[WORLDS_FORMATS.find((f) => f.phases.includes(m.phase_name)).key]
+                return m.player_match_relationships.some((r) => hasInks(byId.get(String(r.player?.id)), inkFilter))
+              }) : pairingMatches} matchesLoading={false} favorites={{}} team={{}} badges={badges}
                 searchTerm={searchTerm} onSearchChange={setSearchTerm} currentEventId={WORLDS_EVENT_ID} notesPathFor={notesPathFor}
                 renderMatchDetail={(match, p1, p2) => (
                   <PairingDecks players={[p1, p2]} format={WORLDS_FORMATS.find((f) => f.phases.includes(match.phase_name)).key}

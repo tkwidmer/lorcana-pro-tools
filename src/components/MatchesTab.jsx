@@ -286,7 +286,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                               )}
                               {paired && (
                                 <Link
-                                  to={notesPathFor(p1, p2)}
+                                  to={notesPathFor(p1, p2, match)}
                                   target="_blank"
                                   rel="noopener"
                                   title="Caster notes for this match"

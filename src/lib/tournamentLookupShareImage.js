@@ -177,7 +177,7 @@ export async function renderDeckFieldShareImage({ rows, structure, video }) {
 // The field by duels.ink archetype (Worlds Hub): `rows` are worldsHub.js
 // archetypeField() rows ({ key, name, inks, players, share, wins, losses,
 // draws }); `name` null is a deck matching no archetype.
-export async function renderArchetypeShareImage({ rows, structure, video }) {
+export async function renderArchetypeShareImage({ rows, structure, showWinRate, video }) {
   const { icons, mark } = await loadAssets(rows.map((r) => r.inks))
   const PAD = 56
   const TOP = 236
@@ -208,7 +208,7 @@ export async function renderArchetypeShareImage({ rows, structure, video }) {
     text(ctx, pct(r.share * 100), COLS.share, mid, { ...cell, color: FORGE })
     const games = r.wins + r.losses
     text(ctx, games + r.draws ? `${r.wins}-${r.losses}-${r.draws}` : '—', COLS.record, mid, { ...cell, color: MUTED })
-    const wr = games ? (r.wins / games) * 100 : null
+    const wr = showWinRate && games ? (r.wins / games) * 100 : null
     const color = wr == null ? MUTED : wr >= 52 ? '#6fd39a' : wr <= 48 ? '#f08a8a' : PAPER
     text(ctx, pct(wr), COLS.win, mid, { ...cell, color })
   })

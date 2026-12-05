@@ -23,7 +23,7 @@ import {
 } from '../lib/tournamentApi'
 import { fetchStats } from '../lib/duelsApi'
 import { resolveColors, VALID_INKS } from '../lib/inkColors'
-import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, WORLDS_CUT_LINE, deckArchetypes, archetypeField } from '../lib/worldsHub'
+import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, WORLDS_CUT_LINE, deckArchetypes, archetypeField, hasFinishedRound } from '../lib/worldsHub'
 
 const RPH_URL = `https://tcg.ravensburgerplay.com/events/${WORLDS_EVENT_ID}`
 const record = ({ wins, losses, draws }) => `${wins}-${losses}${draws ? `-${draws}` : ''}`
@@ -360,7 +360,7 @@ function PairingDecks({ players, format, decks, archetypes, names, cardIndex }) 
 // The format's decks by duels.ink archetype (Deck Doctor's match: at least
 // half the list shared with the archetype's average build), with each
 // archetype's record against the others.
-function ArchetypeTable({ rows, total, structure }) {
+function ArchetypeTable({ rows, total, structure, showWinRate }) {
   return (
     <div className="space-y-3">
     <div className="border border-gray-200 rounded-lg overflow-x-auto">
@@ -388,16 +388,17 @@ function ArchetypeTable({ rows, total, structure }) {
               <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.players}</td>
               <td className="px-4 py-2.5 text-right font-mono text-gray-600">{pct(r.players, total)}</td>
               <td className="px-4 py-2.5 text-right font-mono text-gray-700">{r.wins + r.losses + r.draws ? `${r.wins}-${r.losses}-${r.draws}` : '—'}</td>
-              <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.wins + r.losses ? pct(r.wins, r.wins + r.losses) : '—'}</td>
+              <td className="px-4 py-2.5 text-right font-mono text-gray-900">{showWinRate && r.wins + r.losses ? pct(r.wins, r.wins + r.losses) : '—'}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <p className="px-4 py-2 text-xs text-gray-500 border-t border-gray-100">
         Each decklist matched to duels.ink's named archetypes by overlap with the archetype's average build; under 50% overlap is no archetype.
+        {!showWinRate && ' Win % shows once a round of this format is complete.'}
       </p>
     </div>
-      <ShareDownloadLink render={(video) => renderArchetypeShareImage({ rows, structure, video })} filename={shareFilename(structure, `${structure.gameplayFormat.toLowerCase().replace(/ /g, '-')}-archetypes`)} />
+      <ShareDownloadLink render={(video) => renderArchetypeShareImage({ rows, structure, showWinRate, video })} filename={shareFilename(structure, `${structure.gameplayFormat.toLowerCase().replace(/ /g, '-')}-archetypes`)} />
     </div>
   )
 }
@@ -653,7 +654,7 @@ export function WorldsHubPage() {
             open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter} />}
           {tab === 'meta' && fmt.queue && <GroupBySwitch value={groupBy} onChange={setGroupBy} className="mb-4" />}
           {tab === 'meta' && fmt.queue && groupBy === 'archetype' && (archetypes
-            ? <ArchetypeTable rows={archetypeField(formatDecks, archetypes[format], formatMatches)} total={formatDecks.size} structure={fmtStructure} />
+            ? <ArchetypeTable rows={archetypeField(formatDecks, archetypes[format], formatMatches)} total={formatDecks.size} structure={fmtStructure} showWinRate={hasFinishedRound(formatMatches)} />
             : <p className="text-sm text-gray-500">Matching decks to duels.ink archetypes…</p>)}
           {tab === 'meta' && (!fmt.queue || groupBy === 'inks') && (formatMatches.length
             ? <InkMetaTab allMatches={formatMatches} structure={fmtStructure} standings={live.standings} />

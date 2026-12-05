@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords, deckStats, archetypeField } from '../worldsHub'
+import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords, deckStats, archetypeField, hasFinishedRound } from '../worldsHub'
 import { inkPairMeta } from '../tournamentInks'
 
 const card = (display_name, quantity) => ({ quantity, card: { display_name } })
@@ -128,5 +128,19 @@ describe('deckStats', () => {
       kinds: { Characters: 4, Actions: 2, Songs: 2, Items: 1, Locations: 0 },
       curve: [4, 2, 2, 0, 0, 0, 0, 0, 1],
     })
+  })
+})
+
+describe('hasFinishedRound', () => {
+  const m = (round, status, winner) => ({
+    round_number: round, status, winning_player: winner,
+    player_match_relationships: [1, 2].map((id) => ({ player: { id }, user_event_status: { best_identifier: `P${id}` } })),
+  })
+  it('is false while every round still has a match in progress', () => {
+    expect(hasFinishedRound([m(4, 'COMPLETE', 1), m(4, 'IN_PROGRESS', null)])).toBe(false)
+    expect(hasFinishedRound([])).toBe(false)
+  })
+  it('is true once one round has every match decided', () => {
+    expect(hasFinishedRound([m(4, 'COMPLETE', 1), m(4, 'COMPLETE', 2), m(5, 'IN_PROGRESS', null)])).toBe(true)
   })
 })

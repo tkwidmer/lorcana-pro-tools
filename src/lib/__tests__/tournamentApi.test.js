@@ -364,7 +364,7 @@ describe('liveStandings', () => {
     ])
     // 3 won 2-1: GW 6/9; 4 lost 1-2: GW 3/9 = 0.333…, above the floor; 2 lost 0-2: floored to 0.33.
     const by = Object.fromEntries(rows.map((r) => [r.player.id, r]))
-    expect(by[3].game_win_percentage).toBeCloseTo(6 / 9)
+    expect(by[3].game_win_percentage).toBe(0.66666667) // Play Hub's 8 decimals, so float noise can't break a tie
     expect(by[2].game_win_percentage).toBe(0.33)
     expect(by[1].opponent_match_win_percentage).toBe(0.33)
   })

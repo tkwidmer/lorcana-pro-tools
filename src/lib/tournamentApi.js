@@ -420,13 +420,15 @@ export function matchResultForPlayer(match, playerId) {
 // Standings rebuilt from the Swiss matches reported so far, in Play Hub's
 // standings-row shape, so a round in progress shows before Play Hub publishes
 // it. Play Hub's rules, matched to 8 decimals on every OMW, GW, OGW and rank
-// of Worlds 2026 rounds 8 and 9: match win % = points / (3 x matches) and
+// of Worlds 2026 rounds 8 to 10: match win % = points / (3 x matches) and
 // game win % = game points / (3 x games), each floored at 0.33 (not 1/3); OMW
 // and OGW average the player's unique opponents (a rematch counts once); rank
 // by points, then OMW, GW, OGW. `published` is the latest standings (players,
 // drops); `matches` every Swiss match, unreported ones skipped.
-// ponytail: a bye as a 2-0 win and a draw's games split evenly are unverified
-// (Worlds has had neither); check against the first event that does.
+// A bye is a 2-0 win (verified on Worlds round 10). Percentages are rounded
+// to Play Hub's 8 decimals before ranking, so float noise (0.48299999999999993
+// vs 0.483) cannot break an exact tie that the next tiebreaker decides.
+// ponytail: a draw's games split evenly is unverified (Worlds has had none).
 const TIEBREAK_FLOOR = 0.33
 export function liveStandings(published, matches) {
   const stats = new Map(published.map((e) => [e.player.id, { points: 0, w: 0, l: 0, d: 0, gamePoints: 0, games: 0, opponents: new Set() }]))
@@ -450,6 +452,7 @@ export function liveStandings(published, matches) {
   const mwp = (s) => Math.max(TIEBREAK_FLOOR, s.points / (3 * (s.w + s.l + s.d) || 1))
   const gwp = (s) => Math.max(TIEBREAK_FLOOR, s.games ? s.gamePoints / (3 * s.games) : 0)
   const avg = (ids, f) => (ids.size ? [...ids].reduce((sum, id) => sum + f(stats.get(id)), 0) / ids.size : 0)
+  const round8 = (x) => Math.round(x * 1e8) / 1e8
   return published
     .map((e) => {
       const s = stats.get(e.player.id)
@@ -459,9 +462,9 @@ export function liveStandings(published, matches) {
         match_points: s.points,
         match_record: record,
         record,
-        opponent_match_win_percentage: avg(s.opponents, mwp),
-        game_win_percentage: gwp(s),
-        opponent_game_win_percentage: avg(s.opponents, gwp),
+        opponent_match_win_percentage: round8(avg(s.opponents, mwp)),
+        game_win_percentage: round8(gwp(s)),
+        opponent_game_win_percentage: round8(avg(s.opponents, gwp)),
       }
     })
     .sort((a, b) => b.match_points - a.match_points

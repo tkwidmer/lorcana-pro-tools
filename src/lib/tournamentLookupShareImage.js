@@ -309,6 +309,96 @@ export async function renderMatchupShareImage({ matches, structure, standings, v
   return canvas
 }
 
+// duels.ink names lead with the ink pair ("Amber/Sapphire Detectives"); the
+// image draws the inks as icons, so the name drops them when they match.
+export function archetypeShortName(name, inks) {
+  const prefix = `${inks.join('/')} `
+  return name.toLowerCase().startsWith(prefix) ? name.slice(prefix.length) : name
+}
+
+// The Worlds Hub's archetype matrix: archetypeField() rows (numbered, since
+// names are long) against each other from archetypeMatrix() cells. Before a
+// round of the format is complete (`showWinRate` false) cells show records.
+export async function renderArchetypeMatrixShareImage({ rows: allRows, cells, structure, showWinRate, video }) {
+  const rows = video ? allRows : allRows.slice(0, 7)
+  const { icons, mark } = await loadAssets(rows.map((r) => r.inks))
+  const PAD = 48
+  const LABEL_W = 360
+  const FIELD_W = 150
+  const GAP = 6
+  const LEFT = PAD + LABEL_W + GAP + FIELD_W + GAP
+  const HEAD_TOP = 196
+  const TOP = HEAD_TOP + 96
+  const { W, H, ROW, dpr, cam } = layout({ video, w: Math.max(1400, LEFT + PAD + rows.length * (96 + GAP)), top: TOP, bottom: 100, n: rows.length, row: 74, gap: GAP, maxRow: 2 })
+  const CELL = (W - LEFT - PAD) / rows.length - GAP
+  const { canvas, ctx } = newCanvas(W, H, dpr)
+  drawHeader(ctx, W, PAD, { mark, title: 'ARCHETYPE MATCHUPS', structure })
+
+  const fieldX = PAD + LABEL_W + GAP
+  const colX = (j) => LEFT + j * (CELL + GAP)
+  const winPct = (r) => (showWinRate && r.wins + r.losses ? (r.wins / (r.wins + r.losses)) * 100 : null)
+  const rec = (r) => `${r.wins}-${r.losses}${r.draws ? `-${r.draws}` : ''}`
+  text(ctx, 'VS FIELD', fieldX + FIELD_W / 2, HEAD_TOP + 62, { font: `600 18px ${DISPLAY}`, color: FORGE, align: 'center' })
+  text(ctx, 'win % · record', fieldX + FIELD_W / 2, HEAD_TOP + 84, { font: `400 15px ${SANS}`, color: MUTED, align: 'center' })
+  rows.forEach((r, j) => {
+    const cx = colX(j) + CELL / 2
+    drawInks(ctx, icons, r.inks, cx - (r.inks.length * 30 - 4) / 2, HEAD_TOP + 28, 26)
+    text(ctx, String(j + 1), cx, HEAD_TOP + 70, { font: `600 22px ${DISPLAY}`, align: 'center' })
+  })
+
+  let decided = 0
+  rows.forEach((row, i) => {
+    const y = TOP + i * (ROW + GAP)
+    const mid = y + ROW / 2
+    ctx.fillStyle = INK_2
+    roundRect(ctx, PAD, y, LABEL_W, ROW, 4); ctx.fill()
+    text(ctx, String(i + 1), PAD + 26, mid, { font: `600 22px ${DISPLAY}`, color: FORGE, align: 'center', baseline: 'middle' })
+    drawInks(ctx, icons, row.inks, PAD + 46, mid, 26)
+    const labelX = PAD + 50 + inksWidth([row], 26)
+    const name = row.name ? archetypeShortName(row.name, row.inks).toUpperCase() : 'NO ARCHETYPE'
+    text(ctx, fitText(ctx, name, LABEL_W - (labelX - PAD) - 8, `600 21px ${DISPLAY}`), labelX, mid - 4, { font: `600 21px ${DISPLAY}`, color: row.name ? PAPER : MUTED })
+    text(ctx, `${row.players} player${row.players === 1 ? '' : 's'} · ${Math.round(row.share * 100)}%`, labelX, mid + 20, { font: `400 15px ${SANS}`, color: MUTED })
+
+    ctx.strokeStyle = FORGE
+    ctx.lineWidth = 1.5
+    roundRect(ctx, fieldX, y, FIELD_W, ROW, 4); ctx.stroke()
+    text(ctx, pct(winPct(row)), fieldX + FIELD_W / 2, mid - 2, { font: `700 26px ${DISPLAY}`, color: FORGE, align: 'center' })
+    text(ctx, rec(row), fieldX + FIELD_W / 2, mid + 22, { font: `400 15px ${SANS}`, color: MUTED, align: 'center' })
+
+    rows.forEach((col, j) => {
+      const x = colX(j)
+      const c = cells.get(`${row.key}|${col.key}`)
+      if (row.key === col.key) {
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5
+        roundRect(ctx, x, y, CELL, ROW, 4); ctx.stroke(); ctx.setLineDash([])
+        text(ctx, 'MIRROR', x + CELL / 2, mid, { font: `500 16px ${DISPLAY}`, color: MUTED, align: 'center', baseline: 'middle' })
+        return
+      }
+      if (!c) {
+        ctx.fillStyle = INK_2
+        roundRect(ctx, x, y, CELL, ROW, 4); ctx.fill()
+        text(ctx, '–', x + CELL / 2, mid, { font: `500 20px ${DISPLAY}`, color: MUTED, align: 'center', baseline: 'middle' })
+        return
+      }
+      const n = c.wins + c.losses + c.draws
+      if (i < j) decided += n
+      const wr = winPct(c)
+      const faded = n < FEW
+      ctx.globalAlpha = faded ? 0.45 : 1
+      ctx.fillStyle = wr == null ? LINE : cellFill(wr)
+      roundRect(ctx, x, y, CELL, ROW, 4); ctx.fill()
+      ctx.globalAlpha = 1
+      text(ctx, wr == null ? rec(c) : `${Math.round(wr)}%`, x + CELL / 2, mid - 2, { font: `700 26px ${DISPLAY}`, align: 'center', alpha: faded ? 0.7 : 1 })
+      text(ctx, `${n}m`, x + CELL / 2, mid + 22, { font: `400 15px ${SANS}`, color: '#e6e4df', align: 'center', alpha: faded ? 0.7 : 1 })
+    })
+  })
+
+  const shown = rows.length < allRows.length ? `Top ${rows.length} of ${allRows.length} · ` : ''
+  const how = showWinRate ? 'row win % vs column, draws out' : 'row record vs column'
+  drawFooter(ctx, W, H, PAD, `${shown}${how} · m = matches · faded = under ${FEW} · ${decided.toLocaleString('en-US')} matches`, cam, structure)
+  return canvas
+}
+
 // Top teams by their best individual placement: logo, name, the player who
 // holds that placement, combined record and members playing / in the cut.
 // `rows` come from topTeamsByBestPlacement().

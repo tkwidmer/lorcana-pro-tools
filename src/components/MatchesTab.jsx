@@ -1,5 +1,5 @@
-// One event's pairings, round by round (latest expanded), with search, the
-// favorites/team filter, pedigree and rivalry badges and a caster notes link
+// One event's pairings, round by round (latest expanded), with search, a
+// reported/unreported filter, the favorites/team filter, pedigree and rivalry badges and a caster notes link
 // per match. Used by Tournament Lookup and the Worlds Hub; the favorites and
 // team filter shows only with `toggleFavorite` (Worlds has neither). With
 // `renderMatchDetail(match, p1, p2)` each paired match gets a Decks toggle
@@ -43,14 +43,49 @@ function matchPriority(match, favorites, team) {
   return 2
 }
 
+// Reported = COMPLETE, the same test as a round's "left to report" count.
+function matchInvolvesReport(match, reportMode) {
+  if (reportMode === 'all') return true
+  return (match.status === 'COMPLETE') === (reportMode === 'reported')
+}
+
+const REPORT_FILTER_OPTIONS = [
+  { key: 'all', label: 'All' },
+  { key: 'reported', label: 'Reported' },
+  { key: 'unreported', label: 'Unreported' },
+]
+
 const MATCH_FILTER_OPTIONS = [
   { key: 'all', label: 'All' },
   { key: 'favorites', label: '★ Favorites' },
   { key: 'team', label: 'Team' },
 ]
 
+function FilterButtons({ options, value, onChange }) {
+  return (
+    <div className="flex gap-1">
+      {options.map(({ key, label }) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={value === key}
+          onClick={() => onChange(key)}
+          className={`px-3 py-2 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
+            value === key
+              ? 'bg-gray-900 text-white border-gray-900'
+              : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites, team, badges, toggleFavorite, searchTerm, onSearchChange, currentEventId, renderMatchDetail }) {
   const [filterMode, setFilterMode] = useState('all') // 'all' | 'favorites' | 'team'
+  const [reportMode, setReportMode] = useState('all') // 'all' | 'reported' | 'unreported'
   const [openMatch, setOpenMatch] = useState(null)
   // Rounds toggled away from their default expand/collapse state (default:
   // only the latest round expanded — large events can have 1000+ matches
@@ -65,7 +100,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
     if (!badges || !allMatches) return
     const roundsSeen = [...new Set(allMatches.map((m) => m.round_number))].sort((a, b) => a - b)
     const latestRoundSeen = roundsSeen[roundsSeen.length - 1]
-    const searchActiveNow = searchTerm.trim() !== '' || filterMode !== 'all'
+    const searchActiveNow = searchTerm.trim() !== '' || filterMode !== 'all' || reportMode !== 'all'
     const expandedRounds = new Set(
       roundsSeen.filter((r) => {
         if (searchActiveNow) return true
@@ -83,7 +118,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
       pairKeys.push(pairKeyOf(p1.player.id, p2.player.id))
     }
     badges.ensureBadges(playerIds, pairKeys, currentEventId)
-  }, [allMatches, toggledRounds, searchTerm, filterMode, badges, currentEventId])
+  }, [allMatches, toggledRounds, searchTerm, filterMode, reportMode, badges, currentEventId])
 
   if (matchesLoading && !allMatches) {
     return (
@@ -100,7 +135,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
   // Most recent round first.
   const rounds = [...new Set(allMatches.map((m) => m.round_number))].sort((a, b) => b - a)
   const latestRound = rounds[0]
-  const searchActive = searchTerm.trim() !== '' || filterMode !== 'all'
+  const searchActive = searchTerm.trim() !== '' || filterMode !== 'all' || reportMode !== 'all'
 
   function toggleRound(roundNum) {
     setToggledRounds((prev) => {
@@ -120,7 +155,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
   const roundsWithMatches = rounds.map((roundNum) => {
     const roundMatches = allMatches.filter((m) => m.round_number === roundNum)
     const filteredMatches = roundMatches.filter(
-      (m) => matchInvolvesQuery(m, searchTerm) && matchInvolvesFilter(m, filterMode, favorites, team)
+      (m) => matchInvolvesQuery(m, searchTerm) && matchInvolvesFilter(m, filterMode, favorites, team) && matchInvolvesReport(m, reportMode)
     )
     return { roundNum, roundMatches, filteredMatches }
   })
@@ -136,22 +171,8 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
           onChange={(e) => onSearchChange(e.target.value)}
           className="flex-1"
         />
-        {toggleFavorite && <div className="flex gap-1">
-          {MATCH_FILTER_OPTIONS.map(({ key, label }) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFilterMode(key)}
-              className={`px-3 py-2 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
-                filterMode === key
-                  ? 'bg-gray-900 text-white border-gray-900'
-                  : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>}
+        <FilterButtons options={REPORT_FILTER_OPTIONS} value={reportMode} onChange={setReportMode} />
+        {toggleFavorite && <FilterButtons options={MATCH_FILTER_OPTIONS} value={filterMode} onChange={setFilterMode} />}
       </div>
 
       {searchActive && totalFiltered === 0 ? (

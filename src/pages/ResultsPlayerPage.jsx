@@ -161,6 +161,7 @@ function PlayerView({ playerId }) {
           <>
             Across {summary.eventsPlayed} imported {summary.eventsPlayed === 1 ? 'event' : 'events'}
             {data.teams?.length > 0 && <TeamBadges teams={data.teams} />}
+            {data.otherNames?.length > 0 && <div className="text-sm mt-1">Also played as {data.otherNames.join(', ')}</div>}
           </>
         }
       />

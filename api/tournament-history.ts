@@ -499,6 +499,8 @@ async function handlePlayer(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({
       playerId,
       playerName: history[0].player_name, // getPlayerHistory sorts newest first
+      // Play Hub names are per registration: every other name used, newest first.
+      otherNames: [...new Set(history.map((r: any) => r.player_name))].slice(1),
       events,
       matches: matchRows.map((m: any) => matchShape(m, m.event?.rph_event_id ?? null)),
       rating,

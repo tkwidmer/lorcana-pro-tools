@@ -404,8 +404,8 @@ function ArchetypeTable({ rows, total, structure, showWinRate }) {
   )
 }
 
-// Row archetype's record against each column archetype, numbered so the
-// columns stay narrow; win rates (draws left out) once a round is complete.
+// Row archetype's record against each column archetype, the column names
+// rotated to run upward; win rates (draws left out) once a round is complete.
 function ArchetypeMatrix({ rows, cells, showWinRate, structure }) {
   const label = (r) => r.name ?? `${r.inks.join('/')}, no archetype`
   return (
@@ -414,20 +414,25 @@ function ArchetypeMatrix({ rows, cells, showWinRate, structure }) {
         <table className="text-xs border-separate border-spacing-0.5">
           <thead>
             <tr>
-              <th className="px-2 py-1 text-left text-gray-500 font-normal">Archetype</th>
-              <th className="px-2 py-1 text-right text-gray-500 font-normal">Win %</th>
-              <th className="px-2 py-1 pr-4 text-right text-gray-500 font-normal">Record</th>
-              {rows.map((c, i) => (
-                <th key={c.key} className="px-1 py-1 font-mono text-gray-500 font-normal" title={label(c)}>{i + 1}</th>
+              <th className="px-2 py-1 text-left align-bottom text-gray-500 font-normal">Archetype</th>
+              <th className="px-2 py-1 text-right align-bottom text-gray-500 font-normal">Win %</th>
+              <th className="px-2 py-1 pr-4 text-right align-bottom text-gray-500 font-normal">Record</th>
+              {rows.map((c) => (
+                <th key={c.key} className="px-1 pt-2 pb-1 align-bottom font-normal">
+                  <div className="flex flex-col items-center gap-1.5">
+                    {/* Rotated a quarter turn left, so the name reads upward. */}
+                    <span className={`[writing-mode:vertical-rl] rotate-180 whitespace-nowrap ${c.name ? 'text-gray-900 font-medium' : 'text-gray-500'}`}>{label(c)}</span>
+                    <InkIcons colors={c.inks} size={14} className="justify-center" />
+                  </div>
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, i) => (
+            {rows.map((row) => (
               <tr key={row.key}>
                 <th className="px-2 py-1 text-left font-normal whitespace-nowrap">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="font-mono text-gray-400 w-5 text-right">{i + 1}</span>
                     <InkIcons colors={row.inks} size={16} />
                     <span className={row.name ? 'text-gray-900 font-medium' : 'text-gray-500'}>{label(row)}</span>
                     <span className="font-mono text-gray-400">{row.players}</span>
@@ -461,7 +466,7 @@ function ArchetypeMatrix({ rows, cells, showWinRate, structure }) {
         </table>
       </div>
       <p className="text-xs text-gray-500">
-        Each cell is the row archetype's record against the column archetype, numbered as in the rows, with the number of finished matches below; the diagonal counts mirrors. Win % and Record are each archetype's matches against the others (mirrors left out). {showWinRate ? 'Win rates leave draws out. Small samples swing hard.' : 'Win rates show once a round of this format is complete.'}
+        Each cell is the row archetype's record against the column archetype, with the number of finished matches below; the diagonal counts mirrors. Win % and Record are each archetype's matches against the others (mirrors left out). {showWinRate ? 'Win rates leave draws out. Small samples swing hard.' : 'Win rates show once a round of this format is complete.'}
       </p>
       <ShareDownloadLink render={(video) => renderArchetypeMatrixShareImage({ rows, cells, structure, showWinRate, video })} filename={shareFilename(structure, `${structure.gameplayFormat.toLowerCase().replace(/ /g, '-')}-archetype-matchups`)} />
     </div>

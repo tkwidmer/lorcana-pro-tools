@@ -29,7 +29,7 @@ import {
 } from '../lib/tournamentApi'
 import { fetchStats } from '../lib/duelsApi'
 import { resolveColors, VALID_INKS } from '../lib/inkColors'
-import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, cutLine, deckArchetypes, archetypeField, archetypeMatrix, hasFinishedRound } from '../lib/worldsHub'
+import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, cutLine, deckArchetypes, archetypeField, archetypeMatrix, hasFinishedRound, finalResult } from '../lib/worldsHub'
 
 const RPH_URL = `https://tcg.ravensburgerplay.com/events/${WORLDS_EVENT_ID}`
 // Tiebreaker column heads; formatTiebreakers() gives the full names (titles).
@@ -715,6 +715,43 @@ function TeamsTab({ standings, decks, structure }) {
 // winner (checked on three finished Top 8s). Dropped players can't make it.
 const QUARTERFINAL_HALVES = [[[1, 8], [4, 5]], [[2, 7], [3, 6]]]
 
+// Confetti for the champion banner: fixed spots so it renders the same every time.
+const CONFETTI = [
+  [4, 8, 'bg-forge', 20], [12, 90, 'bg-amber-300', -30], [22, 5, 'bg-on-ink', 45], [33, 92, 'bg-forge', 10],
+  [44, 6, 'bg-amber-200', -15], [56, 91, 'bg-forge', 35], [66, 7, 'bg-on-ink', -40], [75, 89, 'bg-amber-300', 25],
+  [84, 10, 'bg-forge', -20], [90, 50, 'bg-amber-200', 50], [96, 25, 'bg-forge', -10], [95, 78, 'bg-amber-300', 15],
+]
+
+// Once the Final is reported: the champion's player card, name, Core deck and the Final's score.
+function ChampionBanner({ result, names, decks }) {
+  const { winnerId, loserId, score } = result
+  return (
+    <div className="relative overflow-hidden rounded-lg bg-ink text-on-ink mb-6 ring-1 ring-forge/60">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_25%_50%,rgba(181,131,42,0.45),transparent_60%)]" aria-hidden="true" />
+      {CONFETTI.map(([left, top, color, rotate], i) => (
+        <span key={i} aria-hidden="true" className={`absolute h-3 w-1.5 rounded-sm opacity-80 ${color} ${top > 80 ? 'hidden sm:block' : ''}`}
+          style={{ left: `${left}%`, top: `${top}%`, transform: `rotate(${rotate}deg)` }} />
+      ))}
+      <div className="relative flex flex-col sm:flex-row items-center gap-6 sm:gap-10 px-6 py-6 sm:px-10">
+        {WORLDS_PHOTO_IDS.has(Number(winnerId)) && (
+          <img src={`/worlds/cards/${winnerId}.jpg`} alt={names.get(winnerId)}
+            className="h-56 rounded-lg ring-4 ring-forge shadow-[0_0_40px_rgba(181,131,42,0.6)] -rotate-2" />
+        )}
+        <div className="text-center sm:text-left">
+          <div className="font-display uppercase tracking-[0.3em] text-forge text-sm">🏆 2026 World Champion</div>
+          <Link to={`/worlds?player=${winnerId}`} className="block font-display uppercase tracking-wide text-5xl sm:text-6xl leading-none mt-2 hover:text-forge">
+            {names.get(winnerId)}
+          </Link>
+          <p className="mt-4 text-on-ink/80">Won the Final {score} against {names.get(loserId)}</p>
+          <p className="mt-2 flex items-center justify-center sm:justify-start gap-2 text-on-ink/80">
+            Core deck <InkIcons colors={decks.byFormat.core.get(winnerId)?.inks ?? []} size={20} />
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function ProjectedBracket({ rows, decks }) {
   const seeds = rows.filter((e) => e.user_event_status.registration_status !== 'DROPPED').slice(0, WORLDS_TOP_CUT)
   if (seeds.length < WORLDS_TOP_CUT) return <p className="text-sm text-gray-500">The bracket shows once there are standings.</p>
@@ -846,7 +883,8 @@ export function WorldsHubPage() {
   const badges = usePairingBadges()
   const notesPathFor = (p1, p2, match) => worldsNotesPath(p1, p2, match, decks, (pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? '')
   const cutsDecided = live?.structure.cuts.some((c) => c.fromRoundId)
-  const progress = live?.structure.activePhaseType === 'RANKED_SINGLE_ELIMINATION' ? 'Top 8'
+  const champion = useMemo(() => live && finalResult(live.matches, live.structure.eliminationPhaseNames), [live])
+  const progress = champion ? 'Final results' : live?.structure.activePhaseType === 'RANKED_SINGLE_ELIMINATION' ? 'Top 8'
     : live?.structure.activeRoundNumber ? `Round ${live.structure.activeRoundNumber} of ${live.structure.totalSwissRounds} Swiss` : 'Not started yet'
 
   return (
@@ -857,6 +895,7 @@ export function WorldsHubPage() {
         actions={<Button href={RPH_URL}>Play Hub ↗</Button>}
       />
       {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
+      {champion && decks && <ChampionBanner result={champion} names={names} decks={decks} />}
       <Tabs className="mb-4">
         {TABS.map(([key, label]) => (
           <Tab key={key} active={tab === key} onClick={() => setTab(key)}>{label}</Tab>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords, deckStats, archetypeField, archetypeMatrix, hasFinishedRound, cutLine } from '../worldsHub'
+import { deckSummary, withDeckInks, cardUsage, deckField, swissRecords, deckStats, archetypeField, archetypeMatrix, hasFinishedRound, cutLine, finalResult } from '../worldsHub'
 import { inkPairMeta } from '../tournamentInks'
 
 const card = (display_name, quantity) => ({ quantity, card: { display_name } })
@@ -172,5 +172,25 @@ describe('cutLine', () => {
     expect(cutLine([...rows(19, 4), ...rows(16, 8)], 1, 11)).toMatchObject({ safe: '6-4-1', bubble: null })
     // 22 ×3, 19 ×6: 3 safe, 5 of 6 on 19
     expect(cutLine([...rows(19, 6), ...rows(16, 6)], 1, 11)).toMatchObject({ safe: '7-3-1', bubble: '6-4-1', spots: 5, players: 6 })
+  })
+})
+
+describe('finalResult', () => {
+  const match = (phase, round, status, winner, ids) => ({
+    phase_name: phase, round_number: round, status, winning_player: winner,
+    games_won_by_winner: 2, games_won_by_loser: 0,
+    player_match_relationships: ids.map((id) => ({ player: { id } })),
+  })
+  const semis = [match('Phase 4', 13, 'COMPLETE', 1, [1, 2]), match('Phase 4', 13, 'COMPLETE', 3, [3, 4])]
+
+  it('names the winner and runner-up of the one match in the last round', () => {
+    expect(finalResult([...semis, match('Finals', 14, 'COMPLETE', 3, [1, 3])], ['Phase 4', 'Finals']))
+      .toEqual({ winnerId: '3', loserId: '1', score: '2–0' })
+  })
+
+  it('is null before the Final is reported, and before the bracket exists', () => {
+    expect(finalResult(semis, ['Phase 4', 'Finals'])).toBeNull()
+    expect(finalResult([...semis, match('Finals', 14, 'IN_PROGRESS', null, [1, 3])], ['Phase 4', 'Finals'])).toBeNull()
+    expect(finalResult([match('Phase 2', 5, 'COMPLETE', 1, [1, 2])], ['Phase 4', 'Finals'])).toBeNull()
   })
 })

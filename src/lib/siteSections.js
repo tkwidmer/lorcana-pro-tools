@@ -147,6 +147,12 @@ export const SECTIONS = [
         description: 'The Disney Lorcana World Championship live: standings, every player\'s Core, Infinity and Super Sealed decklist, the meta by format, matchups, Top 8 conversion and the most-played cards.',
       },
       {
+        path: '/dlc',
+        name: 'DLC Hub',
+        icon: 'trophy',
+        description: 'Every major event at the current Disney Lorcana Challenge live: standings with the top cut, pairings, the bracket, and the meta, matchups and conversion by ink pair.',
+      },
+      {
         path: '/results',
         name: 'Tournament Results',
         icon: 'podium',

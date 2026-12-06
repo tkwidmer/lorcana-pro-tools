@@ -1,0 +1,199 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { PageHeader } from '../components/ui/PageHeader'
+import { Tabs, Tab } from '../components/ui/Tabs'
+import { Button } from '../components/ui/Button'
+import { Input } from '../components/ui/Field'
+import { InkIcons } from '../components/InkIcons'
+import { MatchesTab } from '../components/MatchesTab'
+import { EliminationBracket } from '../components/EliminationBracket'
+import { ProjectedBracket } from '../components/ProjectedBracket'
+import { ChampionBanner } from '../components/ChampionBanner'
+import { InkMetaTab, InkMatrixTab, ConversionTab } from '../components/InkPairStats'
+import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
+import { usePairingBadges } from '../hooks/usePairingBadges'
+import { fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches, liveStandings, formatTiebreakers } from '../lib/tournamentApi'
+import { playerInks } from '../lib/tournamentInks'
+import { finalResult, withTopCut } from '../lib/bracket'
+import { casterNotesPath } from '../lib/streamOverlay'
+import { CURRENT_DLC } from '../lib/dlcHub'
+
+const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['bracket', 'Bracket'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion']]
+const TIEBREAKER_ABBR = { opponent_match_win_percentage: 'OMW', game_win_percentage: 'GW', opponent_game_win_percentage: 'OGW' }
+const rphUrl = (eventId) => `https://tcg.ravensburgerplay.com/events/${eventId}`
+
+// The structure, and whether Play Hub calls the event finished.
+const structureOf = (details) => ({ ...getTournamentStructure(details), finished: details.display_status === 'complete' })
+
+async function loadEvent(eventId) {
+  const details = await fetchEventDetails(eventId)
+  const structure = structureOf(details)
+  const [standings, matches] = await Promise.all([
+    structure.currentRoundId ? fetchAllStandings(structure.currentRoundId, eventId) : null,
+    fetchAllRoundMatches(eventId, details),
+  ])
+  return { structure, standings, matches }
+}
+
+// Where an event is: its final, its top cut, its Swiss round, or not started.
+function progressOf(structure, champion) {
+  if (champion || structure.finished) return 'Final results'
+  if (structure.activePhaseType === 'RANKED_SINGLE_ELIMINATION') return 'Top cut'
+  if (structure.activeRoundNumber) return `Round ${structure.activeRoundNumber} of ${structure.totalSwissRounds} Swiss`
+  return 'Not started yet'
+}
+
+function EventPicker({ eventId, onChange, structures }) {
+  return (
+    <div className="flex flex-wrap gap-2 mb-6">
+      {CURRENT_DLC.events.map((e) => {
+        const s = structures[e.eventId]
+        const active = e.eventId === eventId
+        return (
+          <button key={e.eventId} type="button" onClick={() => onChange(e.eventId)}
+            className={`text-left rounded-lg border px-4 py-2 transition-colors ${active ? 'border-forge bg-forge-soft' : 'border-gray-200 bg-white hover:border-gray-900'}`}>
+            <span className="block font-display uppercase tracking-wide text-gray-900">{e.label}</span>
+            <span className="block text-xs text-gray-500">{s ? [s.gameplayFormat, progressOf(s, null)].filter(Boolean).join(' · ') : 'Loading…'}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function StandingsTable({ rows, inksById, tiebreakers, search, onSearchChange }) {
+  const term = search.trim().toLowerCase()
+  const shown = term ? rows.filter((e) => [e.user_event_status.best_identifier, e.player.best_identifier].some((n) => n?.toLowerCase().includes(term))) : rows
+  return (
+    <div className="space-y-4">
+      <Input value={search} onChange={(ev) => onSearchChange(ev.target.value)} placeholder="Search players" className="max-w-xs" />
+      <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+            <tr>
+              <th className="text-left px-4 py-2">#</th>
+              <th className="text-left px-4 py-2">Player</th>
+              <th className="text-left px-4 py-2">Deck</th>
+              <th className="text-left px-4 py-2">Record</th>
+              <th className="text-right px-4 py-2">Pts</th>
+              <th className="text-right px-4 py-2">{formatTiebreakers({}, tiebreakers).ordered.map((t) => TIEBREAKER_ABBR[t.key] ?? t.label).join(' / ')}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {shown.map((e) => (
+              <tr key={e.player.id}>
+                <td className="px-4 py-2 font-mono text-gray-500">{e.rank}</td>
+                <td className="px-4 py-2">
+                  <div className="font-medium text-gray-900">{e.user_event_status.best_identifier}</div>
+                  <div className="text-xs text-gray-400">{e.player.best_identifier}</div>
+                </td>
+                <td className="px-4 py-2"><InkIcons colors={inksById.get(String(e.player.id)) ?? []} size={18} /></td>
+                <td className="px-4 py-2 font-mono text-gray-700">{e.match_record}</td>
+                <td className="px-4 py-2 text-right font-mono text-gray-700">{e.match_points}</td>
+                <td className="px-4 py-2 text-right font-mono text-gray-500">{formatTiebreakers(e, tiebreakers).ordered.map((t) => t.value).join(' / ')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+export function DlcHubPage() {
+  const [params, setParams] = useSearchParams()
+  const eventId = params.get('event') ?? CURRENT_DLC.events[0].eventId
+  const tab = params.get('tab') ?? 'standings'
+  const search = params.get('q') ?? ''
+  // Defaults are left out of the URL; every change replaces the history entry.
+  const setParam = (key, value, fallback) => setParams((p) => {
+    const next = new URLSearchParams(p)
+    if (value === fallback || !value) next.delete(key)
+    else next.set(key, value)
+    return next
+  }, { replace: true })
+  const label = CURRENT_DLC.events.find((e) => e.eventId === eventId)?.label
+
+  // Every event's structure for the picker; the chosen event in full.
+  const [structures, setStructures] = useState({})
+  useEffect(() => {
+    CURRENT_DLC.events.forEach((e) => fetchEventDetails(e.eventId)
+      .then((d) => setStructures((s) => ({ ...s, [e.eventId]: structureOf(d) }))))
+  }, [])
+  const [data, setData] = useState(null)
+  const [error, setError] = useState(null)
+  const refresh = useCallback(() => loadEvent(eventId).then((d) => setData({ eventId, ...d })).catch((e) => setError(e.message)), [eventId])
+  useEffect(() => { refresh() }, [refresh])
+  const liveStatus = useTournamentLiveUpdates(eventId, refresh)
+  // The Play Hub's Pusher channel doesn't push match results: refetch when
+  // the tab comes back into view and every 60s while it's visible.
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+    document.addEventListener('visibilitychange', onVisible)
+    const id = setInterval(onVisible, 60000)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      clearInterval(id)
+    }
+  }, [refresh])
+
+  const live = data?.eventId === eventId ? data : null
+  const bracketMatches = useMemo(() => live?.matches.filter((m) => live.structure.eliminationPhaseNames.includes(m.phase_name)) ?? [], [live])
+  // Standings rebuilt from every reported Swiss match, then the top cut by how far each player got.
+  const rows = useMemo(() => {
+    if (!live?.standings) return []
+    const swiss = live.matches.filter((m) => !live.structure.eliminationPhaseNames.includes(m.phase_name))
+    return withTopCut(liveStandings(live.standings, swiss), bracketMatches)
+  }, [live, bracketMatches])
+  const inksById = useMemo(() => playerInks(live?.matches), [live])
+  const champion = useMemo(() => live && finalResult(live.matches, live.structure.eliminationPhaseNames), [live])
+  const names = useMemo(() => new Map(rows.map((e) => [String(e.player.id), e.user_event_status.best_identifier])), [rows])
+  const badges = usePairingBadges()
+  const notesPathFor = (p1, p2) => casterNotesPath(p1, p2, (id) => rows.find((e) => String(e.player.id) === String(id))?.match_record ?? '', live?.structure.eventName, eventId)
+  const noInks = <p className="text-sm text-gray-500">Play Hub shows no deck inks for this event.</p>
+
+  return (
+    <div className="w-full px-6 py-8">
+      <PageHeader
+        title={`${CURRENT_DLC.name} Hub`}
+        description={<>Every major event at {CURRENT_DLC.name}: live standings with the top cut, pairings, the bracket and the meta by ink pair.{live && <> {label}: {progressOf(live.structure, champion)}{liveStatus === 'connected' && ' · Live'}.</>}</>}
+        actions={<Button href={rphUrl(eventId)}>Play Hub ↗</Button>}
+      />
+      <EventPicker eventId={eventId} onChange={(id) => setParam('event', id, CURRENT_DLC.events[0].eventId)} structures={structures} />
+      {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
+      {champion && (
+        <ChampionBanner title={`${CURRENT_DLC.name} ${label} Champion`} name={names.get(champion.winnerId)}
+          href={`/dlc?${new URLSearchParams({ event: eventId, q: names.get(champion.winnerId) ?? '' })}`}
+          score={champion.score} opponent={names.get(champion.loserId)} inks={inksById.get(champion.winnerId) ?? []} />
+      )}
+      <Tabs className="mb-4">
+        {TABS.map(([key, name]) => <Tab key={key} active={tab === key} onClick={() => setParam('tab', key, 'standings')}>{name}</Tab>)}
+      </Tabs>
+
+      {!live ? (
+        <p className="text-sm text-gray-500">Loading standings and every round&apos;s matches…</p>
+      ) : (
+        <>
+          {tab === 'standings' && (rows.length
+            ? <StandingsTable rows={rows} inksById={inksById} tiebreakers={live.structure.tiebreakers} search={search} onSearchChange={(v) => setParam('q', v, '')} />
+            : <p className="text-sm text-gray-500">Standings show once round 1 is reported.</p>)}
+          {tab === 'pairings' && (
+            <MatchesTab allMatches={live.matches} matchesLoading={false} favorites={{}} team={{}} badges={badges}
+              searchTerm={search} onSearchChange={(v) => setParam('q', v, '')} currentEventId={eventId} notesPathFor={notesPathFor} />
+          )}
+          {tab === 'bracket' && (bracketMatches.length
+            ? <EliminationBracket allMatches={live.matches} phaseNames={live.structure.eliminationPhaseNames} notesPathFor={notesPathFor} badges={badges} favorites={{}} team={{}} currentEventId={eventId} />
+            : live.structure.eliminationPhaseNames.length
+              // ponytail: projects a Top 8; every DLC top cut so far has been 8.
+              ? <ProjectedBracket rows={rows} inksOf={(id) => inksById.get(String(id)) ?? []} hrefOf={(id) => `/dlc?${new URLSearchParams({ event: eventId, q: names.get(String(id)) ?? '' })}`} />
+              : <p className="text-sm text-gray-500">This event has no top cut.</p>)}
+          {tab === 'meta' && (inksById.size ? <InkMetaTab allMatches={live.matches} structure={live.structure} standings={rows} /> : noInks)}
+          {tab === 'matrix' && (inksById.size ? <InkMatrixTab allMatches={live.matches} structure={live.structure} standings={rows} /> : noInks)}
+          {tab === 'conversion' && (!inksById.size ? noInks
+            : live.structure.cuts.some((c) => c.fromRoundId) ? <ConversionTab allMatches={live.matches} structure={live.structure} />
+              : <p className="text-sm text-gray-500">Conversion shows once the first cut is decided.</p>)}
+        </>
+      )}
+    </div>
+  )
+}

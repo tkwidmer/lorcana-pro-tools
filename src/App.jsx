@@ -43,6 +43,7 @@ import { DeckLabPage } from './pages/DeckLabPage'
 import { FieldBreakdownPage } from './pages/FieldBreakdownPage'
 import { TournamentLookupPage } from './pages/TournamentLookupPage'
 import { WorldsHubPage } from './pages/WorldsHubPage'
+import { DlcHubPage } from './pages/DlcHubPage'
 import { ResultsPage } from './pages/ResultsPage'
 import { ResultsEventPage } from './pages/ResultsEventPage'
 import { ResultsPlayerPage } from './pages/ResultsPlayerPage'
@@ -128,6 +129,7 @@ function RoutedContent() {
         <Route path="/field-breakdown" element={<SupporterRoute><FieldBreakdownPage /></SupporterRoute>} />
         <Route path="/tournament-lookup" element={<TournamentLookupPage />} />
         <Route path="/worlds" element={<WorldsHubPage />} />
+        <Route path="/dlc" element={<DlcHubPage />} />
         <Route path="/results" element={<ResultsPage />} />
         <Route path="/results/events/:eventId" element={<ResultsEventPage />} />
         <Route path="/results/players/:playerId" element={<ResultsPlayerPage />} />

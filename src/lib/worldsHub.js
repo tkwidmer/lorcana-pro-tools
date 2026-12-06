@@ -225,18 +225,3 @@ export function deckStats(entries) {
   }
   return { cards, inkable, avgCost: matched ? costSum / matched : null, kinds, curve }
 }
-
-// The event's champion, once the Final is in: the one match of the last
-// elimination round, reported. { winnerId, loserId, score } or null.
-export function finalResult(matches, eliminationPhaseNames) {
-  const bracket = matches.filter((m) => eliminationPhaseNames.includes(m.phase_name))
-  const lastRound = Math.max(...bracket.map((m) => m.round_number))
-  const final = bracket.filter((m) => m.round_number === lastRound)
-  if (final.length !== 1 || final[0].status !== 'COMPLETE' || final[0].winning_player == null) return null
-  const [m] = final
-  return {
-    winnerId: String(m.winning_player),
-    loserId: String(m.player_match_relationships.find((r) => r.player.id !== m.winning_player).player.id),
-    score: `${m.games_won_by_winner}–${m.games_won_by_loser}`,
-  }
-}

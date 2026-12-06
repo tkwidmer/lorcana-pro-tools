@@ -244,7 +244,7 @@ export function rphRoundPatch(structure) {
 // The round as the overlay captions it: the elimination phase's name in top
 // cut, else "Round N".
 export function roundLabel(structure) {
-  return structure.isElimination && structure.eliminationPhaseName ? structure.eliminationPhaseName : `Round ${structure.currentRoundNumber}`
+  return structure.isElimination && structure.eliminationPhaseNames[0] ? structure.eliminationPhaseNames[0] : `Round ${structure.currentRoundNumber}`
 }
 
 // The active round (the latest that has started, standings or not) as the
@@ -389,17 +389,17 @@ export function resultLine(m) {
 // The top cut as the break screen shows it, from the event's matches: the elimination phase's rounds in order, each match's two names,
 // the winner as a side index, and the game score. Table order is bracket
 // order, as in EliminationBracket.
-export function buildBracketSnapshot(allMatches, phaseName) {
-  const inPhase = (allMatches ?? []).filter(m => m.phase_name === phaseName)
+export function buildBracketSnapshot(allMatches, phaseNames) {
+  const inPhase = (allMatches ?? []).filter(m => phaseNames.includes(m.phase_name))
   const roundNumbers = [...new Set(inPhase.map(m => m.round_number))].sort((a, b) => a - b)
   const rounds = roundNumbers.map(roundNum => {
     const matches = inPhase
       .filter(m => m.round_number === roundNum)
       .sort((a, b) => (a.table_number ?? 0) - (b.table_number ?? 0))
       .map(matchSummary)
-    return { label: bracketRoundLabel(matches.length, roundNum, phaseName), matches }
+    return { label: bracketRoundLabel(matches.length, roundNum, phaseNames[0]), matches }
   })
-  return { phase: phaseName, rounds }
+  return { phase: phaseNames[0], rounds }
 }
 
 export const PLAYER_CARD_FINISHES = 8

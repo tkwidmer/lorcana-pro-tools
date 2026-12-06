@@ -119,8 +119,8 @@ describe('streamOverlay row mapping', () => {
   })
 
   it('captions the round: the elimination phase in top cut, else Round N', () => {
-    expect(roundLabel({ isElimination: false, currentRoundNumber: 4, eliminationPhaseName: 'Top 8' })).toBe('Round 4')
-    expect(roundLabel({ isElimination: true, currentRoundNumber: 9, eliminationPhaseName: 'Top 8' })).toBe('Top 8')
+    expect(roundLabel({ isElimination: false, currentRoundNumber: 4, eliminationPhaseNames: ['Top 8'] })).toBe('Round 4')
+    expect(roundLabel({ isElimination: true, currentRoundNumber: 9, eliminationPhaseNames: ['Top 8'] })).toBe('Top 8')
     expect(activeRoundLabel({ activePhaseType: 'SWISS', activePhaseName: 'Swiss', activeRoundNumber: 7 })).toBe('Round 7')
     expect(activeRoundLabel({ activePhaseType: 'RANKED_SINGLE_ELIMINATION', activePhaseName: 'Top 8', activeRoundNumber: 9 })).toBe('Top 8')
   })
@@ -146,7 +146,7 @@ describe('streamOverlay row mapping', () => {
     expect(snap.round).toBe('Round 3')
     expect(snap.players).toBe(4)
     expect(snap.rows.map(r => [r.rank, r.name, r.record, r.points])).toEqual([[1, 'Ann', '3-0-0', 9], [2, 'Bo', '2-0-1', 7], [3, 'Cy', '2-1-0', 6]])
-    expect(buildStandingsSnapshot([], { isElimination: true, eliminationPhaseName: 'Top 8', currentRoundNumber: 9 }).round).toBe('Top 8')
+    expect(buildStandingsSnapshot([], { isElimination: true, eliminationPhaseNames: ['Top 8'], currentRoundNumber: 9 }).round).toBe('Top 8')
   })
 
   it('snapshots the top-cut bracket in table order with winners and scores', () => {
@@ -157,7 +157,7 @@ describe('streamOverlay row mapping', () => {
       m(11, 1, 'Ann', 'Di', null),
       { phase_name: 'Day 1 Swiss', round_number: 1, table_number: 1, player_match_relationships: [rel(1, 'Ann'), rel(2, 'Bo')], winning_player: 'Bo' },
     ]
-    const snap = buildBracketSnapshot(matches, 'Top 4')
+    const snap = buildBracketSnapshot(matches, ['Top 4'])
     expect(snap.rounds.map(r => r.label)).toEqual(['Semifinals', 'Final'])
     expect(snap.rounds[0].matches.map(x => [x.p1, x.p2, x.winner, x.score])).toEqual([['Ann', 'Bo', 0, '2-1'], ['Cy', 'Di', 1, '2-1']])
     expect(snap.rounds[1].matches[0]).toEqual({ p1: 'Ann', p2: 'Di', winner: null, score: null, bye: false })

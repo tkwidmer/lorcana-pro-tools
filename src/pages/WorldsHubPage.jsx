@@ -820,7 +820,7 @@ export function WorldsHubPage() {
   const formatMatches = useMemo(() => inkedMatches.filter((m) => fmt.phases.includes(m.phase_name)), [inkedMatches, fmt])
   // The Top 8: whoever plays in the bracket, once it is paired.
   const top8Ids = useMemo(() => {
-    const bracket = live?.matches.filter((m) => m.phase_name === live.structure.eliminationPhaseName) ?? []
+    const bracket = live?.matches.filter((m) => live.structure.eliminationPhaseNames.includes(m.phase_name)) ?? []
     return bracket.length ? new Set(bracket.flatMap((m) => m.player_match_relationships.map((r) => String(r.player?.id)))) : null
   }, [live])
   const names = useMemo(() => new Map((decks?.roster ?? []).map((e) => [String(e.player.id), e.user_event_status.best_identifier])), [decks])
@@ -828,7 +828,7 @@ export function WorldsHubPage() {
   // Standings rebuilt from every reported Swiss match (liveStandings()), so a
   // round in progress shows before Play Hub publishes it; identical to Play
   // Hub's once it does. `liveRound` says how much of the newer round is in.
-  const swissMatches = useMemo(() => live?.matches.filter((m) => m.phase_name !== live.structure.eliminationPhaseName) ?? [], [live])
+  const swissMatches = useMemo(() => live?.matches.filter((m) => !live.structure.eliminationPhaseNames.includes(m.phase_name)) ?? [], [live])
   const liveRows = useMemo(() => live?.standings && liveStandings(live.standings, swissMatches), [live, swissMatches])
   const liveRound = useMemo(() => {
     const round = Math.max(0, ...swissMatches.map((m) => m.round_number))
@@ -846,7 +846,8 @@ export function WorldsHubPage() {
   const badges = usePairingBadges()
   const notesPathFor = (p1, p2, match) => worldsNotesPath(p1, p2, match, decks, (pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? '')
   const cutsDecided = live?.structure.cuts.some((c) => c.fromRoundId)
-  const progress = live?.structure.activeRoundNumber ? `Round ${live.structure.activeRoundNumber} of ${live.structure.totalSwissRounds} Swiss` : 'Not started yet'
+  const progress = live?.structure.activePhaseType === 'RANKED_SINGLE_ELIMINATION' ? 'Top 8'
+    : live?.structure.activeRoundNumber ? `Round ${live.structure.activeRoundNumber} of ${live.structure.totalSwissRounds} Swiss` : 'Not started yet'
 
   return (
     <div className="w-full px-6 py-8">
@@ -882,7 +883,7 @@ export function WorldsHubPage() {
             </div>
           )}
           {tab === 'bracket' && (top8Ids
-            ? <EliminationBracket allMatches={pairingMatches} phaseName={live.structure.eliminationPhaseName} notesPathFor={notesPathFor} badges={badges} favorites={{}} team={{}} currentEventId={WORLDS_EVENT_ID} />
+            ? <EliminationBracket allMatches={pairingMatches} phaseNames={live.structure.eliminationPhaseNames} notesPathFor={notesPathFor} badges={badges} favorites={{}} team={{}} currentEventId={WORLDS_EVENT_ID} />
             : <ProjectedBracket rows={rows} decks={decks} />)}
           {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex}
             open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter}

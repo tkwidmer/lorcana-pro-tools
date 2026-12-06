@@ -80,9 +80,9 @@ function BracketMatch({ match, notesPathFor, badges, favorites, team, toggleFavo
 
 // Renders the RANKED_SINGLE_ELIMINATION phase of an event as a left-to-right
 // bracket instead of a flat matches list. Each pairing links to its caster notes.
-export function EliminationBracket({ allMatches, phaseName, notesPathFor, badges, favorites, team, toggleFavorite, currentEventId }) {
+export function EliminationBracket({ allMatches, phaseNames, notesPathFor, badges, favorites, team, toggleFavorite, currentEventId }) {
   const rounds = useMemo(() => {
-    const bracketMatches = (allMatches ?? []).filter((m) => m.phase_name === phaseName)
+    const bracketMatches = (allMatches ?? []).filter((m) => phaseNames.includes(m.phase_name))
     const roundNumbers = [...new Set(bracketMatches.map((m) => m.round_number))].sort((a, b) => a - b)
     return roundNumbers.map((roundNum) => {
       const roundMatches = bracketMatches
@@ -90,7 +90,7 @@ export function EliminationBracket({ allMatches, phaseName, notesPathFor, badges
         .sort((a, b) => (a.table_number ?? 0) - (b.table_number ?? 0))
       return { roundNum, matches: roundMatches }
     })
-  }, [allMatches, phaseName])
+  }, [allMatches, phaseNames])
 
   // The bracket has few rounds and no collapse/expand interaction (unlike
   // MatchesTab), so badges are fetched for the whole thing up front rather
@@ -121,7 +121,7 @@ export function EliminationBracket({ allMatches, phaseName, notesPathFor, badges
         {rounds.map(({ roundNum, matches }, roundIndex) => (
           <div key={roundNum} className="flex flex-col w-48 shrink-0">
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 text-center">
-              {bracketRoundLabel(matches.length, roundNum, phaseName)}
+              {bracketRoundLabel(matches.length, roundNum, matches[0].phase_name)}
             </p>
             <div className="flex-1 flex flex-col justify-around gap-4">
               {matches.map((match) => (

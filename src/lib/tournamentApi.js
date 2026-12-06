@@ -166,7 +166,8 @@ export function getTournamentStructure(eventDetails) {
 
   const phases = eventDetails.tournament_phases
   const swissPhases = phases.filter((p) => p.round_type === 'SWISS')
-  const eliminationPhase = phases.find((p) => p.round_type === 'RANKED_SINGLE_ELIMINATION')
+  const eliminationPhases = phases.filter((p) => p.round_type === 'RANKED_SINGLE_ELIMINATION')
+  const eliminationPhase = eliminationPhases[0]
 
   // Total swiss rounds across all swiss phases
   const totalSwissRounds = swissPhases.reduce((sum, p) => sum + (p.number_of_rounds || 0), 0)
@@ -285,11 +286,12 @@ export function getTournamentStructure(eventDetails) {
     activeRoundNumber,
     activePhaseType,
     activePhaseName,
-    // The elimination phase's own phase_name, present whenever the event has
-    // a top-cut bracket at all — regardless of whether Swiss or the bracket
-    // is the *currently* displayed phase. Used to pick out bracket matches
-    // from the flat `allMatches` list (each match carries `phase_name`).
-    eliminationPhaseName: eliminationPhase?.phase_name ?? null,
+    // Every elimination phase's phase_name, in order, present whenever the
+    // event has a top-cut bracket at all, whether Swiss or the bracket is the
+    // current phase. Picks the bracket matches out of the flat `allMatches`
+    // list (each match carries `phase_name`). Worlds 2026 split its Top 8
+    // into "Phase 4" (quarter- and semifinals) and "Finals".
+    eliminationPhaseNames: eliminationPhases.map((p) => p.phase_name),
     cuts: phaseCuts(phases),
     isElimination,
     swissRoundsRemaining,

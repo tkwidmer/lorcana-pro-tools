@@ -33,6 +33,14 @@ describe('getTournamentStructure', () => {
     expect(getTournamentStructure({})).toBeNull()
   })
 
+  it('lists every elimination phase, in order (Worlds 2026 split its Top 8 into "Phase 4" and "Finals")', () => {
+    const elim = (phase_name) => ({ round_type: 'RANKED_SINGLE_ELIMINATION', phase_name, number_of_rounds: 1, rounds: [] })
+    const details = makeEventDetails()
+    details.tournament_phases.push(elim('Phase 4'), elim('Finals'))
+    expect(getTournamentStructure(details).eliminationPhaseNames).toEqual(['Phase 4', 'Finals'])
+    expect(getTournamentStructure(makeEventDetails()).eliminationPhaseNames).toEqual([])
+  })
+
   it('reports total swiss rounds', () => {
     const structure = getTournamentStructure(makeEventDetails())
     expect(structure.totalSwissRounds).toBe(6)

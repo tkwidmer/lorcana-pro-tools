@@ -269,7 +269,7 @@ export function StreamOverlayPage() {
   async function sendBracket() {
     setSending('bracket')
     try {
-      const bracket = buildBracketSnapshot(await fetchAllRoundMatches(rphEventId, await fetchEventDetails(rphEventId)), rphStructure.eliminationPhaseName)
+      const bracket = buildBracketSnapshot(await fetchAllRoundMatches(rphEventId, await fetchEventDetails(rphEventId)), rphStructure.eliminationPhaseNames)
       if (bracket.rounds.length === 0) throw new Error('No top-cut matches posted yet.')
       write(row.id, { bracket, break_panel: 'bracket' })
     } catch (e) { failure(setError, row.id, 'send_bracket_failed')(e) } finally { setSending(null) }
@@ -383,7 +383,7 @@ export function StreamOverlayPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="primary" disabled={!rphStructure?.activeRoundId} onClick={() => setPicker(true)}>Pick pairing…</Button>
             <Button size="sm" disabled={!rphStructure?.currentRoundId || sending !== null} onClick={sendStandings}>{sending === 'standings' ? 'Sending…' : 'Send standings'}</Button>
-            <Button size="sm" disabled={!rphStructure?.eliminationPhaseName || sending !== null} onClick={sendBracket}>{sending === 'bracket' ? 'Sending…' : 'Send bracket'}</Button>
+            <Button size="sm" disabled={!rphStructure?.eliminationPhaseNames.length || sending !== null} onClick={sendBracket}>{sending === 'bracket' ? 'Sending…' : 'Send bracket'}</Button>
           </div>
           <Labeled label="Event name (shown when there's no logo)">
             <Input value={row.event_name} onChange={e => setField('event_name', e.target.value)} className="w-full" />

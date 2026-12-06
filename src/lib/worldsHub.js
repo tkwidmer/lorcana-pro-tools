@@ -17,7 +17,7 @@ export const WORLDS_EVENT_ID = '1294131'
 // archetypes the format's decks are matched to (Sealed has none).
 export const WORLDS_FORMATS = [
   { key: 'sealed', label: 'Super Sealed', eventId: '1298647', phases: ['Phase 1'], swiss: 'Phase 1' },
-  { key: 'core', label: 'Core', eventId: '1294131', phases: ['Phase 2', 'Phase 4'], swiss: 'Phase 2', queue: 'core-bo1' },
+  { key: 'core', label: 'Core', eventId: '1294131', phases: ['Phase 2', 'Phase 4', 'Finals'], swiss: 'Phase 2', queue: 'core-bo1' },
   { key: 'infinity', label: 'Infinity', eventId: '1294133', phases: ['Phase 3'], swiss: 'Phase 3', queue: 'infinity-bo1' },
 ]
 

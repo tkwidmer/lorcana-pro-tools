@@ -819,7 +819,7 @@ export function TournamentLookupPage() {
               )}
             </Tab>
           )}
-          {structure?.eliminationPhaseName && allMatches?.some((m) => m.phase_name === structure.eliminationPhaseName) && (
+          {allMatches?.some((m) => structure?.eliminationPhaseNames.includes(m.phase_name)) && (
             <Tab active={activeTab === 'bracket'} onClick={() => setActiveTab('bracket')}>
               Bracket
             </Tab>
@@ -988,7 +988,7 @@ export function TournamentLookupPage() {
         <div className="space-y-3">
           <EliminationBracket
             allMatches={allMatches}
-            phaseName={structure?.eliminationPhaseName}
+            phaseNames={structure?.eliminationPhaseNames ?? []}
             notesPathFor={notesPathFor}
             badges={pairingBadges}
             favorites={favorites}

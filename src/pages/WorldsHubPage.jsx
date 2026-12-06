@@ -710,7 +710,43 @@ function TeamsTab({ standings, decks, structure }) {
   )
 }
 
-const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['cards', 'Top Cards'], ['decks', 'Decklists'], ['teams', 'Teams']]
+// Before the Top 8 is paired: the quarterfinals the live standings would give.
+// Play Hub seeds 1v8, 2v7, 3v6, 4v5 and meets the 1v8 winner with the 4v5
+// winner (checked on three finished Top 8s). Dropped players can't make it.
+const QUARTERFINAL_HALVES = [[[1, 8], [4, 5]], [[2, 7], [3, 6]]]
+
+function ProjectedBracket({ rows, decks }) {
+  const seeds = rows.filter((e) => e.user_event_status.registration_status !== 'DROPPED').slice(0, WORLDS_TOP_CUT)
+  if (seeds.length < WORLDS_TOP_CUT) return <p className="text-sm text-gray-500">The bracket shows once there are standings.</p>
+  const seat = (n) => {
+    const e = seeds[n - 1]
+    return (
+      <div className="flex items-center gap-3 px-3 py-2">
+        <span className="w-5 font-mono text-gray-500">{n}</span>
+        <Link to={`/worlds?player=${e.player.id}`} className="flex-1 font-medium text-gray-900 hover:text-forge-ink hover:underline">{e.user_event_status.best_identifier}</Link>
+        <InkIcons colors={decks.byFormat.core.get(String(e.player.id))?.inks ?? []} size={16} />
+        <span className="font-mono text-gray-700">{e.match_record}</span>
+      </div>
+    )
+  }
+  return (
+    <div>
+      <p className="text-sm text-gray-500 mb-4">Projected from the live standings: the Top 8 isn&apos;t paired yet. Quarterfinals pair seeds 1v8, 4v5, 2v7, 3v6, and each half&apos;s winners meet in a semifinal. Inks are the Core decks the Top 8 plays.</p>
+      <div className="grid gap-6 md:grid-cols-2">
+        {QUARTERFINAL_HALVES.map((half, i) => (
+          <div key={i} className="space-y-3">
+            <div className="text-xs uppercase tracking-wide text-gray-500">Semifinal {i + 1}</div>
+            {half.map(([a, b]) => (
+              <div key={a} className="bg-white border border-gray-200 rounded-lg divide-y divide-gray-100 text-sm">{seat(a)}{seat(b)}</div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['bracket', 'Bracket'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['cards', 'Top Cards'], ['decks', 'Decklists'], ['teams', 'Teams']]
 
 export function WorldsHubPage() {
   const { cards } = useCards()
@@ -825,7 +861,7 @@ export function WorldsHubPage() {
           <Tab key={key} active={tab === key} onClick={() => setTab(key)}>{label}</Tab>
         ))}
       </Tabs>
-      {!['standings', 'pairings', 'teams'].includes(tab) && <div className="mb-4"><FormatPicker format={format} onChange={setFormat} /></div>}
+      {!['standings', 'pairings', 'bracket', 'teams'].includes(tab) && <div className="mb-4"><FormatPicker format={format} onChange={setFormat} /></div>}
 
       {!decks || !live ? (
         <p className="text-sm text-gray-500">Loading standings and 114 decklists…</p>
@@ -833,9 +869,6 @@ export function WorldsHubPage() {
         <>
           {tab === 'pairings' && (
             <div className="space-y-6">
-              {pairingMatches.some((m) => m.phase_name === live.structure.eliminationPhaseName) && (
-                <EliminationBracket allMatches={pairingMatches} phaseName={live.structure.eliminationPhaseName} notesPathFor={notesPathFor} badges={badges} favorites={{}} team={{}} currentEventId={WORLDS_EVENT_ID} />
-              )}
               <InkToggles inks={inkFilter} onChange={setInkFilter} />
               <MatchesTab allMatches={inkFilter.length ? pairingMatches.filter((m) => {
                 const byId = decks.byFormat[WORLDS_FORMATS.find((f) => f.phases.includes(m.phase_name)).key]
@@ -848,6 +881,9 @@ export function WorldsHubPage() {
                 )} />
             </div>
           )}
+          {tab === 'bracket' && (top8Ids
+            ? <EliminationBracket allMatches={pairingMatches} phaseName={live.structure.eliminationPhaseName} notesPathFor={notesPathFor} badges={badges} favorites={{}} team={{}} currentEventId={WORLDS_EVENT_ID} />
+            : <ProjectedBracket rows={rows} decks={decks} />)}
           {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex}
             open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter}
             tiebreakers={live.structure.tiebreakers}

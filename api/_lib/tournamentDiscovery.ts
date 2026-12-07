@@ -17,6 +17,10 @@ const GAME_SLUG = 'disney-lorcana'
 const DLC_TEMPLATE_ID = 'a1b77361-c19e-4942-8741-f6b96bb24a80' // "Disney Lorcana Challenge"
 const CHALLENGE_CHAMPIONSHIP_TEMPLATE_ID = 'b8c2e34b-2ff2-45b6-b725-18528c56a7cc' // NACC etc.
 const LCQ_TEMPLATE_ID = '4881658d-a6ef-4f98-9c2a-1baf9ef12b82' // the ~500-player Last Chance Qualifiers at a Championship weekend
+// "Lorcana World Championship": Worlds 2026 (1294131) and its Infinity and
+// Super Sealed deck-submission events, which have no rounds, so
+// filterRealCandidates leaves them out.
+const WORLDS_TEMPLATE_ID = 'dbabe4c4-7aee-4e5c-8c12-97fbdaf13750'
 
 // Side events of a DLC / Championship weekend: same store, within this many
 // days of the parent, at least this many players and this many rounds. The
@@ -40,7 +44,7 @@ const MIN_NAME_MATCH_PLAYERS = 32
 // stores with huge fake attendee counts — confirmed in a manual crawl.
 const FAKE_STORE_NAMES = new Set(['Ravensburger HQ', 'Totally Legit Card Shack'])
 
-export type DiscoveryLabel = 'DLC' | 'Championship' | 'LCQ' | 'CCQ' | 'ACQ' | 'PRIZE' | 'Side'
+export type DiscoveryLabel = 'Worlds' | 'DLC' | 'Championship' | 'LCQ' | 'CCQ' | 'ACQ' | 'PRIZE' | 'Side'
 
 // `name=` is a case-insensitive contains-match upstream. Order is precedence
 // when an event matches more than one search (cosmetic: the label shown).
@@ -110,7 +114,7 @@ function playerCount(e: DiscoveredEvent): number {
   return Math.max(e.registered_user_count ?? 0, e.starting_player_count ?? 0)
 }
 
-// Fetches every event matching a known DLC/Championship/CCQ/ACQ/prize-pool
+// Fetches every event matching a known Worlds/DLC/Championship/CCQ/ACQ/prize-pool
 // naming convention, deduped by event id. Does not filter by
 // display_status/already-imported/fake-store — callers apply those.
 export async function discoverCandidateEvents(): Promise<DiscoveredEvent[]> {
@@ -120,6 +124,7 @@ export async function discoverCandidateEvents(): Promise<DiscoveredEvent[]> {
     [DLC_TEMPLATE_ID, 'DLC'],
     [CHALLENGE_CHAMPIONSHIP_TEMPLATE_ID, 'Championship'],
     [LCQ_TEMPLATE_ID, 'LCQ'],
+    [WORLDS_TEMPLATE_ID, 'Worlds'],
   ]
   const templateSearches = await Promise.all(
     templates.map(([id]) => paginateEvents({ game_slug: GAME_SLUG, event_configuration_template_id: id }))

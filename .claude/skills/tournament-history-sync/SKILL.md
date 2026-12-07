@@ -106,6 +106,12 @@ is an offline discovery script rather than a browser-facing feature.
   cut, so they're pedigree in their own right. Added after the 2026-10-22
   attendance crawl found the EU Championship's two LCQs missing while the
   NA ones had only been imported by hand.
+- **Worlds** (the Worlds template pass): filter by
+  `event_configuration_template_id=dbabe4c4-7aee-4e5c-8c12-97fbdaf13750`
+  (the "Lorcana World Championship" template). It holds Worlds 2026
+  (1294131) and its two deck-submission events (1294133 Infinity, 1298647
+  Super Sealed), which have no rounds, so `filterRealCandidates` drops them.
+  Added 2026-12-07: no template pass or name search caught Worlds before.
 - **Side events** (the store pass): every event at a DLC / Championship
   parent's store within ±3 days of the parent with 200+ players
   (`max(registered_user_count, starting_player_count)`) and 5+ rounds run

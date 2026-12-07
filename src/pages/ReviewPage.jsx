@@ -2,16 +2,18 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { getToken, subscribeTokens, fetchAllMatchHistory } from '../lib/duelsApi'
-import { flagKey, historyFrom, resolveFlags, shareText } from '../lib/reviewFlags'
-import { loadFlags, addFlags, removeFlag } from '../lib/reviewFlagsStore'
+import { NOTE_MAX, flagKey, historyFrom, resolveFlags, detailsToSave, shareText } from '../lib/reviewFlags'
+import { loadFlags, addFlags, updateFlag, removeFlag, loadShareToken, createShareToken, deleteShareToken } from '../lib/reviewFlagsStore'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Button } from '../components/ui/Button'
-import { InkIcons } from '../components/InkIcons'
+import { Input, Textarea } from '../components/ui/Field'
+import { ReviewFlagList } from '../components/ReviewFlagList'
 
 // Games flagged from the extension popup. The extension queues flags in
 // chrome.storage; bridge.js answers this page's `lorcana_review_request` with
 // `lorcana_review_queue`, and this page saves them to the account, then acks
-// so the extension drops them.
+// so the extension drops them. A share link shows the same list to a coach
+// (ReviewSharedPage).
 export function ReviewPage() {
   const { user, isLoading } = useAuth()
   const userId = user?.id
@@ -20,12 +22,16 @@ export function ReviewPage() {
   const [rows, setRows] = useState([])
   const [error, setError] = useState(null)
   const [copied, setCopied] = useState(null)
+  const [editing, setEditing] = useState(null) // { key, note }
+  const [shareToken, setShareToken] = useState(null)
 
-  const reload = useCallback(() => loadFlags().then(setFlags).catch(err => setError(err.message)), [])
+  const fail = (err) => setError(err.message)
+  const reload = useCallback(() => loadFlags().then(setFlags).catch(fail), [])
 
   useEffect(() => {
     if (!userId) return
     reload()
+    loadShareToken().then(setShareToken).catch(fail)
     const onMessage = (e) => {
       if (e.source !== window || e.data?.type !== 'lorcana_review_queue' || e.data.flags.length === 0) return
       const queued = e.data.flags
@@ -34,7 +40,7 @@ export function ReviewPage() {
           window.postMessage({ type: 'lorcana_review_ack', keys: queued.map(flagKey) }, '*')
           return reload()
         })
-        .catch(err => setError(err.message))
+        .catch(fail)
     }
     window.addEventListener('message', onMessage)
     window.postMessage({ type: 'lorcana_review_request' }, '*')
@@ -51,8 +57,46 @@ export function ReviewPage() {
 
   const resolved = useMemo(() => resolveFlags(flags ?? [], rows), [flags, rows])
 
+  // Save what history resolved onto the flags, so the coach's view has it.
+  useEffect(() => {
+    const pending = detailsToSave(resolved)
+    if (pending.length === 0) return
+    Promise.all(pending.map(({ flag, details }) => updateFlag(userId, flag, details))).then(reload).catch(fail)
+  }, [resolved, userId, reload])
+
   const copy = (text, key) => navigator.clipboard.writeText(text).then(() => setCopied(key))
-  const remove = (flag) => removeFlag(userId, flag).then(reload).catch(err => setError(err.message))
+  const remove = (flag) => removeFlag(userId, flag).then(reload).catch(fail)
+  const saveNote = (flag) => updateFlag(userId, flag, { note: editing.note.trim() })
+    .then(() => { setEditing(null); return reload() })
+    .catch(fail)
+  const share = () => createShareToken(userId).then(setShareToken).catch(fail)
+  const stopSharing = () => deleteShareToken(userId).then(() => setShareToken(null)).catch(fail)
+  const shareUrl = shareToken && `${window.location.origin}/review/shared/${shareToken}`
+
+  const renderNote = (f) => editing?.key === flagKey(f) ? (
+    <div className="my-1 space-y-2">
+      <Textarea rows={3} maxLength={NOTE_MAX} value={editing.note} autoFocus className="w-full max-w-2xl"
+        onChange={e => setEditing({ ...editing, note: e.target.value })} />
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant="primary" onClick={() => saveNote(f)}>Save note</Button>
+        <Button size="sm" variant="quiet" onClick={() => setEditing(null)}>Cancel</Button>
+        <span className="text-xs text-gray-500">{editing.note.length}/{NOTE_MAX}</span>
+      </div>
+    </div>
+  ) : (
+    f.note && <p className="text-sm text-gray-700 whitespace-pre-line">{f.note}</p>
+  )
+
+  const renderActions = (f) => (
+    <>
+      {editing?.key !== flagKey(f) && (
+        <Button size="sm" variant="quiet" onClick={() => setEditing({ key: flagKey(f), note: f.note })}>
+          {f.note ? 'Edit note' : 'Add note'}
+        </Button>
+      )}
+      <Button size="sm" variant="danger" onClick={() => remove(f)}>Remove</Button>
+    </>
+  )
 
   return (
     <div className="w-full px-6 py-8">
@@ -60,7 +104,7 @@ export function ReviewPage() {
         title="Review Queue"
         description="Games you flagged in the InkbornForge extension, with their duels.ink replays, ready to go through with a coach."
         actions={resolved.some(f => f.replayLink) && (
-          <Button variant="primary" onClick={() => copy(shareText(resolved), 'all')}>
+          <Button onClick={() => copy(shareText(resolved), 'all')}>
             {copied === 'all' ? 'Copied' : 'Copy all replay links'}
           </Button>
         )}
@@ -76,6 +120,27 @@ export function ReviewPage() {
         </p>
       )}
 
+      {user && flags && (
+        <div className="mb-6 border border-gray-200 rounded bg-white px-4 py-3">
+          <h2 className="font-display uppercase tracking-wide text-gray-900">Share with your coach</h2>
+          {shareUrl ? (
+            <>
+              <p className="text-sm text-gray-600 mb-2">Anyone with this link sees your queue as it is now, notes included, without signing in.</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input readOnly value={shareUrl} onFocus={e => e.target.select()} className="flex-1 min-w-64" />
+                <Button variant="primary" onClick={() => copy(shareUrl, 'share')}>{copied === 'share' ? 'Copied' : 'Copy link'}</Button>
+                <Button variant="danger" onClick={stopSharing}>Stop sharing</Button>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm text-gray-600 flex-1">Make a private link your coach can open without an account. Stop sharing any time and the link stops working.</p>
+              <Button variant="primary" onClick={share}>Create share link</Button>
+            </div>
+          )}
+        </div>
+      )}
+
       {flags?.length === 0 && (
         <p className="text-gray-600">
           Nothing flagged yet. On a duels.ink game or replay, open the <Link to="/extension" className="underline">InkbornForge extension</Link> and press Flag for review.
@@ -83,38 +148,12 @@ export function ReviewPage() {
       )}
 
       {resolved.length > 0 && (
-        <ul className="divide-y divide-gray-200 border border-gray-200 rounded bg-white">
-          {resolved.map(f => (
-            <li key={flagKey(f)} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 font-semibold text-gray-900">
-                  {f.row ? (
-                    <>
-                      <span className={f.row.result === 'win' ? 'text-green-700' : 'text-red-700'}>{f.row.result}</span>
-                      <span>vs {f.row.opp_display_name}</span>
-                      <InkIcons colors={f.row.opp_deck_colors} size={16} />
-                    </>
-                  ) : (
-                    <span>{f.kind === 'game' ? 'Game' : 'Replay'}</span>
-                  )}
-                </div>
-                {f.note && <p className="text-sm text-gray-700 whitespace-pre-line">{f.note}</p>}
-                <p className="text-xs text-gray-500">Flagged {new Date(f.created_at).toLocaleString()}</p>
-              </div>
-              {f.replayLink ? (
-                <>
-                  <Button size="sm" href={f.replayLink} target="_blank" rel="noreferrer">Open replay</Button>
-                  <Button size="sm" variant="quiet" onClick={() => copy(f.replayLink, flagKey(f))}>
-                    {copied === flagKey(f) ? 'Copied' : 'Copy link'}
-                  </Button>
-                </>
-              ) : (
-                <span className="text-xs text-gray-500">{hasToken ? 'Replay not in your history yet' : 'Replay needs your duels.ink token'}</span>
-              )}
-              <Button size="sm" variant="danger" onClick={() => remove(f)}>Remove</Button>
-            </li>
-          ))}
-        </ul>
+        <ReviewFlagList
+          flags={resolved}
+          noReplay={hasToken ? 'Replay not in your history yet' : 'Replay needs your duels.ink token'}
+          renderNote={renderNote}
+          renderActions={renderActions}
+        />
       )}
     </div>
   )

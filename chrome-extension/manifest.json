@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "InkbornForge",
-  "version": "1.4.0",
-  "description": "Capture live duels.ink games for InkbornForge, and pull inkDecks pages to JSON in one click.",
+  "version": "1.5.0",
+  "description": "Capture live duels.ink games for InkbornForge, and pull inkDecks pages to JSON in one click, and flag games for review.",
   "permissions": [
     "tabs",
     "storage",

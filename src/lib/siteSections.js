@@ -105,6 +105,12 @@ export const SECTIONS = [
         description: 'Import your games (or shared team exports, or raw .logs.gz gamelogs) for full draw sequences, mulligan decisions, leak detection, card win rates, wins-above-replacement, and team-wide matchup/metagame trends.',
       },
       {
+        path: '/review',
+        name: 'Review Queue',
+        icon: 'flag',
+        description: 'Games you flagged mid-session with the InkbornForge extension, each with its duels.ink replay link, ready to go through with a coach.',
+      },
+      {
         path: '/practice-plan',
         name: 'Practice Plan',
         icon: 'target',

@@ -245,3 +245,29 @@ chrome.storage.onChanged.addListener((changes, area) => {
     forwardGames(changes.lorcana_active_games.newValue)
   }
 })
+
+// --- Review flags (review-popup.js queues them; /review saves them) ---
+
+const REVIEW_QUEUE_KEY = 'lorcana_review_queue'
+
+function postReviewQueue() {
+  chrome.storage.local.get(REVIEW_QUEUE_KEY, (result) => {
+    window.postMessage({ type: 'lorcana_review_queue', flags: result[REVIEW_QUEUE_KEY] ?? [] }, '*')
+  })
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source !== window) return
+  if (e.data?.type === 'lorcana_review_request') postReviewQueue()
+  if (e.data?.type === 'lorcana_review_ack') {
+    const acked = new Set(e.data.keys)
+    chrome.storage.local.get(REVIEW_QUEUE_KEY, (result) => {
+      const rest = (result[REVIEW_QUEUE_KEY] ?? []).filter(f => !acked.has(`${f.kind}:${f.duels_id}`))
+      chrome.storage.local.set({ [REVIEW_QUEUE_KEY]: rest })
+    })
+  }
+})
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes[REVIEW_QUEUE_KEY]) postReviewQueue()
+})

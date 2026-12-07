@@ -39,7 +39,7 @@ export function resolveFlags(flags, rows) {
         oppName: row?.opp_display_name ?? flag.opp_name ?? null,
         oppColors: row?.opp_deck_colors ?? flag.opp_colors ?? null,
         replayLink: replayId ? `https://duels.ink/replay/${replayId}` : null,
-        deckLink: decklistLink(row?.your_decklist ?? flag.decklist),
+        deckCards: row?.your_decklist ?? flag.decklist ?? null,
       }
     })
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
@@ -58,14 +58,6 @@ export function detailsToSave(resolved) {
         decklist: f.row.your_decklist,
       },
     }))
-}
-
-// duels.ink's deck builder with the list pre-filled for import (its
-// "Deck import links": '<count> (<cardId>)' lines, URL-encoded).
-export function decklistLink(decklist) {
-  if (!decklist?.length) return null
-  const text = decklist.map(e => `${e.count} (${e.cardId})`).join('\n')
-  return `https://duels.ink/decks/new?import=${encodeURIComponent(text)}`
 }
 
 // Plain text for a coach: one line per flag with a replay link.

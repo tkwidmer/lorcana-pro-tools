@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { flagKey } from '../lib/reviewFlags'
+import { buildCardIdToCard } from '../lib/cardIdResolver'
+import { useCards } from '../hooks/useCards'
+import { CardGrid } from './CardGrid'
 import { Button } from './ui/Button'
 import { InkIcons } from './InkIcons'
 
@@ -8,6 +11,8 @@ import { InkIcons } from './InkIcons'
 // let the owner edit and remove; `noReplay` says why a flag has no link.
 export function ReviewFlagList({ flags, noReplay, renderNote, renderActions }) {
   const [copied, setCopied] = useState(null)
+  const { cards } = useCards()
+  const cardById = useMemo(() => buildCardIdToCard(cards), [cards])
   const copy = (f) => navigator.clipboard.writeText(f.replayLink).then(() => setCopied(flagKey(f)))
 
   return (
@@ -37,10 +42,23 @@ export function ReviewFlagList({ flags, noReplay, renderNote, renderActions }) {
           ) : (
             <span className="text-xs text-gray-500">{noReplay}</span>
           )}
-          {f.deckLink && <Button size="sm" variant="quiet" href={f.deckLink} target="_blank" rel="noreferrer">Decklist</Button>}
           {renderActions?.(f)}
+          {f.deckCards && (
+            <details className="w-full">
+              <summary className="cursor-pointer text-sm text-gray-600">Decklist</summary>
+              <CardGrid entries={deckEntries(f.deckCards, cardById)} small className="mt-2 grid grid-cols-6 sm:grid-cols-8 md:grid-cols-12 gap-1.5" />
+            </details>
+          )}
         </li>
       ))}
     </ul>
   )
+}
+
+// duels.ink's [{ cardId, count }] as CardGrid entries.
+function deckEntries(deckCards, cardById) {
+  return deckCards.map(({ cardId, count }) => {
+    const card = cardById[cardId] ?? null
+    return { key: cardId, count, card, name: card ? card.fullName ?? card.name : cardId }
+  })
 }

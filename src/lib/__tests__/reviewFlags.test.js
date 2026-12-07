@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { flagKey, historyFrom, resolveFlags, detailsToSave, decklistLink, shareText } from '../reviewFlags'
+import { flagKey, historyFrom, resolveFlags, detailsToSave, shareText } from '../reviewFlags'
 
 // Real ids from one duels.ink game: /game/<game_id> and /replay/<replay_id>.
 const row = {
@@ -60,14 +60,11 @@ describe('reviewFlags', () => {
     ])
   })
 
-  it('links the decklist as a duels.ink import, from history or the saved list', () => {
-    const link = 'https://duels.ink/decks/new?import=4%20(10-231)%0A2%20(12-P3-49)'
-    expect(decklistLink(row.your_decklist)).toBe(link)
-    expect(decklistLink(null)).toBeNull()
-    expect(decklistLink([])).toBeNull()
+  it('carries the decklist from history or the saved list', () => {
     const flag = { kind: 'game', duels_id: row.game_id, note: '', created_at: '2026-12-07T18:40:00Z' }
-    expect(resolveFlags([flag], [row])[0].deckLink).toBe(link)
-    expect(resolveFlags([{ ...flag, decklist: row.your_decklist }], [])[0].deckLink).toBe(link)
+    expect(resolveFlags([flag], [row])[0].deckCards).toBe(row.your_decklist)
+    expect(resolveFlags([{ ...flag, decklist: row.your_decklist }], [])[0].deckCards).toBe(row.your_decklist)
+    expect(resolveFlags([flag], [])[0].deckCards).toBeNull()
   })
 
   it('saves details again for a flag saved before decklists were kept', () => {

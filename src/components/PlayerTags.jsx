@@ -1,3 +1,5 @@
+import { WORLDS_2026_PLAYER_IDS, WORLDS_EVENT_ID } from '../lib/worldsHub'
+
 // The favorite toggle and the team-member mark, used by TournamentLookupPage
 // (Standings/Matches/Roster/Favorites/Team tabs) and EliminationBracket —
 // pulled out to a standalone file so both can import it without a
@@ -25,6 +27,16 @@ export function TeamBadge({ className = '' }) {
       className={`w-5 h-5 rounded-sm text-[10px] font-bold leading-none flex items-center justify-center bg-gray-900 text-white ${className}`}
     >
       T
+    </span>
+  )
+}
+
+// A Worlds 2026 player, wherever they show up; left off at Worlds itself, where everyone is one.
+export function WorldsBadge({ playerId, eventId, className = '' }) {
+  if (!WORLDS_2026_PLAYER_IDS.has(String(playerId)) || String(eventId) === WORLDS_EVENT_ID) return null
+  return (
+    <span title="Played Worlds 2026" className={`shrink-0 rounded-sm bg-forge px-1 text-[10px] font-bold uppercase leading-4 tracking-wide text-on-forge ${className}`}>
+      Worlds 26
     </span>
   )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { pairKeyOf } from '../lib/tournamentHistoryApi'
-import { FavoriteStar, TeamBadge } from './PlayerTags'
+import { FavoriteStar, TeamBadge, WorldsBadge } from './PlayerTags'
 import { bracketRoundLabel } from '../lib/bracket'
 
 // RPH's match data has no explicit "advances to" link between rounds — the
@@ -37,6 +37,7 @@ function BracketMatch({ match, notesPathFor, badges, favorites, team, toggleFavo
           {p1OnTeam && <TeamBadge />}
           {p1HasPedigree && <span title="Made top cut at a Challenge or Challenge Championship">🏆</span>}
           {p1?.user_event_status.best_identifier ?? '—'}
+          {p1 && <WorldsBadge playerId={p1.player.id} eventId={currentEventId} />}
         </span>
         {!isBye && match.games_won_by_winner != null && (
           <span className="font-mono text-gray-400 shrink-0">{p1Won ? match.games_won_by_winner : match.games_won_by_loser}</span>
@@ -46,6 +47,7 @@ function BracketMatch({ match, notesPathFor, badges, favorites, team, toggleFavo
         <span className={`font-medium truncate flex items-center gap-1 ${p2Won ? 'text-green-700' : isDraw ? 'text-gray-700' : 'text-gray-500'}`}>
           {p2HasPedigree && <span title="Made top cut at a Challenge or Challenge Championship">🏆</span>}
           {isBye ? 'BYE' : p2?.user_event_status.best_identifier ?? '—'}
+          {p2 && !isBye && <WorldsBadge playerId={p2.player.id} eventId={currentEventId} />}
           {p2OnTeam && <TeamBadge />}
           {p2 && !isBye && toggleFavorite && (
             <FavoriteStar active={p2IsFavorite} onToggle={() => toggleFavorite(p2.player.id, p2.user_event_status.best_identifier)} />

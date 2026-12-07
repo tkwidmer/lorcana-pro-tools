@@ -43,6 +43,13 @@ export function cutLine(standings, swissRoundsRemaining, totalSwissRounds) {
   }
 }
 
+// The 38 players at Worlds 2026 (event 1294131's registrations, RPH user ids,
+// the same ids every Play Hub event uses), for the "Worlds 26" badge.
+export const WORLDS_2026_PLAYER_IDS = new Set([
+  6809, 7157, 7337, 7566, 7644, 8730, 8999, 11933, 15193, 18546, 20329, 20766, 22772, 23822, 29008, 29320, 29739, 30715, 30812,
+  31078, 37302, 38899, 39634, 41528, 41843, 41853, 41871, 42490, 42681, 74838, 227959, 242283, 242285, 265940, 595851, 603373, 603406, 603407,
+].map(String))
+
 // Players with an official player card at /worlds/cards/<RPH user id>.jpg
 // (name and flag, shown in the drill-in) and a headshot cropped from it at
 // /worlds/photos/<RPH user id>.jpg (standings rows), matched to the roster by name. Carlos Franco

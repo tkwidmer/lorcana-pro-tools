@@ -5,6 +5,7 @@ import { Tabs, Tab } from '../components/ui/Tabs'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Field'
 import { InkIcons } from '../components/InkIcons'
+import { WorldsBadge } from '../components/PlayerTags'
 import { MatchesTab } from '../components/MatchesTab'
 import { EliminationBracket } from '../components/EliminationBracket'
 import { ProjectedBracket } from '../components/ProjectedBracket'
@@ -84,7 +85,7 @@ function StandingsTable({ rows, inksById, tiebreakers, search, onSearchChange })
               <tr key={e.player.id}>
                 <td className="px-4 py-2 font-mono text-gray-500">{e.rank}</td>
                 <td className="px-4 py-2">
-                  <div className="font-medium text-gray-900">{e.user_event_status.best_identifier}</div>
+                  <div className="flex items-center gap-2 font-medium text-gray-900">{e.user_event_status.best_identifier}<WorldsBadge playerId={e.player.id} /></div>
                   <div className="text-xs text-gray-400">{e.player.best_identifier}</div>
                 </td>
                 <td className="px-4 py-2"><InkIcons colors={inksById.get(String(e.player.id)) ?? []} size={18} /></td>

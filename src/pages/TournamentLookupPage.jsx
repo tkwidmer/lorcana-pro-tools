@@ -14,7 +14,7 @@ import {
 import { PlayerMatchHistory } from '../components/PlayerMatchHistory'
 import { EliminationBracket } from '../components/EliminationBracket'
 import { MatchesTab } from '../components/MatchesTab'
-import { FavoriteStar, TeamBadge } from '../components/PlayerTags'
+import { FavoriteStar, TeamBadge, WorldsBadge } from '../components/PlayerTags'
 import { usePairingBadges } from '../hooks/usePairingBadges'
 import { fetchTeams } from '../lib/tournamentHistoryApi'
 import { teamLiveSummary, teamsAtEvent, topTeamsByBestPlacement } from '../lib/teams'
@@ -122,7 +122,7 @@ function pointsAsRecord(points, totalRounds) {
 
 // Shared by the Favorites and Team tabs — a flat roster of standings entries
 // with the same favorite toggle, team mark and click-through as the main Standings table.
-function RosterTable({ entries, favorites, team, toggleFavorite, onSelectPlayer, emptyMessage, inksById, disableSelect = false }) {
+function RosterTable({ entries, favorites, team, toggleFavorite, onSelectPlayer, emptyMessage, inksById, eventId, disableSelect = false }) {
   if (entries.length === 0) {
     return <p className="text-sm text-gray-500 py-8 text-center px-4">{emptyMessage}</p>
   }
@@ -168,6 +168,7 @@ function RosterTable({ entries, favorites, team, toggleFavorite, onSelectPlayer,
                     >
                       {entry.user_event_status.best_identifier}
                     </Link>
+                    <WorldsBadge playerId={entry.player.id} eventId={eventId} />
                     <InkIcons colors={inksById?.get(String(entry.player.id))} size={16} />
                     {dropped && (
                       <span className="text-xs text-gray-400 font-normal">dropped</span>
@@ -947,6 +948,7 @@ export function TournamentLookupPage() {
                               >
                                 {entry.user_event_status.best_identifier}
                               </Link>
+                              <WorldsBadge playerId={entry.player.id} eventId={currentEventId} />
                               <InkIcons colors={inksById.get(String(entry.player.id))} size={16} />
                               {dropped && (
                                 <span className="text-xs text-gray-400 font-normal">dropped</span>
@@ -1031,6 +1033,7 @@ export function TournamentLookupPage() {
           <div className="border border-gray-200 rounded-lg overflow-hidden">
             <div className="max-h-[32rem] overflow-y-auto">
               <RosterTable
+                eventId={currentEventId}
                 entries={filteredRoster ?? []}
                 favorites={favorites}
                 team={team}
@@ -1049,6 +1052,7 @@ export function TournamentLookupPage() {
       {(allStandings || roster) && !player && activeTab === 'favorites' && (
         <div className="border border-gray-200 rounded-lg overflow-hidden">
           <RosterTable
+            eventId={currentEventId}
             entries={favoritedEntries}
             favorites={favorites}
             team={team}
@@ -1167,6 +1171,7 @@ export function TournamentLookupPage() {
               )}
               <div className="border border-gray-200 rounded-lg overflow-hidden">
                 <RosterTable
+                  eventId={currentEventId}
                   entries={teamEntries}
                   favorites={favorites}
                   team={team}
@@ -1284,6 +1289,7 @@ export function TournamentLookupPage() {
                     onToggle={() => toggleFavorite(player.player.id, player.user_event_status.best_identifier)}
                   />
                   {team[String(player.player.id)] && <TeamBadge />}
+                  <WorldsBadge playerId={player.player.id} eventId={currentEventId} />
                 </h2>
                 <p className="text-sm text-gray-500 mt-1">
                   Rank #{tiebreakers.rank} of {allStandings?.length}

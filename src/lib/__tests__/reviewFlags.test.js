@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { flagKey, historyFrom, resolveFlags, detailsToSave, shareText } from '../reviewFlags'
+import { flagKey, historyFrom, resolveFlags, detailsToSave, decklistLink, shareText } from '../reviewFlags'
 
 // Real ids from one duels.ink game: /game/<game_id> and /replay/<replay_id>.
 const row = {
@@ -8,6 +8,7 @@ const row = {
   result: 'loss',
   opp_display_name: 'IvyGoesRawr',
   opp_deck_colors: 'Amber/Emerald',
+  your_decklist: [{ cardId: '10-231', count: 4 }, { cardId: '12-P3-49', count: 2 }],
 }
 const replayLink = 'https://duels.ink/replay/01a251c7-2ffb-76f9-a7f8-4bf47c8e8341'
 
@@ -55,7 +56,25 @@ describe('reviewFlags', () => {
   it('saves history details once, for flags that lack them', () => {
     const resolved = resolveFlags([{ kind: 'game', duels_id: row.game_id, note: '', created_at: '2026-12-07T18:40:00Z' }], [row])
     expect(detailsToSave(resolved).map(d => d.details)).toEqual([
-      { replay_id: row.replay_id, result: 'loss', opp_name: 'IvyGoesRawr', opp_colors: 'Amber/Emerald' },
+      { replay_id: row.replay_id, result: 'loss', opp_name: 'IvyGoesRawr', opp_colors: 'Amber/Emerald', decklist: row.your_decklist },
     ])
+  })
+
+  it('links the decklist as a duels.ink import, from history or the saved list', () => {
+    const link = 'https://duels.ink/decks/new?import=4%20(10-231)%0A2%20(12-P3-49)'
+    expect(decklistLink(row.your_decklist)).toBe(link)
+    expect(decklistLink(null)).toBeNull()
+    expect(decklistLink([])).toBeNull()
+    const flag = { kind: 'game', duels_id: row.game_id, note: '', created_at: '2026-12-07T18:40:00Z' }
+    expect(resolveFlags([flag], [row])[0].deckLink).toBe(link)
+    expect(resolveFlags([{ ...flag, decklist: row.your_decklist }], [])[0].deckLink).toBe(link)
+  })
+
+  it('saves details again for a flag saved before decklists were kept', () => {
+    const old = { kind: 'game', duels_id: row.game_id, note: '', created_at: '2026-12-07T18:40:00Z',
+      replay_id: row.replay_id, result: 'loss', opp_name: 'IvyGoesRawr', opp_colors: 'Amber/Emerald', decklist: null }
+    expect(detailsToSave(resolveFlags([old], [row]))).toHaveLength(1)
+    expect(detailsToSave(resolveFlags([{ ...old, decklist: row.your_decklist }], [row]))).toHaveLength(0)
+    expect(detailsToSave(resolveFlags([old], [{ ...row, your_decklist: undefined }]))).toHaveLength(0)
   })
 })

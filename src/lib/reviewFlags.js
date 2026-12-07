@@ -39,6 +39,7 @@ export function resolveFlags(flags, rows) {
         oppName: row?.opp_display_name ?? flag.opp_name ?? null,
         oppColors: row?.opp_deck_colors ?? flag.opp_colors ?? null,
         replayLink: replayId ? `https://duels.ink/replay/${replayId}` : null,
+        deckLink: decklistLink(row?.your_decklist ?? flag.decklist),
       }
     })
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
@@ -48,11 +49,23 @@ export function resolveFlags(flags, rows) {
 // columns to save.
 export function detailsToSave(resolved) {
   return resolved
-    .filter(f => f.row && f.replay_id == null && f.row.replay_id)
+    // Each condition must turn false once saved, or the page saves on every load.
+    .filter(f => f.row?.replay_id && (f.replay_id == null || (f.decklist == null && f.row.your_decklist)))
     .map(f => ({
       flag: f,
-      details: { replay_id: f.row.replay_id, result: f.row.result, opp_name: f.row.opp_display_name, opp_colors: f.row.opp_deck_colors },
+      details: {
+        replay_id: f.row.replay_id, result: f.row.result, opp_name: f.row.opp_display_name, opp_colors: f.row.opp_deck_colors,
+        decklist: f.row.your_decklist,
+      },
     }))
+}
+
+// duels.ink's deck builder with the list pre-filled for import (its
+// "Deck import links": '<count> (<cardId>)' lines, URL-encoded).
+export function decklistLink(decklist) {
+  if (!decklist?.length) return null
+  const text = decklist.map(e => `${e.count} (${e.cardId})`).join('\n')
+  return `https://duels.ink/decks/new?import=${encodeURIComponent(text)}`
 }
 
 // Plain text for a coach: one line per flag with a replay link.

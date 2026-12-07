@@ -37,6 +37,7 @@ export function ReviewFlagList({ flags, noReplay, renderNote, renderActions }) {
           ) : (
             <span className="text-xs text-gray-500">{noReplay}</span>
           )}
+          {f.deckLink && <Button size="sm" variant="quiet" href={f.deckLink} target="_blank" rel="noreferrer">Decklist</Button>}
           {renderActions?.(f)}
         </li>
       ))}

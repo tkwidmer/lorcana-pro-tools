@@ -33,8 +33,8 @@ function drawPortrait(ctx, photo, cx, cy, h) {
   ctx.restore()
 }
 
-// Title, name, the Final and the deck, from (x, y) down; `align` left or center.
-function drawCaption(ctx, icons, { title, name, score, opponent, inks, inksLabel }, x, y, maxW, align) {
+// Title, name, the Final and the decks, from (x, y) down; `align` left or center.
+function drawCaption(ctx, icons, { title, name, score, opponent, decks }, x, y, maxW, align) {
   ctx.letterSpacing = '8px'
   text(ctx, fitText(ctx, `🏆 ${title.toUpperCase()}`, maxW, `600 30px ${DISPLAY}`), x, y, { font: `600 30px ${DISPLAY}`, color: FORGE, align })
   ctx.letterSpacing = '0px'
@@ -44,23 +44,28 @@ function drawCaption(ctx, icons, { title, name, score, opponent, inks, inksLabel
   text(ctx, fitText(ctx, name.toUpperCase(), maxW, `700 ${size}px ${DISPLAY}`), x, y + 24 + size, { font: `700 ${size}px ${DISPLAY}`, align })
   const yFinal = y + size + 90
   text(ctx, fitText(ctx, `Won the Final ${score} against ${opponent}`, maxW, `400 36px ${SANS}`), x, yFinal, { font: `400 36px ${SANS}`, color: PAPER, alpha: 0.85, align })
-  if (!inks.length) return
+  // Every deck on one row: label, its ink icons, a gap, the next.
+  const shown = decks.filter((d) => d.inks.length)
   ctx.font = `400 32px ${SANS}`
-  const labelW = ctx.measureText(inksLabel).width
-  const rowW = labelW + 16 + inks.length * 48 - 4
-  const left = align === 'center' ? x - rowW / 2 : x
-  text(ctx, inksLabel, left, yFinal + 66, { font: `400 32px ${SANS}`, color: MUTED })
-  drawInks(ctx, icons, inks, left + labelW + 16, yFinal + 56, 44)
+  const widths = shown.map((d) => ctx.measureText(d.label).width + 16 + d.inks.length * 48 - 4)
+  const rowW = widths.reduce((a, w) => a + w, 0) + 40 * (shown.length - 1)
+  let left = align === 'center' ? x - rowW / 2 : x
+  shown.forEach((d, i) => {
+    const labelW = ctx.measureText(d.label).width
+    text(ctx, d.label, left, yFinal + 66, { font: `400 32px ${SANS}`, color: MUTED })
+    drawInks(ctx, icons, d.inks, left + labelW + 16, yFinal + 56, 44)
+    left += widths[i] + 40
+  })
 }
 
 // The champion banner as a share image: 4:5 with the card above the name, or
 // 16:9 with the card left and the webcam corner kept clear.
-export async function renderChampionShareImage({ title, name, photo, score, opponent, inks, inksLabel = 'Deck', url, video }) {
-  const [{ icons, mark }, img] = await Promise.all([loadAssets([inks]), photo ? loadImage(photo) : null])
+export async function renderChampionShareImage({ title, name, photo, score, opponent, decks, url, video }) {
+  const [{ icons, mark }, img] = await Promise.all([loadAssets(decks.map((d) => d.inks)), photo ? loadImage(photo) : null])
   const { W, H, dpr, cam } = video ? frame(true, 1920, 0) : frame(false, 1080, 1350)
   const { canvas, ctx } = newCanvas(W, H, dpr)
   const pad = 48
-  const caption = { title, name, score, opponent, inks, inksLabel }
+  const caption = { title, name, score, opponent, decks }
 
   const [gx, gy] = video ? [W * 0.27, H * 0.42] : [W / 2, H * 0.36]
   const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, W * 0.6)

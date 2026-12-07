@@ -124,3 +124,7 @@ Every read of the undocumented fields is null-safe and hides its own section. Wi
 **Draw odds** (`DrawOddsPage.jsx`, which exports `DeckInsightsPage`): `drawOddsMath.js` uses log-space binomial coefficients to avoid overflow and the hypergeometric distribution for exact draw probabilities; `monteCarloSim.js` runs 10,000-iteration simulations for mulligan decisions, scry effects, multi-group joint probabilities and 12-turn quest-pressure curves.
 
 **Hand inference** (`handInference.js` + `HandPredictor.jsx`): hypergeometric P(≥1 copy in hand) given remaining deck size and current hand size, combining observed deck composition with historical player profiles as a prior.
+
+## Review Queue
+
+`/review` (`ReviewPage`) lists games flagged from the extension popup on a duels.ink `/game/<id>` or `/replay/<id>` tab. The popup queues flags in `chrome.storage.local`; the page asks `bridge.js` for them (`lorcana_review_request` → `lorcana_review_queue`), upserts them into `review_flags` (migration 036, owner RLS; 037 caps the note at 500 characters, the popup textarea's `maxlength`), then acks so the extension drops them. `reviewFlags.js` (pure, tested) matches each flag to a match history row by `game_id` or `replay_id`, the two ids of one game, fetched from three hours before the oldest flag. A game flag's replay link needs the duels.ink token and a finished game; a replay flag links without either.

@@ -40,6 +40,7 @@ import { ForgeDecksPage } from './pages/ForgeDecksPage'
 import { PracticePlanPage } from './pages/PracticePlanPage'
 import { DeckDoctorPage } from './pages/DeckDoctorPage'
 import { DeckLabPage } from './pages/DeckLabPage'
+import { ReviewPage } from './pages/ReviewPage'
 import { FieldBreakdownPage } from './pages/FieldBreakdownPage'
 import { TournamentLookupPage } from './pages/TournamentLookupPage'
 import { WorldsHubPage } from './pages/WorldsHubPage'
@@ -126,6 +127,7 @@ function RoutedContent() {
         <Route path="/practice-plan" element={<SupporterRoute><PracticePlanPage /></SupporterRoute>} />
         <Route path="/deck-doctor" element={<SupporterRoute><DeckDoctorPage /></SupporterRoute>} />
         <Route path="/deck-lab" element={<SupporterRoute><DeckLabPage /></SupporterRoute>} />
+        <Route path="/review" element={<ReviewPage />} />
         <Route path="/field-breakdown" element={<SupporterRoute><FieldBreakdownPage /></SupporterRoute>} />
         <Route path="/tournament-lookup" element={<TournamentLookupPage />} />
         <Route path="/worlds" element={<WorldsHubPage />} />

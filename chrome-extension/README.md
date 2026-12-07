@@ -1,8 +1,9 @@
 # InkbornForge Chrome Extension
 
-One extension, two jobs:
+One extension, three jobs:
 
 - **Game Scraper** — captures live duels.ink games from spectate pages and hands them to InkbornForge's Game Scraper.
+- **Review later** — flags the duels.ink game or replay in the current tab for InkbornForge's Review Queue.
 - **inkDecks pull** — one-click JSON export from any inkDecks.com page, running in your own browser.
 
 ## Install
@@ -22,6 +23,15 @@ Automatic: open a `duels.ink/spectate/*` link and the game is captured, then sho
 - `relay.js` (ISOLATED world) forwards it to `background.js`
 - `background.js` stores games in `chrome.storage.local` (`lorcana_active_games`, 2-hour TTL)
 - `bridge.js` posts the stored games to InkbornForge pages
+
+## Review later
+
+On a `duels.ink/game/<id>` or `duels.ink/replay/<id>` tab the popup shows **Flag this game / replay** with an optional note (up to 500 characters; line breaks allowed).
+
+- `review-popup.js` queues the flag in `chrome.storage.local` (`lorcana_review_queue`)
+- `/review` posts `lorcana_review_request`; `bridge.js` answers with `lorcana_review_queue`
+- the page saves the flags to the signed-in account (`review_flags`) and posts `lorcana_review_ack`; `bridge.js` drops the acked flags
+- the page matches each flag to match history (`game_id` or `replay_id`) for the opponent and the replay link
 
 ## inkDecks pull
 

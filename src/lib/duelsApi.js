@@ -308,11 +308,11 @@ export async function fetchMatchHistory({ cursor, limit = 100, from, to, source,
 // Every page of match history up to `maxPages` (20 × 100 ≈ 2,000 games),
 // following next_cursor. PracticePlanPage, DeckDoctorPage and DeckLabPage need
 // the whole history, not a page at a time; `onPage(gamesSoFar)` reports progress.
-export async function fetchAllMatchHistory({ maxPages = 20, limit = 100, source, queue, onPage } = {}) {
+export async function fetchAllMatchHistory({ maxPages = 20, limit = 100, from, source, queue, onPage } = {}) {
   let cursor
   const all = []
   for (let i = 0; i < maxPages; i++) {
-    const data = await fetchMatchHistory({ cursor, limit, source, queue })
+    const data = await fetchMatchHistory({ cursor, limit, from, source, queue })
     all.push(...(data.games ?? []))
     onPage?.(all.length)
     cursor = data.next_cursor

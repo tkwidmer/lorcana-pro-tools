@@ -1,0 +1,46 @@
+import { describe, it, expect } from 'vitest'
+import { flagKey, historyFrom, resolveFlags, shareText } from '../reviewFlags'
+
+// Real ids from one duels.ink game: /game/<game_id> and /replay/<replay_id>.
+const row = {
+  game_id: '01a251c7-2ff8-76fe-b2f1-f4b548c5b5c7',
+  replay_id: '01a251c7-2ffb-76f9-a7f8-4bf47c8e8341',
+  result: 'loss',
+  opp_display_name: 'IvyGoesRawr',
+  opp_deck_colors: 'Amber/Emerald',
+}
+const replayLink = 'https://duels.ink/replay/01a251c7-2ffb-76f9-a7f8-4bf47c8e8341'
+
+describe('reviewFlags', () => {
+  it('resolves a game flag to its replay through match history', () => {
+    const [f] = resolveFlags([{ kind: 'game', duels_id: row.game_id, note: '', created_at: '2026-12-07T18:40:00Z' }], [row])
+    expect(f.row).toBe(row)
+    expect(f.replayLink).toBe(replayLink)
+  })
+
+  it('links a replay flag without history, and finds its row when there is one', () => {
+    const flag = { kind: 'replay', duels_id: row.replay_id, note: '', created_at: '2026-12-07T18:40:00Z' }
+    expect(resolveFlags([flag], [])[0]).toMatchObject({ row: null, replayLink })
+    expect(resolveFlags([flag], [row])[0].row).toBe(row)
+  })
+
+  it('has no link for a game not in history yet, and sorts newest first', () => {
+    const out = resolveFlags([
+      { kind: 'game', duels_id: 'x', note: '', created_at: '2026-12-01T00:00:00Z' },
+      { kind: 'game', duels_id: row.game_id, note: '', created_at: '2026-12-07T00:00:00Z' },
+    ], [row])
+    expect(out.map(f => f.duels_id)).toEqual([row.game_id, 'x'])
+    expect(out[1].replayLink).toBeNull()
+  })
+
+  it('starts history three hours before the oldest flag', () => {
+    expect(historyFrom([])).toBeNull()
+    expect(historyFrom([{ created_at: '2026-12-07T18:00:00Z' }, { created_at: '2026-12-07T12:00:00Z' }])).toBe('2026-12-07T09:00:00.000Z')
+  })
+
+  it('keys and shares flags', () => {
+    expect(flagKey({ kind: 'replay', duels_id: 'a' })).toBe('replay:a')
+    const resolved = resolveFlags([{ kind: 'game', duels_id: row.game_id, note: 'turn 4\nchallenge?', created_at: '2026-12-07T18:40:00Z' }], [row])
+    expect(shareText(resolved)).toBe(`loss vs IvyGoesRawr (Amber/Emerald) — turn 4 challenge? — ${replayLink}`)
+  })
+})

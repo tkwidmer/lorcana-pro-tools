@@ -165,7 +165,7 @@ export function DlcHubPage() {
       {champion && (
         <ChampionBanner title={`${CURRENT_DLC.name} ${label} Champion`} name={names.get(champion.winnerId)}
           href={`/dlc?${new URLSearchParams({ event: eventId, q: names.get(champion.winnerId) ?? '' })}`}
-          score={champion.score} opponent={names.get(champion.loserId)} inks={inksById.get(champion.winnerId) ?? []}
+          score={champion.score} opponent={names.get(champion.loserId)} decks={[{ label: 'Deck', inks: inksById.get(champion.winnerId) ?? [] }]}
           shareUrl="inkbornforge.com/dlc" shareFilename={`${CURRENT_DLC.name}-${label}-champion.png`.toLowerCase().replace(/ /g, '-')} />
       )}
       <Tabs className="mb-4">

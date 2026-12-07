@@ -835,7 +835,7 @@ export function WorldsHubPage() {
         <ChampionBanner title="2026 World Champion" name={names.get(champion.winnerId)} href={`/worlds?player=${champion.winnerId}`}
           photo={WORLDS_PHOTO_IDS.has(Number(champion.winnerId)) ? `/worlds/cards/${champion.winnerId}.jpg` : null}
           score={champion.score} opponent={names.get(champion.loserId)}
-          inks={decks.byFormat.core.get(champion.winnerId)?.inks ?? []} inksLabel="Core deck"
+          decks={WORLDS_FORMATS.map((f) => ({ label: f.label, inks: decks.byFormat[f.key].get(champion.winnerId)?.inks ?? [] }))}
           shareUrl="inkbornforge.com/worlds" shareFilename="worlds-2026-champion.png" />
       )}
       <Tabs className="mb-4">

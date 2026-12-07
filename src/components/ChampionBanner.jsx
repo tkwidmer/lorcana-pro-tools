@@ -12,8 +12,8 @@ const CONFETTI = [
 
 // An event's winner, once its Final is reported (finalResult()): their photo
 // (or a trophy), name, the Final's score and their deck's inks, with the
-// same as a share image whose footer links `shareUrl`.
-export function ChampionBanner({ title, name, href, photo, score, opponent, inks, inksLabel = 'Deck', shareUrl, shareFilename }) {
+// same as a share image whose footer links `shareUrl`. `decks` is [{ label, inks }].
+export function ChampionBanner({ title, name, href, photo, score, opponent, decks, shareUrl, shareFilename }) {
   return (
     <div className="mb-6 space-y-2">
       <div className="relative overflow-hidden rounded-lg bg-ink text-on-ink ring-1 ring-forge/60">
@@ -30,16 +30,16 @@ export function ChampionBanner({ title, name, href, photo, score, opponent, inks
             <div className="font-display uppercase tracking-[0.3em] text-forge text-sm">🏆 {title}</div>
             <Link to={href} className="block font-display uppercase tracking-wide text-5xl sm:text-6xl leading-none mt-2 hover:text-forge">{name}</Link>
             <p className="mt-4 text-on-ink/80">Won the Final {score} against {opponent}</p>
-            {inks.length > 0 && (
-              <p className="mt-2 flex items-center justify-center sm:justify-start gap-2 text-on-ink/80">
-                {inksLabel} <InkIcons colors={inks} size={20} />
-              </p>
-            )}
+            <p className="mt-2 flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-1 text-on-ink/80">
+              {decks.filter((d) => d.inks.length).map((d) => (
+                <span key={d.label} className="flex items-center gap-2">{d.label} <InkIcons colors={d.inks} size={20} /></span>
+              ))}
+            </p>
           </div>
         </div>
       </div>
       <ShareDownloadLink filename={shareFilename}
-        render={(video) => renderChampionShareImage({ title, name, photo, score, opponent, inks, inksLabel, url: shareUrl, video })} />
+        render={(video) => renderChampionShareImage({ title, name, photo, score, opponent, decks, url: shareUrl, video })} />
     </div>
   )
 }

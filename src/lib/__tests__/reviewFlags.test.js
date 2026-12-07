@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { flagKey, historyFrom, resolveFlags, shareText } from '../reviewFlags'
+import { flagKey, historyFrom, resolveFlags, detailsToSave, shareText } from '../reviewFlags'
 
 // Real ids from one duels.ink game: /game/<game_id> and /replay/<replay_id>.
 const row = {
@@ -42,5 +42,20 @@ describe('reviewFlags', () => {
     expect(flagKey({ kind: 'replay', duels_id: 'a' })).toBe('replay:a')
     const resolved = resolveFlags([{ kind: 'game', duels_id: row.game_id, note: 'turn 4\nchallenge?', created_at: '2026-12-07T18:40:00Z' }], [row])
     expect(shareText(resolved)).toBe(`loss vs IvyGoesRawr (Amber/Emerald) — turn 4 challenge? — ${replayLink}`)
+  })
+
+  it('falls back to the details saved on a flag when there is no history (a coach)', () => {
+    const saved = { kind: 'game', duels_id: row.game_id, note: '', created_at: '2026-12-07T18:40:00Z',
+      replay_id: row.replay_id, result: 'loss', opp_name: 'IvyGoesRawr', opp_colors: 'Amber/Emerald' }
+    const [f] = resolveFlags([saved], [])
+    expect(f).toMatchObject({ row: null, result: 'loss', oppName: 'IvyGoesRawr', oppColors: 'Amber/Emerald', replayLink })
+    expect(detailsToSave([f])).toEqual([])
+  })
+
+  it('saves history details once, for flags that lack them', () => {
+    const resolved = resolveFlags([{ kind: 'game', duels_id: row.game_id, note: '', created_at: '2026-12-07T18:40:00Z' }], [row])
+    expect(detailsToSave(resolved).map(d => d.details)).toEqual([
+      { replay_id: row.replay_id, result: 'loss', opp_name: 'IvyGoesRawr', opp_colors: 'Amber/Emerald' },
+    ])
   })
 })

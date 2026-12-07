@@ -38,7 +38,8 @@ export function shareText(resolved) {
     .filter(f => f.replayLink)
     .map(f => {
       const vs = f.row ? `${f.row.result} vs ${f.row.opp_display_name} (${f.row.opp_deck_colors})` : 'Replay'
-      return [vs, f.note, f.replayLink].filter(Boolean).join(' — ')
+      // One line per game: a multi-line note is flattened.
+      return [vs, f.note.replace(/\s+/g, ' ').trim(), f.replayLink].filter(Boolean).join(' — ')
     })
     .join('\n')
 }

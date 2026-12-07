@@ -40,7 +40,7 @@ describe('reviewFlags', () => {
 
   it('keys and shares flags', () => {
     expect(flagKey({ kind: 'replay', duels_id: 'a' })).toBe('replay:a')
-    const resolved = resolveFlags([{ kind: 'game', duels_id: row.game_id, note: 'turn 4 challenge?', created_at: '2026-12-07T18:40:00Z' }], [row])
+    const resolved = resolveFlags([{ kind: 'game', duels_id: row.game_id, note: 'turn 4\nchallenge?', created_at: '2026-12-07T18:40:00Z' }], [row])
     expect(shareText(resolved)).toBe(`loss vs IvyGoesRawr (Amber/Emerald) — turn 4 challenge? — ${replayLink}`)
   })
 })

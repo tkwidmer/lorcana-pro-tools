@@ -98,7 +98,7 @@ export function ReviewPage() {
                     <span>{f.kind === 'game' ? 'Game' : 'Replay'}</span>
                   )}
                 </div>
-                {f.note && <p className="text-sm text-gray-700">{f.note}</p>}
+                {f.note && <p className="text-sm text-gray-700 whitespace-pre-line">{f.note}</p>}
                 <p className="text-xs text-gray-500">Flagged {new Date(f.created_at).toLocaleString()}</p>
               </div>
               {f.replayLink ? (

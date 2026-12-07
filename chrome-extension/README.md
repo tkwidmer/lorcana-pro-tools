@@ -26,7 +26,7 @@ Automatic: open a `duels.ink/spectate/*` link and the game is captured, then sho
 
 ## Review later
 
-On a `duels.ink/game/<id>` or `duels.ink/replay/<id>` tab the popup shows **Flag this game / replay** with an optional note.
+On a `duels.ink/game/<id>` or `duels.ink/replay/<id>` tab the popup shows **Flag this game / replay** with an optional note (up to 500 characters; line breaks allowed).
 
 - `review-popup.js` queues the flag in `chrome.storage.local` (`lorcana_review_queue`)
 - `/review` posts `lorcana_review_request`; `bridge.js` answers with `lorcana_review_queue`

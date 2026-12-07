@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient'
 
-// The signed-in user's review flags in `review_flags` (migrations 036–038),
+// The signed-in user's review flags in `review_flags` (migrations 036–039),
 // their coach share link in `review_shares`, and a coach's read through
 // get_shared_review(). Every call throws on error.
 
@@ -12,7 +12,7 @@ function unwrap({ data, error }) {
 const byFlag = (query, userId, flag) => query.eq('user_id', userId).eq('kind', flag.kind).eq('duels_id', flag.duels_id)
 
 export async function loadFlags() {
-  return unwrap(await supabase.from('review_flags').select('kind, duels_id, note, created_at, replay_id, result, opp_name, opp_colors'))
+  return unwrap(await supabase.from('review_flags').select('kind, duels_id, note, created_at, replay_id, result, opp_name, opp_colors, decklist'))
 }
 
 // Flags queued by the extension; one flagged twice keeps its first note.

@@ -309,6 +309,9 @@ export function getTournamentStructure(eventDetails) {
       ? { name: eventDetails.store.name, address: eventDetails.full_address ?? null }
       : null,
     rulesEnforcementLevel: eventDetails.rules_enforcement_level ?? null,
+    // Registrations carry a public deck_id once the event publishes its
+    // decklists (see the ravensburger-tournament-api skill, "Decklists").
+    decklistsPublished: eventDetails.settings?.decklist_status === 'PUBLISHED',
   }
 }
 

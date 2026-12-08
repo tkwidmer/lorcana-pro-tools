@@ -3,7 +3,8 @@ import { useCards } from '../hooks/useCards'
 import { buildCardIndex } from '../lib/cardAnalysis'
 import { parseDeckList } from '../lib/parseDeckList'
 import { VALID_INKS } from '../lib/inkColors'
-import { fetchEventDetails, getTournamentStructure, extractEventId, fetchAllStandings, fetchAllRoundMatches, fetchRoundMatches } from '../lib/tournamentApi'
+import { fetchEventDetails, getTournamentStructure, extractEventId, fetchAllStandings, fetchAllRoundMatches, fetchRoundMatches, fetchAllRegistrations, fetchDeck } from '../lib/tournamentApi'
+import { deckSummary } from '../lib/worldsHub'
 import { inkPairCountLines } from '../lib/tournamentInks'
 import { fetchPlayerTournamentHistory, fetchHeadToHead } from '../lib/tournamentHistoryApi'
 import {
@@ -14,7 +15,7 @@ import {
   MAX_GAME_WINS, DEFAULT_THEME, rowToState, swapSidesPatch, rphClockPatch, rphRoundPatch,
   startTimer, pauseTimer, resetTimer, timerRemainingMs, formatClock, hotkeyAction, deckInks, clearTablePatch,
   activeRoundLabel, timerFromRph, featureMatchPatch, buildPlayerCard, buildStandingsSnapshot, buildBracketSnapshot, buildResultsSnapshot, metaSlices,
-  featuredPhase, CLEAR_FEATURED_PATCH, FEATURED_SECONDS,
+  featuredPhase, CLEAR_FEATURED_PATCH, FEATURED_SECONDS, SLOT_OFF, deckText, buildMatchupsSnapshot, MATCHUP_PAIRS,
 } from '../lib/streamOverlay'
 import { BUCKET_ORDER, buildBuckets, matchDeckList } from '../lib/decklistShared'
 import { InkIcon } from '../components/InkIcons'
@@ -177,6 +178,8 @@ export function StreamOverlayPage() {
   const hasCard = Boolean(row?.player_card)
   const metaShown = row?.meta_shown ?? false
   const hasMeta = Boolean(row && metaSlices(row.meta_text, row.meta_players))
+  const matchupsShown = row?.matchups_shown ?? false
+  const hasMatchups = Boolean(row?.matchups)
   useEffect(() => {
     if (!rowId) return
     const onKey = e => {
@@ -192,18 +195,21 @@ export function StreamOverlayPage() {
         updateTable(rowId, CLEAR_FEATURED_PATCH).catch(failure(setError, rowId, 'write_failed'))
         return
       }
-      if (action.toggleMode || action.toggleDeck || action.toggleCard || action.toggleMeta) {
+      if (action.toggleMode || action.toggleDeck || action.toggleCard || action.toggleMeta || action.toggleMatchups) {
         if (action.toggleCard && !hasCard) return
         if (action.toggleMeta && !hasMeta) return
-        // The deck, the player card and the metagame share the slot over the
-        // cam: showing one hides the others.
+        if (action.toggleMatchups && !hasMatchups) return
+        // The deck, the player card, the metagame and the matchups share the
+        // slot over the cam: showing one hides the others.
         const patch = action.toggleMode
           ? { mode: mode === 'break' ? 'live' : 'break' }
           : action.toggleCard
-            ? { card_shown: !cardShown, deck_shown: 0, meta_shown: false }
+            ? { ...SLOT_OFF, card_shown: !cardShown }
             : action.toggleMeta
-              ? { meta_shown: !metaShown, card_shown: false, deck_shown: 0 }
-              : { deck_shown: deckShown === action.toggleDeck ? 0 : action.toggleDeck, card_shown: false, meta_shown: false }
+              ? { ...SLOT_OFF, meta_shown: !metaShown }
+              : action.toggleMatchups
+                ? { ...SLOT_OFF, matchups_shown: !matchupsShown }
+                : { ...SLOT_OFF, deck_shown: deckShown === action.toggleDeck ? 0 : action.toggleDeck }
         setTables(ts => ts.map(t => (t.id === rowId ? { ...t, ...patch } : t)))
         updateTable(rowId, patch).catch(failure(setError, rowId, 'write_failed'))
       } else {
@@ -212,7 +218,7 @@ export function StreamOverlayPage() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [rowId, controllerKey, mode, deckShown, cardShown, hasCard, metaShown, hasMeta])
+  }, [rowId, controllerKey, mode, deckShown, cardShown, hasCard, metaShown, hasMeta, matchupsShown, hasMatchups])
 
   // Optimistic local update, then the column write; a failed write surfaces.
   function write(id, patch) {
@@ -247,6 +253,18 @@ export function StreamOverlayPage() {
     const playerCard = await Promise.all([fetchPlayerTournamentHistory(a.id), fetchPlayerTournamentHistory(b.id), fetchHeadToHead(a.id, b.id)])
       .then(([historyA, historyB, headToHead]) => buildPlayerCard({ histories: [historyA, historyB], headToHead, playerIds: [String(a.id), String(b.id)] }))
       .catch(e => { logStreamEvent(row.id, 'panel', 'player_card_failed', e.message); return null })
+    // Once the event publishes its decklists, each registration carries a
+    // public deck_id: both decks land in the Player cards' decklists, so the
+    // deck panel, featured cards and caster notes read them like pasted lists.
+    // ponytail: pages through every registration per send; cache per link if a big event's send feels slow.
+    const decklists = rphStructure.decklistsPublished
+      ? await fetchAllRegistrations(rphEventId)
+        .then(regs => Promise.all([a, b].map(p => {
+          const deckId = regs.find(r => String(r.user?.id) === String(p.id))?.deck_id
+          return deckId ? fetchDeck(deckId).then(d => deckText(deckSummary(d).cards)) : ''
+        })))
+        .catch(e => { logStreamEvent(row.id, 'panel', 'decklists_failed', e.message); return undefined })
+      : undefined
     write(row.id, featureMatchPatch({
       // The operator's own event name wins; RPH's only fills a blank one.
       eventName: row.event_name || (rphStructure.eventName ?? ''),
@@ -255,6 +273,7 @@ export function StreamOverlayPage() {
       timer: timerFromRph(rphStructure),
       rphEventId,
       playerCard,
+      decklists,
     }))
     setPicker(false)
   }
@@ -264,6 +283,15 @@ export function StreamOverlayPage() {
     try {
       write(row.id, { standings: buildStandingsSnapshot(await fetchAllStandings(rphStructure.currentRoundId), rphStructure), break_panel: 'standings' })
     } catch (e) { failure(setError, row.id, 'send_standings_failed')(e) } finally { setSending(null) }
+  }
+
+  async function sendMatchups() {
+    setSending('matchups')
+    try {
+      const matchups = buildMatchupsSnapshot(await fetchAllRoundMatches(rphEventId, await fetchEventDetails(rphEventId)), rphStructure)
+      if (!matchups) throw new Error('This event shows no deck inks on its pairings.')
+      write(row.id, { matchups, break_panel: 'matchups' })
+    } catch (e) { failure(setError, row.id, 'send_matchups_failed')(e) } finally { setSending(null) }
   }
 
   async function sendBracket() {
@@ -384,6 +412,7 @@ export function StreamOverlayPage() {
             <Button size="sm" variant="primary" disabled={!rphStructure?.activeRoundId} onClick={() => setPicker(true)}>Pick pairing…</Button>
             <Button size="sm" disabled={!rphStructure?.currentRoundId || sending !== null} onClick={sendStandings}>{sending === 'standings' ? 'Sending…' : 'Send standings'}</Button>
             <Button size="sm" disabled={!rphStructure?.eliminationPhaseNames.length || sending !== null} onClick={sendBracket}>{sending === 'bracket' ? 'Sending…' : 'Send bracket'}</Button>
+            <Button size="sm" disabled={!rphStructure?.activeRoundId || sending !== null} onClick={sendMatchups}>{sending === 'matchups' ? 'Sending…' : 'Send matchups'}</Button>
           </div>
           <Labeled label="Event name (shown when there's no logo)">
             <Input value={row.event_name} onChange={e => setField('event_name', e.target.value)} className="w-full" />
@@ -453,13 +482,14 @@ export function StreamOverlayPage() {
           )}
         </Card>
 
-        <Card title="Break screen" description="What the break screen shows: the pairing (with the last result or the next match), a standings or bracket snapshot from the linked event (Send standings / Send bracket in the Event card), or the metagame chart. Sending a snapshot switches to it; re-send after each round." className="p-5 lg:col-span-2">
+        <Card title="Break screen" description="What the break screen shows: the pairing (with the last result or the next match), a standings, bracket or ink-pair matchups snapshot from the linked event (Send standings / Send bracket / Send matchups in the Event card), or the metagame chart. Sending a snapshot switches to it; re-send after each round." className="p-5 lg:col-span-2">
           <div className="flex flex-wrap items-center gap-2">
             {[
               ['', 'Pairing', true, ''],
               ['standings', 'Standings', Boolean(row.standings), row.standings ? `after ${row.standings.round} · ${row.standings.players} players` : 'none sent'],
               ['bracket', 'Bracket', Boolean(row.bracket), row.bracket ? `${row.bracket.phase} · ${row.bracket.rounds.length} rounds` : 'none sent'],
               ['meta', 'Metagame', hasMeta, hasMeta ? `${metaSlices(row.meta_text, row.meta_players).slices.length} ink pairs` : 'nothing typed'],
+              ['matchups', 'Matchups', hasMatchups, hasMatchups ? `through ${row.matchups.round} · ${row.matchups.pairs.length} ink pairs` : 'none sent'],
             ].map(([value, label, available, sub]) => (
               <Button key={value} size="sm" variant={row.break_panel === value ? 'primary' : 'secondary'} aria-pressed={row.break_panel === value} disabled={!available} onClick={() => setField('break_panel', value)}>
                 {label}{sub && <span className="normal-case tracking-normal font-sans opacity-70">· {sub}</span>}
@@ -475,7 +505,7 @@ export function StreamOverlayPage() {
                 ? `${state.players[0].name || 'Left'}: ${row.player_card.players[0].majorsPlayed} majors, ${row.player_card.players[0].topCutCount} top cuts, ${row.player_card.players[0].dayTwoCount} Day 2s · ${state.players[1].name || 'Right'}: ${row.player_card.players[1].majorsPlayed} majors, ${row.player_card.players[1].topCutCount} top cuts, ${row.player_card.players[1].dayTwoCount} Day 2s · head-to-head ${row.player_card.headToHead.wins[0]}-${row.player_card.headToHead.wins[1]}`
                 : 'No player card for this pairing yet. It comes with a pairing picked from the linked event.'}
             </span>
-            <Button size="sm" variant={row.card_shown ? 'primary' : 'secondary'} aria-pressed={row.card_shown} disabled={!row.player_card} onClick={() => write(row.id, { card_shown: !row.card_shown, deck_shown: 0, meta_shown: false })}>
+            <Button size="sm" variant={row.card_shown ? 'primary' : 'secondary'} aria-pressed={row.card_shown} disabled={!row.player_card} onClick={() => write(row.id, { ...SLOT_OFF, card_shown: !row.card_shown })}>
               {row.card_shown ? 'Hide from stream' : 'Show on stream'}
             </Button>
           </div>
@@ -509,7 +539,7 @@ export function StreamOverlayPage() {
               <Labeled label="Players (blank: the counts' total)">
                 <Input type="number" min="0" value={row.meta_players ?? ''} placeholder={rphStructure?.startingPlayerCount ?? ''} onChange={e => setField('meta_players', e.target.value === '' ? null : Number(e.target.value))} className="w-full" />
               </Labeled>
-              <Button size="sm" variant={row.meta_shown ? 'primary' : 'secondary'} aria-pressed={row.meta_shown} disabled={!hasMeta} onClick={() => write(row.id, { meta_shown: !row.meta_shown, card_shown: false, deck_shown: 0 })}>
+              <Button size="sm" variant={row.meta_shown ? 'primary' : 'secondary'} aria-pressed={row.meta_shown} disabled={!hasMeta} onClick={() => write(row.id, { ...SLOT_OFF, meta_shown: !row.meta_shown })}>
                 {row.meta_shown ? 'Hide from stream' : 'Show on stream'}
               </Button>
               <Button size="sm" variant={row.break_panel === 'meta' ? 'primary' : 'secondary'} aria-pressed={row.break_panel === 'meta'} disabled={!hasMeta} onClick={() => setField('break_panel', row.break_panel === 'meta' ? '' : 'meta')}>
@@ -519,9 +549,25 @@ export function StreamOverlayPage() {
           </div>
         </Card>
 
+        <Card title="Matchups" description={`Each ink pair's match win rate against the others at the linked event, from every reported match so far (the ${MATCHUP_PAIRS} most played pairs; draws count half). Needs an event that shows players' deck inks on its pairings. Send matchups in the Event card; re-send after each round.`} className="p-5 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm text-gray-600">
+              {hasMatchups ? `Through ${row.matchups.round}: ${row.matchups.pairs.length} ink pairs, ${row.matchups.pairs.reduce((n, p) => n + p.players, 0)} players` : 'None sent yet.'}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant={row.matchups_shown ? 'primary' : 'secondary'} aria-pressed={row.matchups_shown} disabled={!hasMatchups} onClick={() => write(row.id, { ...SLOT_OFF, matchups_shown: !row.matchups_shown })}>
+                {row.matchups_shown ? 'Hide from stream' : 'Show on stream'}
+              </Button>
+              <Button size="sm" variant={row.break_panel === 'matchups' ? 'primary' : 'secondary'} aria-pressed={row.break_panel === 'matchups'} disabled={!hasMatchups} onClick={() => setField('break_panel', row.break_panel === 'matchups' ? '' : 'matchups')}>
+                {row.break_panel === 'matchups' ? 'On the break screen' : 'Put on break screen'}
+              </Button>
+            </div>
+          </div>
+        </Card>
+
         <div className="lg:col-span-2 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-gray-500">
-            Hotkeys: left player <Kbd>Q</Kbd>/<Kbd>A</Kbd> lore, <Kbd>W</Kbd>/<Kbd>S</Kbd> game wins · right player <Kbd>I</Kbd>/<Kbd>K</Kbd> lore, <Kbd>O</Kbd>/<Kbd>L</Kbd> game wins · <Kbd>B</Kbd> Live / Break · <Kbd>1</Kbd>/<Kbd>2</Kbd> show that player's deck · <Kbd>3</Kbd> player card · <Kbd>4</Kbd> metagame · <Kbd>N</Kbd> next game (lore to 0) · <Kbd>X</Kbd> takes the featured cards off. Click outside any field first.
+            Hotkeys: left player <Kbd>Q</Kbd>/<Kbd>A</Kbd> lore, <Kbd>W</Kbd>/<Kbd>S</Kbd> game wins · right player <Kbd>I</Kbd>/<Kbd>K</Kbd> lore, <Kbd>O</Kbd>/<Kbd>L</Kbd> game wins · <Kbd>B</Kbd> Live / Break · <Kbd>1</Kbd>/<Kbd>2</Kbd> show that player's deck · <Kbd>3</Kbd> player card · <Kbd>4</Kbd> metagame · <Kbd>5</Kbd> matchups · <Kbd>N</Kbd> next game (lore to 0) · <Kbd>X</Kbd> takes the featured cards off. Click outside any field first.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="primary" onClick={() => resetLore(row.id, row.controller_key).catch(failure(setError, row.id, 'next_game_failed'))}>Next game: lore to 0</Button>
@@ -566,7 +612,7 @@ export function StreamOverlayPage() {
                 const inks = deckInks(matchDeckList(text, cardIndex))
                 write(row.id, { [`p${side}_decklist`]: text, ...(inks.length ? { [`p${side}_inks`]: inks } : {}) })
               }}
-              onToggleShow={() => write(row.id, { deck_shown: row.deck_shown === side ? 0 : side, card_shown: false, meta_shown: false })}
+              onToggleShow={() => write(row.id, { ...SLOT_OFF, deck_shown: row.deck_shown === side ? 0 : side })}
             />
 
             {row.featured_cards !== 'off' && (

@@ -5,6 +5,7 @@ import { BUCKET_ORDER, buildBuckets, matchDeckList, inkFill } from '../lib/deckl
 import { useSearchParams } from 'react-router-dom'
 import { useTransparentBackground } from '../hooks/useTransparentBackground'
 import { InkIcon } from '../components/InkIcons'
+import { winRate } from '../lib/tournamentInks'
 import { fetchPublicTable, subscribeToTable, logStreamEvent } from '../lib/streamTables'
 import {
   OVERLAY_WIDTH, OVERLAY_HEIGHT, MAX_GAME_WINS, WINNING_LORE, rowToState, timerRemainingMs, formatClock, winnerIndex, breakHeadline, DEFAULT_THEME, themeTextColor, nameSizeClass, STANDINGS_ROWS, metaSlices, deckCardWidth, CARD_ASPECT, featuredPhase, FEATURED_FADE_MS, latestResult, resultLine } from '../lib/streamOverlay'
@@ -81,9 +82,10 @@ export function StreamOverlayViewPage() {
           <SideColumn player={state.players[1]} side="right" isWinner={winner === 1} showLore={!state.loreTrack} showCam={!state.hideCams} featured={featuredOf(state, 1, cardIndex, now)} />
           {state.loreTrack && <LoreTrack lore={state.players[0].lore} side="left" />}
           {state.loreTrack && <LoreTrack lore={state.players[1].lore} side="right" />}
-          {state.deckShown > 0 && !state.cardShown && !state.metaShown && <DeckPanel player={state.players[state.deckShown - 1]} cardIndex={cardIndex} edge={edge} />}
-          {state.cardShown && !state.metaShown && state.playerCard && <PlayerCardPanel state={state} card={state.playerCard} edge={edge} />}
-          {state.metaShown && <MetaPanel state={state} framed edge={edge} />}
+          {state.deckShown > 0 && !state.cardShown && !state.metaShown && !state.matchupsShown && <DeckPanel player={state.players[state.deckShown - 1]} cardIndex={cardIndex} edge={edge} />}
+          {state.cardShown && !state.metaShown && !state.matchupsShown && state.playerCard && <PlayerCardPanel state={state} card={state.playerCard} edge={edge} />}
+          {state.metaShown && !state.matchupsShown && <MetaPanel state={state} framed edge={edge} />}
+          {state.matchupsShown && state.matchups && <MatchupsPanel matchups={state.matchups} framed edge={edge} />}
           <TopBanner state={state} now={now} winner={winner} />
           <ResultTicker results={state.results} now={now} />
         </>
@@ -432,6 +434,8 @@ function BreakScreen({ state, now }) {
         <BracketPanel bracket={state.bracket} note={state.note} />
       ) : state.breakPanel === 'meta' && metaSlices(state.metaText, state.metaPlayers) ? (
         <MetaPanel state={state} note={state.note} />
+      ) : state.breakPanel === 'matchups' && state.matchups ? (
+        <MatchupsPanel matchups={state.matchups} note={state.note} />
       ) : (
         <>
           <div className="text-center">
@@ -510,6 +514,83 @@ function MetaPanel({ state, note, framed, edge }) {
         {note && <div className="mt-2 text-2xl uppercase tracking-[0.3em] text-(--on-fill)/70">{note}</div>}
       </div>
       <div style={{ width: 1500, height: n * rowH }}>{body}</div>
+    </>
+  )
+}
+
+// The linked event's ink pairs against each other (buildMatchupsSnapshot):
+// each row pair's match win rate against each column pair, green above 50%
+// and red below, faded under MATCHUP_MIN_MATCHES; the last column is the
+// pair against the whole field, mirrors left out. Framed over the gameplay
+// cam like the metagame, or bare on the break screen.
+const MATCHUP_MIN_MATCHES = 5
+function matchupCellStyle(rec) {
+  const wr = winRate(rec)
+  if (wr == null) return {}
+  const n = rec.wins + rec.losses + rec.draws
+  const strength = Math.min(Math.abs(wr - 50) / 25, 1) * 0.75
+  return {
+    backgroundColor: wr >= 50 ? `rgba(16, 185, 129, ${strength})` : `rgba(239, 68, 68, ${strength})`,
+    opacity: n < MATCHUP_MIN_MATCHES ? 0.45 : 1,
+  }
+}
+
+function MatchupsPanel({ matchups, note, framed, edge }) {
+  const { pairs, cells } = matchups
+  const cellText = rec => {
+    const wr = rec && winRate(rec)
+    return wr == null ? '–' : `${Math.round(wr)}%`
+  }
+  const grid = (
+    <table className="w-full h-full table-fixed border-separate border-spacing-1.5">
+      <thead>
+        <tr className="h-16">
+          <th className="w-[150px]" />
+          {pairs.map((p, j) => (
+            <th key={j}><span className="inline-flex gap-0.5">{p.inks.map(ink => <InkIcon key={ink} color={ink} size={30} />)}</span></th>
+          ))}
+          <th className="text-lg uppercase tracking-widest text-(--accent) font-normal">vs field</th>
+        </tr>
+      </thead>
+      <tbody>
+        {pairs.map((p, i) => (
+          <tr key={i}>
+            <th className="text-left">
+              <span className="inline-flex items-center gap-2">
+                <span className="inline-flex gap-0.5">{p.inks.map(ink => <InkIcon key={ink} color={ink} size={34} />)}</span>
+                <span className="text-lg tabular-nums text-(--on-fill)/60 font-normal">{p.players}</span>
+              </span>
+            </th>
+            {cells[i].map((rec, j) => (
+              <td key={j} className={`text-center text-2xl tabular-nums rounded ${i === j ? 'text-(--on-fill)/40' : ''}`} style={i === j ? {} : matchupCellStyle(rec)}>
+                {i === j ? 'mirror' : cellText(rec)}
+              </td>
+            ))}
+            <td className="text-center text-2xl tabular-nums text-(--accent) rounded border-2 border-(--accent)/40">{cellText(p)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+  if (framed) {
+    return (
+      <div className="absolute flex flex-col bg-(--fill)/95 border-4 border-(--accent) rounded-lg overflow-hidden" style={{ left: edge, right: edge, top: 170, bottom: 40 }}>
+        <div className="pt-6 text-center">
+          <span className="text-2xl uppercase tracking-[0.4em] text-(--on-fill)/60">Matchups</span>
+          <span className="ml-6 text-2xl uppercase tracking-wide text-(--accent)">Through {matchups.round}</span>
+        </div>
+        <div className="flex-1 min-h-0 px-8 pb-6 pt-2">{grid}</div>
+      </div>
+    )
+  }
+  return (
+    <>
+      <div className="text-center">
+        <div className="text-2xl uppercase tracking-[0.4em] text-(--on-fill)/60">Matchups</div>
+        <div className="mt-1 text-3xl uppercase tracking-wide text-(--accent)">Match win rate through {matchups.round}</div>
+        {note && <div className="mt-2 text-2xl uppercase tracking-[0.3em] text-(--on-fill)/70">{note}</div>}
+      </div>
+      <div style={{ width: 1500, height: 64 + pairs.length * 72 }}>{grid}</div>
     </>
   )
 }

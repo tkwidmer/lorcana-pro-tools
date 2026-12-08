@@ -275,7 +275,7 @@ export function InkMatrixTab({ allMatches, structure, standings }) {
                       {rec && (
                         <>
                           <div className="font-mono font-semibold text-gray-900">{mirror ? '—' : `${Math.round(wr)}%`}</div>
-                          <div className="text-xs text-gray-500">{n}</div>
+                          <div className="text-xs text-gray-500 font-mono">{mirror ? n : record(rec)}</div>
                         </>
                       )}
                     </td>
@@ -287,7 +287,7 @@ export function InkMatrixTab({ allMatches, structure, standings }) {
         </table>
       </div>
       <p className="text-xs text-gray-500">
-        Win % and Record are each pair's matches against other pairs (mirrors left out); Best is its best standings rank. Each cell is the row pair's match win rate against the column pair, with the number of reported matches below. Draws count as half; the diagonal counts mirror matches. Small samples swing hard.
+        Win % and Record are each pair's matches against other pairs (mirrors left out); Best is its best standings rank. Each cell is the row pair's match win rate against the column pair, with its record below. Draws count as half; the diagonal counts mirror matches. Small samples swing hard.
       </p>
       <ShareDownloadLink render={(video) => renderMatchupShareImage({ matches: allMatches, structure, standings, video })} filename={shareFilename(structure, 'matchups')} />
     </div>

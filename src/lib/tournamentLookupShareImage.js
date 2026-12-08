@@ -301,11 +301,11 @@ export async function renderMatchupShareImage({ matches, structure, standings, v
       roundRect(ctx, x, y, CELL, ROW, 4); ctx.fill()
       ctx.globalAlpha = 1
       text(ctx, `${Math.round(wr)}%`, x + CELL / 2, mid - 2, { font: `700 26px ${DISPLAY}`, align: 'center', alpha: n < FEW ? 0.7 : 1 })
-      text(ctx, `${n}m`, x + CELL / 2, mid + 22, { font: `400 15px ${SANS}`, color: '#e6e4df', align: 'center', alpha: n < FEW ? 0.7 : 1 })
+      text(ctx, `${rec.wins}-${rec.losses}${rec.draws ? `-${rec.draws}` : ''}`, x + CELL / 2, mid + 22, { font: `400 15px ${SANS}`, color: '#e6e4df', align: 'center', alpha: n < FEW ? 0.7 : 1 })
     })
   })
 
-  drawFooter(ctx, W, H, PAD, `Row deck's match win % vs column deck · draws count as half · small number = matches · faded = under ${FEW} matches · ${decided.toLocaleString('en-US')} matches between different pairs`, cam, structure)
+  drawFooter(ctx, W, H, PAD, `Row deck's match win % vs column deck · draws count as half · record below · faded = under ${FEW} matches · ${decided.toLocaleString('en-US')} matches between different pairs`, cam, structure)
   return canvas
 }
 
@@ -389,13 +389,13 @@ export async function renderArchetypeMatrixShareImage({ rows: allRows, cells, st
       roundRect(ctx, x, y, CELL, ROW, 4); ctx.fill()
       ctx.globalAlpha = 1
       text(ctx, wr == null ? rec(c) : `${Math.round(wr)}%`, x + CELL / 2, mid - 2, { font: `700 26px ${DISPLAY}`, align: 'center', alpha: faded ? 0.7 : 1 })
-      text(ctx, `${n}m`, x + CELL / 2, mid + 22, { font: `400 15px ${SANS}`, color: '#e6e4df', align: 'center', alpha: faded ? 0.7 : 1 })
+      text(ctx, wr == null ? `${n}m` : rec(c), x + CELL / 2, mid + 22, { font: `400 15px ${SANS}`, color: '#e6e4df', align: 'center', alpha: faded ? 0.7 : 1 })
     })
   })
 
   const shown = rows.length < allRows.length ? `Top ${rows.length} of ${allRows.length} · ` : ''
-  const how = showWinRate ? 'row win % vs column, draws out' : 'row record vs column'
-  drawFooter(ctx, W, H, PAD, `${shown}${how} · m = matches · faded = under ${FEW} · ${decided.toLocaleString('en-US')} matches`, cam, structure)
+  const how = showWinRate ? 'row win % and record vs column, draws out of the %' : 'row record vs column · m = matches'
+  drawFooter(ctx, W, H, PAD, `${shown}${how} · faded = under ${FEW} · ${decided.toLocaleString('en-US')} matches`, cam, structure)
   return canvas
 }
 

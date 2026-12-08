@@ -265,7 +265,7 @@ export function GamelogViewerPage() {
               <div>
                 <div className="font-semibold text-gray-700 mb-1">GAME_START entry (player names, setup):</div>
                 <pre className="bg-gray-50 rounded p-2 overflow-auto max-h-48 font-mono whitespace-pre-wrap break-all">
-                  {JSON.stringify(rawLogs.find(l => l.type === 'GAME_START') ?? 'none — no GAME_START event found', null, 2)}
+                  {JSON.stringify(rawLogs.find(l => l.type === 'GAME_START') ?? 'none: no GAME_START event found', null, 2)}
                 </pre>
               </div>
               <div>
@@ -277,7 +277,7 @@ export function GamelogViewerPage() {
               <div>
                 <div className="font-semibold text-gray-700 mb-1">First CARD_DRAWN entry:</div>
                 <pre className="bg-gray-50 rounded p-2 overflow-auto max-h-48 font-mono whitespace-pre-wrap break-all">
-                  {JSON.stringify(rawLogs.find(l => l.type === 'CARD_DRAWN') ?? 'none — no CARD_DRAWN events found', null, 2)}
+                  {JSON.stringify(rawLogs.find(l => l.type === 'CARD_DRAWN') ?? 'none: no CARD_DRAWN events found', null, 2)}
                 </pre>
               </div>
               <div>

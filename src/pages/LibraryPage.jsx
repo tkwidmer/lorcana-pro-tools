@@ -450,7 +450,7 @@ function PlayersTab({ records, gamelogs }) {
             <PlayerProfileDetail profile={selectedProfile} />
           ) : (
             <div className="bg-white border border-gray-200 rounded-lg p-8 text-center text-gray-500">
-              Select a player to see their profile — deck breakdowns, inferred decklists, and win rates.
+              Select a player to see their profile: deck breakdowns, inferred decklists and win rates.
             </div>
           )}
         </div>

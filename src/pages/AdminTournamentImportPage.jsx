@@ -120,7 +120,7 @@ export function AdminTournamentImportPage() {
     <div className="w-full px-6 py-8">
       <PageHeader
         title="Import Tournament History"
-        description="Import a completed Ravensburger Play Hub event's final standings and match results into the caster history archive. Safe to re-run for the same event once more rounds have completed — it updates the stored data rather than duplicating it."
+        description="Import a completed Ravensburger Play Hub event's final standings and match results into the caster history archive. Safe to re-run for the same event once more rounds have completed: it updates the stored data rather than duplicating it."
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
@@ -218,8 +218,8 @@ export function AdminTournamentImportPage() {
           </div>
           <p className="text-xs text-gray-500 mb-4">
             DLCs, Championships, Last Chance Qualifiers, CCQs, ACQs, independently-run big-money events, and
-            200+ player, 5+ round side events of a DLC weekend — on the Play Hub with results posted, not in the archive yet. Name-based discovery — a
-            floor, not a ceiling; a real event with an unrelated name won't show up here.
+            200+ player, 5+ round side events of a DLC weekend that are on the Play Hub with results posted and not in the archive yet. Discovery goes by name, so
+            an event with an unrelated name won't show up here.
           </p>
 
           {!suggestionsLoading && !suggestionsError && suggestions.length > 0 && (
@@ -244,7 +244,7 @@ export function AdminTournamentImportPage() {
           ) : suggestionsError ? (
             <p className="text-sm text-red-600">{suggestionsError}</p>
           ) : suggestions.length === 0 ? (
-            <p className="text-sm text-gray-500">No new events found — everything discoverable is already imported.</p>
+            <p className="text-sm text-gray-500">No new events found. Everything discoverable is already imported.</p>
           ) : (
             <ul className="space-y-2 max-h-[70vh] overflow-y-auto">
               {suggestions.map((s) => {

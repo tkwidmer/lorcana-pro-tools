@@ -252,7 +252,7 @@ function OppDecklistView({ oppDecklist, isInferred, oppCards }) {
     <div>
       <div className="flex items-center gap-2 mb-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Opponent Decklist</h3>
-        {isInferred && <span className="text-[10px] text-gray-400">(inferred from gamelog — counts are minimums)</span>}
+        {isInferred && <span className="text-[10px] text-gray-400">(inferred from gamelog; counts are minimums)</span>}
       </div>
       <div className="grid grid-cols-2 gap-x-4 text-xs font-mono">
         {rows.map(r => (
@@ -325,7 +325,7 @@ function RawStructureInspector({ rawLogs }) {
         <div>
           <div className="font-semibold text-gray-700 mb-1">GAME_START entry (player names, setup):</div>
           <pre className="bg-gray-50 rounded p-2 overflow-auto max-h-48 font-mono whitespace-pre-wrap break-all">
-            {JSON.stringify(gameStart ?? 'none — no GAME_START event found', null, 2)}
+            {JSON.stringify(gameStart ?? 'none: no GAME_START event found', null, 2)}
           </pre>
         </div>
         <div>
@@ -337,7 +337,7 @@ function RawStructureInspector({ rawLogs }) {
         <div>
           <div className="font-semibold text-gray-700 mb-1">First CARD_DRAWN entry:</div>
           <pre className="bg-gray-50 rounded p-2 overflow-auto max-h-48 font-mono whitespace-pre-wrap break-all">
-            {JSON.stringify(firstCardDrawn ?? 'none — no CARD_DRAWN events found', null, 2)}
+            {JSON.stringify(firstCardDrawn ?? 'none: no CARD_DRAWN events found', null, 2)}
           </pre>
         </div>
         <div>
@@ -390,7 +390,7 @@ function TurnByTurnLog({ rawLogs, turnCount }) {
                 <div key={idx} className="text-xs text-gray-600 ml-2 py-0.5 border-l-2 border-gray-200 pl-2">
                   <span className="font-semibold text-gray-700">{event.type}</span>
                   {event.player && <span className="text-gray-500"> (P{event.player})</span>}
-                  {event.data?.cardName && <span className="text-gray-700 font-mono"> — {event.data.cardName}</span>}
+                  {event.data?.cardName && <span className="text-gray-700 font-mono">: {event.data.cardName}</span>}
                   {event.data?.loreGained && <span className="text-emerald-600"> +{event.data.loreGained} lore</span>}
                 </div>
               ))}

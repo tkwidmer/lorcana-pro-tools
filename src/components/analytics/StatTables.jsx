@@ -258,7 +258,7 @@ export function DeckStats({ filteredGames, subtitle, cardHref }) {
       {multiCopyMulligan.length > 0 && (
         <div className="mt-6 pt-5 border-t border-gray-100">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Multi-Copy Mulligan</h3>
-          <p className="text-[10px] text-gray-400 mb-2">Games where 2+ copies were in your opening hand — kept both, split (one kept/one sent), or sent both back, with win rate for each</p>
+          <p className="text-[10px] text-gray-400 mb-2">Games where 2+ copies were in your opening hand: kept both, split (one kept, one sent) or sent both back, with the win rate for each</p>
           <MultiCopyMulliganTable cardHref={cardHref} rows={multiCopyMulligan} emptyText="No multi-copy mulligan data." />
         </div>
       )}

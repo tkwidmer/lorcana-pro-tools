@@ -40,7 +40,7 @@ export function validateDeck(entries, coconutCard, lockedInks) {
   const issues = []
 
   if (totalCount < MIN_DECK_SIZE) {
-    issues.push(`Deck has ${totalCount} card${totalCount === 1 ? '' : 's'} — needs at least ${MIN_DECK_SIZE}.`)
+    issues.push(`Deck has ${totalCount} card${totalCount === 1 ? '' : 's'}, needs at least ${MIN_DECK_SIZE}.`)
   }
 
   for (const entry of entries) {

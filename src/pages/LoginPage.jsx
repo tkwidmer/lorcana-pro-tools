@@ -64,7 +64,7 @@ export function LoginPage() {
 
           <p className="mt-8 text-center text-xs text-gray-500">
             By signing in, you agree to our Terms of Service. Signing in adds you
-            to our newsletter — unsubscribe anytime.
+            to our newsletter. You can unsubscribe at any time.
           </p>
         </div>
       </div>

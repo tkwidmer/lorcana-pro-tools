@@ -192,7 +192,7 @@ function StandingTierBlock({ standing }) {
   if (insufficientHistory) {
     return (
       <p className="text-xs text-gray-400 mt-3 pt-3 border-t border-gray-100">
-        Standing tier: no Prerelease history found — can't determine set seasons yet.
+        Standing tier: no Prerelease history found, so set seasons can't be determined yet.
       </p>
     )
   }

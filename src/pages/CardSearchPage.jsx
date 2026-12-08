@@ -151,7 +151,7 @@ export function CardSearchPage() {
         <Input
           value={draft}
           onChange={e => setDraft(e.target.value)}
-          placeholder='k:shift c:amethyst f:core — or just a name'
+          placeholder='k:shift c:amethyst f:core, or just a name'
           className="flex-1 font-mono"
           autoFocus
           spellCheck={false}

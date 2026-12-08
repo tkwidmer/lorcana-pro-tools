@@ -3,7 +3,7 @@
 // blog.js (which uses import.meta.glob) so both environments can import it.
 
 export const BLOG_DESCRIPTION =
-  'Articles on competitive Disney Lorcana from InkbornForge — strategy, meta analysis, and updates on the tools.'
+  'Articles on competitive Disney Lorcana from InkbornForge: strategy, meta analysis, and updates on the tools.'
 
 // rel="author" marks the link as the post author's profile for crawlers.
 export const AUTHOR_LINK_REL = 'author noopener noreferrer'

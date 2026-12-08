@@ -19,7 +19,7 @@ export const RULES_DOCUMENTS = [
   {
     slug: 'core-lore-guide',
     name: 'CORE Lore Guide',
-    tagline: 'Core Operations, Rules, and Enforcement — a guide for Lore Guides at Entry-level events.',
+    tagline: 'Core Operations, Rules, and Enforcement: a guide for Lore Guides at Entry-level events.',
   },
   {
     slug: 'community-code',

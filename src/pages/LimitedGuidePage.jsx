@@ -38,7 +38,7 @@ const BREAD = [
   {
     letter: 'B',
     word: 'Bombs',
-    description: 'High-impact cards that win the game on their own — powerful characters or effects that demand an immediate answer.',
+    description: 'Cards that win the game on their own: characters or effects your opponent has to answer right away.',
   },
   {
     letter: 'R',
@@ -53,7 +53,7 @@ const BREAD = [
   {
     letter: 'A',
     word: 'Approach',
-    description: 'Your plan for winning — are you racing to 20 lore, controlling the board, or grinding with card advantage? Know your angle.',
+    description: 'Your plan for winning. Are you racing to 20 lore, controlling the board, or grinding with card advantage?',
   },
   {
     letter: 'D',
@@ -154,7 +154,7 @@ export function LimitedGuidePage() {
     <div className="w-full px-6 py-8">
       <div className="max-w-lg">
         <div className="mb-6">
-          <PageHeader title="Limited Guide" description="Quick reference for building your best sealed or draft deck." />
+          <PageHeader title="Limited Guide" description="A reference for building a sealed or draft deck." />
           <FormatToggle value={format} onChange={setFormat} />
           <p className="text-sm text-gray-400 mt-2">{fmt.description}</p>
         </div>

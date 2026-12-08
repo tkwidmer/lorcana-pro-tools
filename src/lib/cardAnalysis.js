@@ -289,41 +289,41 @@ export function buildMulliganAdvice(cards, costMap, inkwellMap, roleMap, medianC
     const inkable = inkwellMap.get(key)
     const role = roleMap.get(key) || {}
     if (cost == null) {
-      flexible.push({ ...card, cost: null, inkable, reason: 'Not in database — judge by hand' })
+      flexible.push({ ...card, cost: null, inkable, reason: 'Not in database: judge by hand' })
       continue
     }
     let tier, reason
     if (role.isSong) {
       // Songs are paid by singing later; rarely a standalone opening play.
-      if (cost <= 2) { tier = 'flexible'; reason = `${cost}-cost song — only if you can hard-cast it early` }
-      else { tier = 'toss'; reason = `${cost}-cost song — sing it later with a character; a payoff, not an opener` }
+      if (cost <= 2) { tier = 'flexible'; reason = `${cost}-cost song: only if you can hard-cast it early` }
+      else { tier = 'toss'; reason = `${cost}-cost song: sing it later with a character; a payoff, not an opener` }
     } else if (role.develops) {
       // Characters and locations are real board development — what you most want early.
       const kind = role.isLocation ? 'location' : 'character'
-      if (cost <= keepThreshold) { tier = 'keep'; reason = `${cost}-cost ${kind} — early board presence` }
-      else if (cost >= tossThreshold) { tier = 'toss'; reason = `${cost}-cost ${kind} — too slow to commit early` }
-      else { tier = 'flexible'; reason = `${cost}-cost ${kind} — keep if your hand curves into it` }
+      if (cost <= keepThreshold) { tier = 'keep'; reason = `${cost}-cost ${kind}: early board presence` }
+      else if (cost >= tossThreshold) { tier = 'toss'; reason = `${cost}-cost ${kind}: too slow to commit early` }
+      else { tier = 'flexible'; reason = `${cost}-cost ${kind}: keep if your hand curves into it` }
     } else if (role.isDraw || role.isRamp) {
       // Card advantage / ink ramp smooths the opening hand.
       const kind = role.isRamp ? 'ramp' : 'draw'
-      if (cost <= keepThreshold) { tier = 'keep'; reason = `${cost}-cost ${kind} — smooths your hand and ink` }
-      else if (cost >= tossThreshold) { tier = 'toss'; reason = `${cost}-cost ${kind} — too slow for early smoothing` }
-      else { tier = 'flexible'; reason = `${cost}-cost ${kind} — keep alongside an early play` }
+      if (cost <= keepThreshold) { tier = 'keep'; reason = `${cost}-cost ${kind}: smooths your hand and ink` }
+      else if (cost >= tossThreshold) { tier = 'toss'; reason = `${cost}-cost ${kind}: too slow for early smoothing` }
+      else { tier = 'flexible'; reason = `${cost}-cost ${kind}: keep alongside an early play` }
     } else if (role.isRemoval) {
       // Reactive interaction — dead in hand without a target on the board.
-      if (cost >= tossThreshold) { tier = 'toss'; reason = `${cost}-cost removal — slow and reactive` }
-      else { tier = 'flexible'; reason = `${cost}-cost removal — reactive; keep only if you expect a target` }
+      if (cost >= tossThreshold) { tier = 'toss'; reason = `${cost}-cost removal: slow and reactive` }
+      else { tier = 'flexible'; reason = `${cost}-cost removal: reactive; keep only if you expect a target` }
     } else {
       // Generic actions / items: no immediate board presence, so never an auto-keep.
       const kind = role.isItem ? 'item' : 'action'
-      if (cost <= keepThreshold) { tier = 'flexible'; reason = `${cost}-cost ${kind} — situational, no board presence` }
-      else { tier = 'toss'; reason = `${cost}-cost ${kind} — slow with no board presence` }
+      if (cost <= keepThreshold) { tier = 'flexible'; reason = `${cost}-cost ${kind}: situational, no board presence` }
+      else { tier = 'toss'; reason = `${cost}-cost ${kind}: slow with no board presence` }
     }
     // A Shift card with its base in the deck is part of a Shift line — a key win
     // condition you can deploy a turn early. Don't toss it; hold it as flexible.
     if (tier === 'toss' && shiftLine.has(key)) {
       tier = 'flexible'
-      reason = `${cost}-cost Shift — part of a Shift line; hold to enable a cheaper play`
+      reason = `${cost}-cost Shift: part of a Shift line; hold to enable a cheaper play`
     }
     // Non-inkable cards can't fall back to being ink. Note it, and nudge non-developing
     // borderline cards further toward tossing.

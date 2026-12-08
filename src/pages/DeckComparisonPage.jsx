@@ -68,7 +68,7 @@ export function DeckComparisonPage() {
       <PageHeader
         title="Deck List Comparison"
         description={<>
-          Paste your paper deck and your updated list to see exactly which cards to swap.
+          Paste your paper deck and your updated list to see which cards to swap.
           Format: <code className="bg-gray-100 px-1 rounded text-xs">4x Card Name</code> or{' '}
           <code className="bg-gray-100 px-1 rounded text-xs">4 Card Name</code>, one per line.
         </>}
@@ -124,7 +124,7 @@ export function DeckComparisonPage() {
             <div className="border border-green-200 bg-green-50 rounded-lg px-6 py-5 text-center">
               <p className="text-sm font-semibold text-green-700">
                 {paperTotal > 0 && newTotal > 0
-                  ? 'No changes — your paper deck matches the new list!'
+                  ? 'No changes. Your paper deck matches the new list.'
                   : 'Add content to both fields to compare.'}
               </p>
             </div>

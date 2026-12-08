@@ -248,7 +248,7 @@ function BookmarkletPanel({ uuid }) {
         <p className="text-xs text-gray-600">
           <strong>One-time setup:</strong> Copy the code below and save it as a bookmark (right-click bookmarks bar → Add page, then paste as the URL).<br /><br />
           <strong>Each game:</strong><br />
-          1. Go to any duels.ink page (home, profile, lobby — anywhere <em>except</em> the spectate page).<br />
+          1. Go to any duels.ink page (home, profile, lobby: anywhere <em>except</em> the spectate page).<br />
           2. Click the bookmark. You'll see <code>[Lorcana] Ready!</code> in the browser console.<br />
           3. Navigate to the spectate URL.<br />
           4. The tool opens automatically in a new tab as soon as the game data arrives.
@@ -320,7 +320,7 @@ function RawPayloadInspector({ entry }) {
   return (
     <details className="mt-6 border border-dashed border-gray-300 rounded-lg p-4 text-xs text-gray-600">
       <summary className="cursor-pointer font-medium text-gray-700 select-none">
-        Raw payload inspector — click to expand
+        Raw payload inspector (click to expand)
         {topLevelKeys.length > 0 && (
           <span className="ml-2 text-amber-600">
             ({topLevelKeys.length} extra top-level field{topLevelKeys.length > 1 ? 's' : ''} outside game: {topLevelKeys.join(', ')})
@@ -337,7 +337,7 @@ function RawPayloadInspector({ entry }) {
             Top-level payload fields (outside <code>game</code>)
           </div>
           {topLevelKeys.length === 0
-            ? <span className="text-gray-400 italic">none — only game field present</span>
+            ? <span className="text-gray-400 italic">none: only game field present</span>
             : <pre className="bg-gray-50 rounded p-2 overflow-auto max-h-48 font-mono whitespace-pre-wrap break-all">
                 {JSON.stringify(meta, null, 2)}
               </pre>
@@ -540,7 +540,7 @@ export function GameScraperPage() {
         <div className="text-center py-12 text-gray-400">
           <div className="text-sm">
             {extensionActive
-              ? 'Extension connected — open a duels.ink spectate page to load a game.'
+              ? 'Extension connected. Open a duels.ink spectate page to load a game.'
               : 'Waiting for game data… open a duels.ink spectate page with the extension installed.'}
           </div>
         </div>

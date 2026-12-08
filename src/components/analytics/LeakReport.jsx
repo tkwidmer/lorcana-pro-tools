@@ -17,7 +17,7 @@ export function LeakReport({ enrichedGames }) {
     return (
       <Section collapsible defaultOpen title="Leaks & Mistakes" subtitle="Recurring tendencies that cost you games">
         <p className="text-sm text-gray-400">
-          No leaks detected across {summary.analyzed} game{summary.analyzed !== 1 ? 's' : ''} — clean play, or not enough signal yet. Import more games for a fuller picture.
+          No leaks detected across {summary.analyzed} game{summary.analyzed !== 1 ? 's' : ''}. Either clean play or not enough games yet.
         </p>
       </Section>
     )
@@ -66,7 +66,7 @@ export function LeakReport({ enrichedGames }) {
                   </div>
                   {wr != null && wr < summary.overallWinRate && (
                     <p className="text-[11px] text-red-500 mb-3">
-                      You win {Math.round(wr * 100)}% of games with this leak vs {Math.round(summary.overallWinRate * 100)}% overall — a {Math.round((summary.overallWinRate - wr) * 100)}-point drop.
+                      You win {Math.round(wr * 100)}% of games with this leak vs {Math.round(summary.overallWinRate * 100)}% overall, a {Math.round((summary.overallWinRate - wr) * 100)}-point drop.
                     </p>
                   )}
                   <div className="space-y-1.5">
@@ -100,7 +100,7 @@ export function LeakReport({ enrichedGames }) {
         })}
       </div>
       <p className="text-[10px] text-gray-400 mt-3">
-        Leaks are inferred from log data without full hand knowledge — treat them as patterns to review, not certain mistakes.
+        Leaks are inferred from log data without full hand knowledge. Treat them as patterns to review, not certain mistakes.
       </p>
     </Section>
   )
@@ -133,7 +133,7 @@ export function GameLeaks({ gamelog, myPlayerNum }) {
           )
         })}
       </div>
-      <p className="text-[10px] text-gray-400 mt-3">Inferred from the log — patterns to review, not certain mistakes.</p>
+      <p className="text-[10px] text-gray-400 mt-3">Inferred from the log: patterns to review, not certain mistakes.</p>
     </div>
   )
 }

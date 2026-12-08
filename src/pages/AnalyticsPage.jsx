@@ -452,7 +452,7 @@ export function AnalyticsPage() {
             />
           </div>
           <p className="text-xs text-gray-400 mt-1.5">
-            Only needed to identify your side of games imported as raw <span className="font-medium">.logs.gz files</span> — games from Match History or a team .zip export already know which side is you.
+            Only needed to identify your side of games imported as raw <span className="font-medium">.logs.gz files</span>. Games from Match History or a team .zip export already know which side is you.
           </p>
         </div>
       )}
@@ -995,7 +995,7 @@ export function AnalyticsPage() {
 
       {games.length === 0 && !loading && (
         <div className="text-center py-12 text-gray-400 text-sm">
-          No games yet — import a .zip game export to get started.
+          No games yet. Import a .zip game export to get started.
         </div>
       )}
     </div>

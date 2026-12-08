@@ -123,7 +123,7 @@ function AppearanceCard() {
 
       {theme === 'system' && (
         <p className="text-xs text-gray-400 mt-3">
-          Following your device setting — currently {resolvedTheme}.
+          Following your device setting, currently {resolvedTheme}.
         </p>
       )}
     </Card>
@@ -352,7 +352,7 @@ export function SettingsPage() {
                   <p className="text-sm font-medium text-gray-900">Connected</p>
                   <p className="text-xs text-gray-500 mt-0.5">
                     {metafyStatus.hasAccess
-                      ? 'Active subscriber — supporter tools are unlocked.'
+                      ? 'Active subscriber. Supporter tools are unlocked.'
                       : <>No active subscription to The Forge tier. <a href={METAFY_JOIN_URL} target="_blank" rel="noopener noreferrer" className="text-gray-900 underline hover:text-forge-ink">Subscribe or upgrade on Metafy</a>; access follows within about half an hour, or reconnect to apply it now.</>}
                   </p>
                 </div>

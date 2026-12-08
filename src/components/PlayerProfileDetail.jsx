@@ -73,7 +73,7 @@ function DeckCard({ deck }) {
             </div>
           ) : (
             <div className="mb-4 text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded px-3 py-2">
-              Turn-by-turn stats (quests/turn, ink rate, went-first rate) need a scouted game — this deck's data comes from imported gamelogs only, which track per-card totals but not turn-level detail.
+              Turn-by-turn stats (quests/turn, ink rate, went-first rate) need a scouted game. This deck's data comes from imported gamelogs only, which track per-card totals but not turn-level detail.
             </div>
           )}
 
@@ -142,7 +142,7 @@ function DeckCard({ deck }) {
             </div>
           ) : deck.gamelogGameCount > 0 && (
             <div className="mt-4 text-xs text-gray-500">
-              {deck.gamelogGameCount} ranked game{deck.gamelogGameCount !== 1 ? 's' : ''} imported from duels.ink — no per-game board state available for this deck, only the aggregate card totals above.
+              {deck.gamelogGameCount} ranked game{deck.gamelogGameCount !== 1 ? 's' : ''} imported from duels.ink. There is no per-game board state for this deck, only the card totals above.
             </div>
           )}
         </>

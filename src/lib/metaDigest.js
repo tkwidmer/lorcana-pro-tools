@@ -55,17 +55,17 @@ export function digestPost({ stats, prevStats, week, prevWeek, date }) {
     '## Most played',
     renderBlocks([list(
       'The five most-played archetypes, by share of all decks played:',
-      synthesis.topPlayed.map(a => `${a.name} — ${pct(a.metaShare)} of the meta, ${pct(a.winRate)} win rate`),
+      synthesis.topPlayed.map(a => `${a.name}: ${pct(a.metaShare)} of the meta, ${pct(a.winRate)} win rate`),
     )]),
     '## Winning',
     renderBlocks([
       list(
         `The best win rates among archetypes with at least ${floor.toLocaleString()} games:`,
-        synthesis.topWinRate.map(a => `${a.name} — ${pct(a.winRate)} win rate on ${pct(a.metaShare)} of the meta`),
+        synthesis.topWinRate.map(a => `${a.name}: ${pct(a.winRate)} win rate on ${pct(a.metaShare)} of the meta`),
       ),
       list(
         `And the lowest among archetypes with at least ${LOWEST_MIN_META_SHARE}% of the meta:`,
-        lowest.map(a => `${a.name} — ${pct(a.winRate)} win rate on ${pct(a.metaShare)} of the meta`),
+        lowest.map(a => `${a.name}: ${pct(a.winRate)} win rate on ${pct(a.metaShare)} of the meta`),
       ),
     ]),
     '## Moving',

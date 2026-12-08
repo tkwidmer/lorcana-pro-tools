@@ -19,7 +19,7 @@ const STRANDED_HAND_MIN = 4
 export const LEAK_TYPES = {
   bad_challenge: {
     label: 'Unfavorable challenges',
-    blurb: 'You challenged into a trade where your character was banished but the defender survived — lost a card and a tempo for nothing.',
+    blurb: 'You challenged into a trade where your character was banished but the defender survived: a card and a tempo lost for nothing.',
     tip: 'Before challenging, check the defender\'s willpower vs your strength and your willpower vs theirs. Avoid challenges where you die and they live unless it removes a key threat.',
   },
   missed_ink: {
@@ -34,7 +34,7 @@ export const LEAK_TYPES = {
   },
   idle_turn: {
     label: 'Passive turns',
-    blurb: 'You ended a turn without inking, playing, questing, or challenging — while still holding cards. A wasted turn is a wasted tempo cycle.',
+    blurb: 'You ended a turn without inking, playing, questing or challenging while still holding cards.',
     tip: 'Every turn should do something: ink, develop the board, quest, or challenge. If you held cards and did nothing, look for the play you skipped.',
   },
   stranded_cards: {

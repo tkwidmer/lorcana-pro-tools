@@ -17,7 +17,7 @@ export function LeakReport({ enrichedGames }) {
     return (
       <Section collapsible defaultOpen title="Leaks & Mistakes" subtitle="Recurring tendencies that cost you games">
         <p className="text-sm text-gray-400">
-          No leaks detected across {summary.analyzed} game{summary.analyzed !== 1 ? 's' : ''} — clean play, or not enough signal yet. Import more games for a fuller picture.
+          No leaks detected across {summary.analyzed} game{summary.analyzed !== 1 ? 's' : ''}. Either clean play or not enough games yet.
         </p>
       </Section>
     )
@@ -53,7 +53,7 @@ export function LeakReport({ enrichedGames }) {
                       {Math.round(wr * 100)}%
                     </div>
                   )}
-                  <div className="text-[10px] text-gray-400">win rate when present</div>
+                  <div className="text-xs text-gray-400">win rate when present</div>
                 </div>
                 <svg className={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
@@ -65,8 +65,8 @@ export function LeakReport({ enrichedGames }) {
                     <span className="font-semibold text-gray-700">How to fix: </span>{meta.tip}
                   </div>
                   {wr != null && wr < summary.overallWinRate && (
-                    <p className="text-[11px] text-red-500 mb-3">
-                      You win {Math.round(wr * 100)}% of games with this leak vs {Math.round(summary.overallWinRate * 100)}% overall — a {Math.round((summary.overallWinRate - wr) * 100)}-point drop.
+                    <p className="text-xs text-red-500 mb-3">
+                      You win {Math.round(wr * 100)}% of games with this leak vs {Math.round(summary.overallWinRate * 100)}% overall, a {Math.round((summary.overallWinRate - wr) * 100)}-point drop.
                     </p>
                   )}
                   <div className="space-y-1.5">
@@ -80,7 +80,7 @@ export function LeakReport({ enrichedGames }) {
                               vs {game.opponentName || 'Unknown'}
                               {game.oppInkCombo?.length > 0 && ` (${game.oppInkCombo.map(c => c[0].toUpperCase() + c.slice(1)).join('/')})`}
                             </span>
-                            <span className={`text-[10px] font-semibold ${game.won ? 'text-emerald-600' : 'text-red-500'}`}>
+                            <span className={`text-xs font-semibold ${game.won ? 'text-emerald-600' : 'text-red-500'}`}>
                               {game.won ? 'W' : 'L'}
                             </span>
                           </div>
@@ -99,8 +99,8 @@ export function LeakReport({ enrichedGames }) {
           )
         })}
       </div>
-      <p className="text-[10px] text-gray-400 mt-3">
-        Leaks are inferred from log data without full hand knowledge — treat them as patterns to review, not certain mistakes.
+      <p className="text-xs text-gray-400 mt-3">
+        Leaks are inferred from log data without full hand knowledge. Treat them as patterns to review, not certain mistakes.
       </p>
     </Section>
   )
@@ -122,7 +122,7 @@ export function GameLeaks({ gamelog, myPlayerNum }) {
               <div className="flex items-center gap-2">
                 <span className={`inline-block w-2 h-2 rounded-full flex-shrink-0 ${sev.dot}`} />
                 <span className="font-semibold text-gray-800">{meta.label}</span>
-                <span className={`text-[10px] font-semibold uppercase ${sev.text}`}>{sev.label}</span>
+                <span className={`text-xs font-semibold uppercase ${sev.text}`}>{sev.label}</span>
               </div>
               <div className="ml-4 mt-0.5 text-xs text-gray-500 space-y-0.5">
                 {leak.instances.map((inst, i) => (
@@ -133,7 +133,7 @@ export function GameLeaks({ gamelog, myPlayerNum }) {
           )
         })}
       </div>
-      <p className="text-[10px] text-gray-400 mt-3">Inferred from the log — patterns to review, not certain mistakes.</p>
+      <p className="text-xs text-gray-400 mt-3">Inferred from the log: patterns to review, not certain mistakes.</p>
     </div>
   )
 }

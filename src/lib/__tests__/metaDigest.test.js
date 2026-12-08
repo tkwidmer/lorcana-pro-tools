@@ -53,9 +53,9 @@ describe('digestPost', () => {
   it('covers volume, most played, winning, moving and the closing links', () => {
     const md = post.markdown
     expect(md).toContain('1,450 games played in Core Bo1 during Oct 18 - 24, 2026 among all ranks, across 500 players.')
-    expect(md).toContain('- Amber/Amethyst Midrange — 34.5% of the meta, 53.0% win rate')
-    expect(md).toContain('with at least 100 games:\n\n- Amber/Emerald Princess Aggro — 60.0% win rate')
-    expect(md).toContain('And the lowest among archetypes with at least 1% of the meta:\n\n- Amethyst/Ruby Peter Pan — 40.0% win rate')
+    expect(md).toContain('- Amber/Amethyst Midrange: 34.5% of the meta, 53.0% win rate')
+    expect(md).toContain('with at least 100 games:\n\n- Amber/Emerald Princess Aggro: 60.0% win rate')
+    expect(md).toContain('And the lowest among archetypes with at least 1% of the meta:\n\n- Amethyst/Ruby Peter Pan: 40.0% win rate')
     expect(md).toContain('Gaining ground:\n\n- Amber/Emerald Princess Aggro')
     expect(md).toContain('Losing ground:\n\n- Amethyst/Ruby Peter Pan')
     expect(md).toContain('[Winrate Matrix](/winrate-matrix)')

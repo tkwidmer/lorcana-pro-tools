@@ -452,7 +452,7 @@ export function AnalyticsPage() {
             />
           </div>
           <p className="text-xs text-gray-400 mt-1.5">
-            Only needed to identify your side of games imported as raw <span className="font-medium">.logs.gz files</span> — games from Match History or a team .zip export already know which side is you.
+            Only needed to identify your side of games imported as raw <span className="font-medium">.logs.gz files</span>. Games from Match History or a team .zip export already know which side is you.
           </p>
         </div>
       )}
@@ -574,12 +574,12 @@ export function AnalyticsPage() {
                   <div className="flex items-center gap-1.5 mb-1.5">
                     {colors.map(c => <InkImg key={c} color={c} size="w-5 h-5" />)}
                   </div>
-                  {name && <div className={`text-[11px] font-medium truncate max-w-[130px] mb-1 ${isSelected ? 'text-gray-300' : 'text-gray-600'}`}>{name}</div>}
+                  {name && <div className={`text-xs font-medium truncate max-w-[130px] mb-1 ${isSelected ? 'text-gray-300' : 'text-gray-600'}`}>{name}</div>}
                   <div className={`text-sm font-bold ${isSelected ? 'text-white' : wr != null && wr >= 0.5 ? 'text-emerald-600' : 'text-red-500'}`}>
                     {wins}–{losses}
                     {wr != null && <span className="ml-1.5 text-xs font-normal text-gray-400">{Math.round(wr * 100)}%</span>}
                   </div>
-                  {avgLore && <div className="text-[11px] text-gray-400">{avgLore} avg lore</div>}
+                  {avgLore && <div className="text-xs text-gray-400">{avgLore} avg lore</div>}
                   {latestDecklist?.length > 0 && (
                     <div
                       className={`flex gap-1.5 mt-2 pt-2 border-t ${isSelected ? 'border-gray-700' : 'border-gray-100'}`}
@@ -587,14 +587,14 @@ export function AnalyticsPage() {
                     >
                       <button
                         onClick={() => setExpandedDeckKey(prev => prev === fp ? null : fp)}
-                        className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${isExpanded ? (isSelected ? 'bg-gray-600 border-gray-500 text-white' : 'bg-gray-100 border-gray-300 text-gray-700') : (isSelected ? 'border-gray-600 text-gray-300 hover:border-gray-400' : 'border-gray-200 text-gray-500 hover:border-gray-400')}`}
+                        className={`text-xs px-1.5 py-0.5 rounded border transition-colors ${isExpanded ? (isSelected ? 'bg-gray-600 border-gray-500 text-white' : 'bg-gray-100 border-gray-300 text-gray-700') : (isSelected ? 'border-gray-600 text-gray-300 hover:border-gray-400' : 'border-gray-200 text-gray-500 hover:border-gray-400')}`}
                       >
                         Cards
                       </button>
                       <button
                         onClick={() => handleLoadInsights(stat)}
                         disabled={insightsLoading === fp}
-                        className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors disabled:opacity-40 ${isSelected ? 'border-gray-600 text-gray-300 hover:border-gray-400' : 'border-gray-200 text-gray-500 hover:border-gray-400'}`}
+                        className={`text-xs px-1.5 py-0.5 rounded border transition-colors disabled:opacity-40 ${isSelected ? 'border-gray-600 text-gray-300 hover:border-gray-400' : 'border-gray-200 text-gray-500 hover:border-gray-400'}`}
                       >
                         {insightsLoading === fp ? '…' : '→ Insights'}
                       </button>
@@ -995,7 +995,7 @@ export function AnalyticsPage() {
 
       {games.length === 0 && !loading && (
         <div className="text-center py-12 text-gray-400 text-sm">
-          No games yet — import a .zip game export to get started.
+          No games yet. Import a .zip game export to get started.
         </div>
       )}
     </div>

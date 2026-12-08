@@ -108,8 +108,8 @@ function LastLiveUpdate({ at }) {
 const CUT_STATUS_STYLES = {
   locked:      { bg: 'bg-green-50',  border: 'border-green-200',  text: 'text-green-800',  label: (cut) => `Locked into the top ${cut}`,         detail: (cut) => `Fewer than ${cut} players can still reach your points, even if you lose out.` },
   safe:        { bg: 'bg-green-50',  border: 'border-green-200',  text: 'text-green-800',  label: () => 'Safe to ID',                            detail: (cut) => `Even if everyone who could pass you wins, you stay in the top ${cut}.` },
-  borderline:  { bg: 'bg-yellow-50', border: 'border-yellow-200', text: 'text-yellow-800', label: () => 'Borderline — check tiebreakers',        detail: () => 'An ID holds only if enough of the players level with you lose their last round.' },
-  danger:      { bg: 'bg-red-50',    border: 'border-red-200',    text: 'text-red-800',    label: () => 'Do not ID — you need the win',          detail: () => 'Too many players can pass you if you draw.' },
+  borderline:  { bg: 'bg-yellow-50', border: 'border-yellow-200', text: 'text-yellow-800', label: () => 'Borderline: check tiebreakers',        detail: () => 'An ID holds only if enough of the players level with you lose their last round.' },
+  danger:      { bg: 'bg-red-50',    border: 'border-red-200',    text: 'text-red-800',    label: () => 'Do not ID: you need the win',          detail: () => 'Too many players can pass you if you draw.' },
   contending:  { bg: 'bg-gray-50',   border: 'border-gray-200',   text: 'text-gray-800',   label: (cut) => `In contention for the top ${cut}`,   detail: () => 'Projected from the current standings, assuming each remaining round splits every points group in half.' },
   eliminated:  { bg: 'bg-red-50',    border: 'border-red-200',    text: 'text-red-800',    label: (cut) => `Out of top ${cut} contention`,        detail: (cut) => `${cut} players are already beyond your best possible finish.` },
 }
@@ -207,7 +207,7 @@ function describeTrackedMatch(match, favorites, team) {
   const p1Name = p1.user_event_status.best_identifier
   const p2Name = p2.user_event_status.best_identifier
   if (match.match_is_intentional_draw || match.match_is_unintentional_draw) {
-    return `${p1Name} drew ${p2Name} — Round ${match.round_number}`
+    return `${p1Name} drew ${p2Name} · Round ${match.round_number}`
   }
   const p1Won = match.winning_player === p1.player.id
   const winnerName = p1Won ? p1Name : p2Name
@@ -215,7 +215,7 @@ function describeTrackedMatch(match, favorites, team) {
   const w = match.games_won_by_winner
   const l = match.games_won_by_loser
   const score = w != null && l != null ? ` (${w}-${l})` : ''
-  return `${winnerName} beat ${loserName}${score} — Round ${match.round_number}`
+  return `${winnerName} beat ${loserName}${score} · Round ${match.round_number}`
 }
 
 export function TournamentLookupPage() {
@@ -1020,8 +1020,8 @@ export function TournamentLookupPage() {
         <div className="space-y-3">
           <div className="text-sm text-gray-700 border border-gray-200 bg-gray-50 rounded-lg p-4">
             {structure?.activeRoundId
-              ? `Round ${structure.activeRoundNumber} is under way and RPH hasn't published standings yet. Its pairings and results are on the Matches tab; here's the registered roster so you can favorite players.`
-              : "No active round yet — standings aren't published for this event. Here's the registered roster so you can favorite players ahead of round 1."}
+              ? `Round ${structure.activeRoundNumber} is under way and RPH hasn't published standings yet. Its pairings and results are on the Matches tab. The registered roster is below so you can favorite players.`
+              : "No active round yet, so there are no standings for this event. The registered roster is below so you can favorite players ahead of round 1."}
           </div>
           <Input
             type="text"
@@ -1102,7 +1102,7 @@ export function TournamentLookupPage() {
                           <td className="px-4 py-2.5 text-gray-500 font-medium">{i + 1}</td>
                           <td className="px-4 py-2.5">
                             <span className="inline-flex items-center gap-2 font-medium text-gray-900">
-                              <TeamLogo name={row.name} logoUrl={row.logoUrl} size="h-6 w-6" className="text-[10px]" />
+                              <TeamLogo name={row.name} logoUrl={row.logoUrl} size="h-6 w-6" className="text-xs" />
                               {row.name}
                             </span>
                           </td>
@@ -1137,7 +1137,7 @@ export function TournamentLookupPage() {
                   ← All teams
                 </button>
                 <span className="inline-flex items-center gap-2 font-medium text-gray-900">
-                  <TeamLogo name={selectedTeam.name} logoUrl={selectedTeam.logoUrl} size="h-6 w-6" className="text-[10px]" />
+                  <TeamLogo name={selectedTeam.name} logoUrl={selectedTeam.logoUrl} size="h-6 w-6" className="text-xs" />
                   {selectedTeam.name}
                 </span>
                 <Link to={`/teams/${selectedTeam.slug}`} className="text-sm text-forge-ink hover:underline">Team page →</Link>
@@ -1231,7 +1231,7 @@ export function TournamentLookupPage() {
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <p className={`font-bold text-base ${st.text}`}>
-                      {rem === 0 && idAnalysis.status === 'contending' ? 'Tied at the cut line — tiebreakers decide' : st.label(cut)}
+                      {rem === 0 && idAnalysis.status === 'contending' ? 'Tied at the cut line: tiebreakers decide' : st.label(cut)}
                     </p>
                     <p className={`text-sm mt-0.5 ${st.text} opacity-80`}>{st.detail(cut)}</p>
                   </div>

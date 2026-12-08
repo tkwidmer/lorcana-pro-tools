@@ -118,11 +118,11 @@ export function HomePage() {
         )}
         <img
           src="/inkborn_forge_substack_header.png"
-          alt="InkbornForge — Hone Your Approach, Sharpen Your Play"
+          alt="InkbornForge: Hone Your Approach, Sharpen Your Play"
           className="brand-banner w-full h-auto rounded-lg border border-gray-200"
         />
         <p className="text-gray-500 mt-4">
-          A growing suite of tools for Disney Lorcana players.
+          Tools for competitive Disney Lorcana players.
         </p>
       </div>
 
@@ -133,7 +133,7 @@ export function HomePage() {
           rel="noopener noreferrer"
           icon="/metafy-icon.svg"
           title="Become a Metafy supporter"
-          body="Unlock deck insights, game scouting, analytics, and more supporter-only tools."
+          body="The Forge tier opens the supporter tools: deck insights, game scouting, analytics and the rest."
           cta="Support us"
           subLink={{ to: '/settings', label: 'Already a member? Link your Metafy account in Settings →' }}
         />
@@ -143,14 +143,14 @@ export function HomePage() {
           rel="noopener noreferrer"
           icon="/substack-icon.svg"
           title="Join us on Substack"
-          body="Strategy articles, tool updates, and Lorcana news — straight to your inbox."
+          body="Strategy articles, tool updates and Lorcana news by email."
           cta="Subscribe"
         />
         <PromoCard
           to="/extension"
           icon="/inkborn_forge_mark_64.png"
           title="Get the InkbornForge Chrome extension"
-          body="Capture live duels.ink games and export inkDecks pages to JSON in one click."
+          body="Capture live duels.ink games and export inkDecks pages to JSON."
           cta="Download"
         />
       </div>

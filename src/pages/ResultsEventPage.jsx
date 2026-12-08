@@ -47,7 +47,7 @@ function TeamsTab({ teams }) {
                   <td className="py-1.5 pr-4 text-gray-500 tabular-nums">{i + 1}</td>
                   <td className="py-1.5 pr-4">
                     <span className="inline-flex items-center gap-2 font-medium text-gray-900">
-                      <TeamLogo name={t.name} logoUrl={t.logoUrl} size="h-6 w-6" className="text-[10px]" />
+                      <TeamLogo name={t.name} logoUrl={t.logoUrl} size="h-6 w-6" className="text-xs" />
                       {t.name}
                     </span>
                   </td>

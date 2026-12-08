@@ -476,7 +476,7 @@ function ArchetypeMatrix({ rows, cells, showWinRate, structure }) {
                       {rec && (
                         <>
                           <div className="font-mono font-semibold text-gray-900">{mirror ? '—' : showWinRate && wr != null ? `${Math.round(wr)}%` : record(rec)}</div>
-                          <div className="text-[10px] text-gray-500">{rec.wins + rec.losses + rec.draws}</div>
+                          <div className="text-xs text-gray-500">{rec.wins + rec.losses + rec.draws}</div>
                         </>
                       )}
                     </td>
@@ -659,7 +659,7 @@ function TeamsTab({ standings, decks, structure }) {
                     <td className="px-4 py-2.5 text-gray-500 font-medium">{i + 1}</td>
                     <td className="px-4 py-2.5">
                       <span className="inline-flex items-center gap-2 font-medium text-gray-900">
-                        <TeamLogo name={row.name} logoUrl={row.logoUrl} size="h-6 w-6" className="text-[10px]" />
+                        <TeamLogo name={row.name} logoUrl={row.logoUrl} size="h-6 w-6" className="text-xs" />
                         {row.name}
                       </span>
                     </td>

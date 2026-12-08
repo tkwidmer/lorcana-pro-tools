@@ -383,7 +383,7 @@ export function MetaSynthesisPage() {
     <div className="w-full px-6 py-8">
       <PageHeader
         title="Meta Synthesis"
-        description="A plain-language read on what's actually happening in the meta right now — most-played archetypes, win rates, and how it shifts by rank."
+        description="The current meta in plain language: the most-played archetypes, their win rates, and how both shift by rank."
         actions={synthesis && (
           <Button variant="quiet" size="sm" onClick={handleShare}>
             Share Card
@@ -502,7 +502,7 @@ export function MetaSynthesisPage() {
             onChange={e => setFocusArchetypeKey(e.target.value)}
             className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white max-w-xs"
           >
-            <option value="">None — overall snapshot</option>
+            <option value="">None (overall snapshot)</option>
             {deckOptions.map(a => (
               <option key={a.key} value={a.key}>{a.name} ({a.metaShare.toFixed(1)}%)</option>
             ))}
@@ -627,7 +627,7 @@ export function MetaSynthesisPage() {
             {synthesis.focusCards.length > 0 && (
               <div className="border border-gray-200 rounded-lg overflow-hidden">
                 <div className="bg-gray-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  Signature Cards — {deckOptions.find(a => a.key === focusArchetypeKey)?.name ?? 'Selected Deck'}
+                  Signature Cards: {deckOptions.find(a => a.key === focusArchetypeKey)?.name ?? 'Selected Deck'}
                 </div>
                 <table className="w-full text-sm">
                   <thead className="text-xs uppercase tracking-wide text-gray-400">
@@ -655,7 +655,7 @@ export function MetaSynthesisPage() {
             {synthesis.focusWorstCards.length > 0 && (
               <div className="border border-gray-200 rounded-lg overflow-hidden">
                 <div className="bg-gray-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  Weakest Cards — {deckOptions.find(a => a.key === focusArchetypeKey)?.name ?? 'Selected Deck'}
+                  Weakest Cards: {deckOptions.find(a => a.key === focusArchetypeKey)?.name ?? 'Selected Deck'}
                 </div>
                 <table className="w-full text-sm">
                   <thead className="text-xs uppercase tracking-wide text-gray-400">

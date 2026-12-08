@@ -256,7 +256,7 @@ export function buildSynthesis(stats, context = {}) {
     blocks.push(textBlock(`${top.name} is the most-played archetype at ${pct(top.metaShare)} of the meta, sitting at ${pct(top.winRate)} win rate.`))
     const rest = topPlayed.slice(1, 1 + SUMMARY_LIST_LIMIT)
     if (rest.length > 0) {
-      blocks.push(listBlock('Also seeing significant play:', rest.map(a => `${a.name} — ${pct(a.metaShare)} of the meta, ${pct(a.winRate)} win rate`)))
+      blocks.push(listBlock('Also seeing significant play:', rest.map(a => `${a.name}: ${pct(a.metaShare)} of the meta, ${pct(a.winRate)} win rate`)))
     }
   }
 
@@ -264,11 +264,11 @@ export function buildSynthesis(stats, context = {}) {
     const best = topWinRate[0]
     const isAlsoTopPlayed = topPlayed[0]?.key === best.key
     blocks.push(textBlock(isAlsoTopPlayed
-      ? `${best.name} isn't just the most popular deck — it also leads on win rate at ${pct(best.winRate)}.`
+      ? `${best.name} is the most popular deck and also has the best win rate, ${pct(best.winRate)}.`
       : `${best.name} has the best win rate among established decks at ${pct(best.winRate)}, on ${pct(best.metaShare)} of the meta.`))
     const others = topWinRate.slice(1, 1 + SUMMARY_LIST_LIMIT).filter(a => a.key !== topPlayed[0]?.key)
     if (others.length > 0) {
-      blocks.push(listBlock('Right behind it:', others.map(a => `${a.name} — ${pct(a.winRate)} win rate`)))
+      blocks.push(listBlock('Right behind it:', others.map(a => `${a.name}: ${pct(a.winRate)} win rate`)))
     }
   }
 
@@ -276,7 +276,7 @@ export function buildSynthesis(stats, context = {}) {
   if (heavilyPlayedButLosing.length > 0) {
     blocks.push(listBlock(
       'Despite meaningful play, these decks are underperforming (below 49% win rate):',
-      heavilyPlayedButLosing.map(a => `${a.name} — ${pct(a.winRate)} win rate`)
+      heavilyPlayedButLosing.map(a => `${a.name}: ${pct(a.winRate)} win rate`)
     ))
   }
 
@@ -287,7 +287,7 @@ export function buildSynthesis(stats, context = {}) {
   const topColorPair = reliableColorPairs.sort((a, b) => (b.firstPlayerWinRate ?? 0) - (a.firstPlayerWinRate ?? 0))[0]
   if (topColorPair?.firstPlayerWinRate != null) {
     blocks.push(textBlock(
-      `Going first remains a significant edge — ${topColorPair.colors.join('/')} decks win ${pct(topColorPair.firstPlayerWinRate)} of games when they're on the play.`
+      `Going first is still an edge: ${topColorPair.colors.join('/')} decks win ${pct(topColorPair.firstPlayerWinRate)} of games when they're on the play.`
     ))
   }
 
@@ -303,13 +303,13 @@ export function buildSynthesis(stats, context = {}) {
     if (focusMatchups && (focusMatchups.best || focusMatchups.worst || focusMatchups.mirror)) {
       const items = []
       if (focusMatchups.best) {
-        items.push(`Best matchup — ${focusMatchups.best.name} at ${pct(focusMatchups.best.winRate)} win rate (${focusMatchups.best.games.toLocaleString()} games)`)
+        items.push(`Best matchup: ${focusMatchups.best.name} at ${pct(focusMatchups.best.winRate)} win rate (${focusMatchups.best.games.toLocaleString()} games)`)
       }
       if (focusMatchups.worst && focusMatchups.worst.key !== focusMatchups.best?.key) {
-        items.push(`Toughest matchup — ${focusMatchups.worst.name} at ${pct(focusMatchups.worst.winRate)} win rate`)
+        items.push(`Toughest matchup: ${focusMatchups.worst.name} at ${pct(focusMatchups.worst.winRate)} win rate`)
       }
       if (focusMatchups.mirror) {
-        items.push(`Mirror match — ${pct(focusMatchups.mirror.winRate)} win rate`)
+        items.push(`Mirror match: ${pct(focusMatchups.mirror.winRate)} win rate`)
       }
       blocks.push(listBlock(`Playing ${focus.name}?`, items))
     }
@@ -317,11 +317,11 @@ export function buildSynthesis(stats, context = {}) {
     // The full 5-card lists (focusCards/focusWorstCards) feed the tables on
     // the right; the summary prose only calls out the top 3 of each.
     if (focusCards.length > 0) {
-      blocks.push(listBlock('Its biggest signature cards:', focusCards.slice(0, SUMMARY_LIST_LIMIT).map(c => `${c.name} — ${pct(c.winRateWith)} win rate when included`)))
+      blocks.push(listBlock('Its biggest signature cards:', focusCards.slice(0, SUMMARY_LIST_LIMIT).map(c => `${c.name}: ${pct(c.winRateWith)} win rate when included`)))
     }
 
     if (focusWorstCards.length > 0) {
-      blocks.push(listBlock('Its weakest cards (lowest win rate when included):', focusWorstCards.slice(0, SUMMARY_LIST_LIMIT).map(c => `${c.name} — ${pct(c.winRateWith)} win rate when included`)))
+      blocks.push(listBlock('Its weakest cards (lowest win rate when included):', focusWorstCards.slice(0, SUMMARY_LIST_LIMIT).map(c => `${c.name}: ${pct(c.winRateWith)} win rate when included`)))
     }
   }
 
@@ -358,10 +358,10 @@ function diffArchetypeShares(aStats, bStats, minDelta) {
 function shareShiftBlocks({ risers, fallers }, { risersIntro, fallersIntro }) {
   const blocks = []
   if (risers.length > 0) {
-    blocks.push(listBlock(risersIntro, risers.map(r => `${r.name} — ${pct(r.aShare)} (up from ${pct(r.bShare)})`)))
+    blocks.push(listBlock(risersIntro, risers.map(r => `${r.name}: ${pct(r.aShare)} (up from ${pct(r.bShare)})`)))
   }
   if (fallers.length > 0) {
-    blocks.push(listBlock(fallersIntro, fallers.map(f => `${f.name} — ${pct(f.aShare)} (down from ${pct(f.bShare)})`)))
+    blocks.push(listBlock(fallersIntro, fallers.map(f => `${f.name}: ${pct(f.aShare)} (down from ${pct(f.bShare)})`)))
   }
   return blocks
 }
@@ -376,7 +376,7 @@ export function compareRankBands(upperStats, lowerStats, { upperLabel, lowerLabe
   if (risers.length === 0 && fallers.length === 0) return { risers, fallers, blocks: [] }
 
   const blocks = [
-    textBlock('The meta shifts with rank —'),
+    textBlock('The meta shifts with rank:'),
     ...shareShiftBlocks({ risers, fallers }, {
       risersIntro: `More common at ${upperLabel} than at ${lowerLabel}:`,
       fallersIntro: `More common at ${lowerLabel} than at ${upperLabel}:`,
@@ -397,7 +397,7 @@ export function compareWeeks(thisWeekStats, lastWeekStats, { thisLabel = 'this w
   if (risers.length === 0 && fallers.length === 0) return { risers, fallers, blocks: [] }
 
   const blocks = [
-    textBlock(`From ${lastLabel} to ${thisLabel}, the meta is moving —`),
+    textBlock(`From ${lastLabel} to ${thisLabel}, the meta is moving:`),
     ...shareShiftBlocks({ risers, fallers }, {
       risersIntro: 'Gaining ground:',
       fallersIntro: 'Losing ground:',

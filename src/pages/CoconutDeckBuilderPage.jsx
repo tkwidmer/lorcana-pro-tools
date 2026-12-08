@@ -106,7 +106,7 @@ function DeckListView({ decks, loading, cardsLoading, onNew, onOpen, onDelete })
         title="Coconut Deck Builder"
         description={<>
           <p>
-            Build singleton decks for [Format Coconut] — pick a Coconut card, lock in your inks, and build a {MIN_DECK_SIZE}+ card deck around it. Saved locally in your browser only.
+            Build singleton decks for [Format Coconut]: pick a Coconut card, choose your inks, and build a {MIN_DECK_SIZE}+ card deck around it. Decks are saved in this browser only.
           </p>
           <CoconutArtCredit className="mt-1" />
         </>}
@@ -181,7 +181,7 @@ function PickCoconutCardView({ onPick, onCancel }) {
         <div>
           <h1 className="text-3xl font-medium leading-tight text-gray-900">Choose your Coconut card</h1>
           <p className="text-sm text-gray-500 mt-1">
-            Your deck is built around this card's alternate ability — you can run up to 4 copies of it.
+            Your deck is built around this card's alternate ability, so you can run up to 4 copies of it.
           </p>
           <CoconutArtCredit className="mt-1" />
         </div>
@@ -616,7 +616,7 @@ function CardBrowser({ cards, coconutCard, lockedInks, deckEntries, onAdd, onCha
       )}
 
       <p className="text-xs text-gray-400 mb-2">
-        {results.length} card{results.length === 1 ? '' : 's'} match{results.length > RESULT_CAP ? ` — showing first ${RESULT_CAP}` : ''}
+        {results.length} card{results.length === 1 ? '' : 's'} match{results.length > RESULT_CAP ? `, showing the first ${RESULT_CAP}` : ''}
       </p>
 
       {layout === 'list' ? (
@@ -764,11 +764,11 @@ function ManaCurveBar({ label, curve, barClassName }) {
           const count = curve[b] ?? 0
           return (
             <div key={b} className="flex-1 flex flex-col items-center gap-1">
-              <span className="text-[10px] text-gray-400">{count || ''}</span>
+              <span className="text-xs text-gray-400">{count || ''}</span>
               <div className="w-full h-20 bg-gray-100 rounded flex items-end overflow-hidden">
                 <div className={`w-full rounded-t ${barClassName}`} style={{ height: `${(count / max) * 100}%` }} />
               </div>
-              <span className="text-[10px] text-gray-400">{b === 7 ? '7+' : b}</span>
+              <span className="text-xs text-gray-400">{b === 7 ? '7+' : b}</span>
             </div>
           )
         })}
@@ -835,7 +835,7 @@ function DeckOverview({ deck, cardsByFullName }) {
           <ManaCurveBar label="Mana Curve" curve={insights.curveAll} barClassName="bg-gray-900" />
         </div>
         <div className="border border-gray-200 rounded-lg bg-white p-4">
-          <ManaCurveBar label="Mana Curve — Characters Only" curve={insights.curveChar} barClassName="bg-forge" />
+          <ManaCurveBar label="Mana Curve: Characters Only" curve={insights.curveChar} barClassName="bg-forge" />
         </div>
       </div>
 
@@ -1190,7 +1190,7 @@ function BuildView({ initialDeck, cards, onBack }) {
             validity.isValid ? 'bg-green-50 text-green-800 border-green-200' : 'bg-amber-50 text-amber-800 border-amber-200'
           }`}>
             <p className="font-medium mb-1">
-              {validity.totalCount} / {MIN_DECK_SIZE}+ cards{validity.isValid ? ' — deck is legal' : ''}
+              {validity.totalCount} / {MIN_DECK_SIZE}+ cards{validity.isValid ? ' · deck is legal' : ''}
             </p>
             {validity.issues.length > 0 && (
               <ul className="list-disc list-inside space-y-0.5">

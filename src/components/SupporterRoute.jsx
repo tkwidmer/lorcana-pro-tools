@@ -48,7 +48,7 @@ function Gate({ signedIn, pathname }) {
             Unlock {tool?.name ?? 'this tool'}
           </h2>
           <p className="text-sm text-gray-500 leading-relaxed">
-            Every supporter tool opens up — deck insights, match history and analytics, coaching
+            One membership opens every supporter tool: deck insights, match history and analytics, coaching
             tools, tournament tools and the stream overlay. How to get in:
           </p>
           <MetafyAccessSteps signedIn={signedIn} />

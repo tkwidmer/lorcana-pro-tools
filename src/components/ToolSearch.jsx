@@ -68,7 +68,7 @@ export function ToolSearch({ onClose }) {
             aria-controls="tool-search-results"
             className="flex-1 bg-transparent py-3.5 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none"
           />
-          <kbd className="text-[10px] font-mono text-gray-400 border border-gray-200 rounded px-1.5 py-0.5">Esc</kbd>
+          <kbd className="text-xs font-mono text-gray-400 border border-gray-200 rounded px-1.5 py-0.5">Esc</kbd>
         </div>
         <ul id="tool-search-results" role="listbox" className="max-h-[50vh] overflow-y-auto py-2">
           {results.length === 0 && (

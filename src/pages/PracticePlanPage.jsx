@@ -521,7 +521,7 @@ export function PracticePlanPage() {
       <div className="w-full px-6 py-8">
         <PageHeader
           title="Practice Plan"
-          description="Build a focused practice schedule based on your weakest matchups and the expected meta."
+          description="A practice schedule built from your weakest matchups and the meta you expect."
         />
         <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm text-yellow-900">
           Connect your duels.ink account to pull your personal win rates per matchup.
@@ -539,7 +539,7 @@ export function PracticePlanPage() {
     <div className="w-full px-6 py-8">
       <PageHeader
         title="Practice Plan"
-        description="Pick the deck you're planning to play and the meta you expect. We'll cross-reference your personal win rates with the public matrix to highlight where practice time will most affect your event result."
+        description="Pick the deck you're planning to play and the meta you expect. Your own win rates are set against the public matrix to show where practice time will change your event result most."
       />
 
       {/* Controls */}
@@ -561,7 +561,7 @@ export function PracticePlanPage() {
             onChange={e => setYourColorsKey(e.target.value)}
             className="w-full"
           >
-            <option value="">— select ink pair —</option>
+            <option value="">Select ink pair</option>
             {yourPairOptions.map(cp => (
               <option key={cp.key} value={cp.key}>
                 {cp.colors.join(' / ')} ({cp.winRate?.toFixed?.(1) ?? '?'}% pub WR)
@@ -585,7 +585,7 @@ export function PracticePlanPage() {
       {/* Personal history filters */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8 p-4 bg-gray-50 border border-gray-200 rounded-lg">
         <div>
-          <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">Personal history — date range</label>
+          <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">Personal history: date range</label>
           <div className="inline-flex rounded border border-gray-200 overflow-hidden bg-white">
             {DATE_RANGES.map(dr => (
               <button
@@ -599,7 +599,7 @@ export function PracticePlanPage() {
           </div>
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">Personal history — queue</label>
+          <label className="block text-xs font-semibold text-gray-600 mb-1.5 uppercase tracking-wide">Personal history: queue</label>
           <div className="inline-flex rounded border border-gray-200 overflow-hidden bg-white flex-wrap">
             <button
               onClick={() => setHistoryQueue('')}
@@ -718,12 +718,12 @@ export function PracticePlanPage() {
                 const isCut = rp.w >= tournamentRounds - 2
                 return (
                   <div key={rp.w} className="flex-1 flex flex-col items-center" title={`${rp.w}-${rp.l}: ${(rp.prob * 100).toFixed(1)}%`}>
-                    <div className="text-[10px] text-gray-500">{(rp.prob * 100).toFixed(0)}%</div>
+                    <div className="text-xs text-gray-500">{(rp.prob * 100).toFixed(0)}%</div>
                     <div
                       className={`w-full ${isCut ? 'bg-green-400' : 'bg-gray-300'} rounded-t`}
                       style={{ height: `${h}%`, minHeight: '2px' }}
                     />
-                    <div className="text-[10px] text-gray-600 mt-1">{rp.w}-{rp.l}</div>
+                    <div className="text-xs text-gray-600 mt-1">{rp.w}-{rp.l}</div>
                   </div>
                 )
               })}
@@ -760,7 +760,7 @@ export function PracticePlanPage() {
         <div className="mb-6 border border-gray-200 rounded-lg p-5 bg-white">
           <h2 className="text-lg font-semibold text-gray-900 mb-1">Skills to drill</h2>
           <p className="text-xs text-gray-500 mb-4">
-            Recurring leaks detected in your saved gamelogs on this deck. The matchup table tells you <em>where</em> to practice — this tells you <em>what</em> to fix.{' '}
+            Recurring leaks detected in your saved gamelogs on this deck. The matchup table tells you <em>where</em> to practice; this tells you <em>what</em> to fix.{' '}
             <Link to="/analytics" className="text-forge-ink font-medium hover:underline">Import more games</Link> for sharper signal.
           </p>
 
@@ -798,7 +798,7 @@ export function PracticePlanPage() {
 
               {weakMatchupDrills.length > 0 && (
                 <div className="pt-4 border-t border-gray-100">
-                  <div className="text-xs uppercase tracking-wide text-gray-500 mb-2">Weak matchups — what's going wrong</div>
+                  <div className="text-xs uppercase tracking-wide text-gray-500 mb-2">Weak matchups: what's going wrong</div>
                   <div className="space-y-2">
                     {weakMatchupDrills.map(row => {
                       const topLeaks = row.leakSummary.ranked.slice(0, 3)
@@ -821,7 +821,7 @@ export function PracticePlanPage() {
                       )
                     })}
                   </div>
-                  <p className="text-[11px] text-gray-400 mt-3">Leaks are inferred from log data — patterns to review, not certain mistakes.</p>
+                  <p className="text-xs text-gray-400 mt-3">Leaks are inferred from log data: patterns to review, not certain mistakes.</p>
                 </div>
               )}
             </>
@@ -1012,14 +1012,14 @@ export function PracticePlanPage() {
             <ul className="list-disc list-inside space-y-1">
               <li><strong>Public matrix:</strong> aggregate matchup win rates from duels.ink for the selected queue, all-time, all ranks. Each cell carries games played, overall WR, and first-player WR.</li>
               <li><strong>Personal history:</strong> your full match history pulled from duels.ink (up to 2,000 most recent games), filtered to the selected ink pair. Each row has result, opponent colors, and whether you went first.</li>
-              <li><strong>Meta distribution:</strong> defaults to public popularity of each ink pair on the selected queue, with any pair below the {ROGUE_THRESHOLD}% rogue threshold set to 0 and the remaining pairs renormalized so the visible meta sums to 100%. You can override any cell — including bringing a rogue deck back in if you expect it to spike.</li>
+              <li><strong>Meta distribution:</strong> defaults to public popularity of each ink pair on the selected queue, with any pair below the {ROGUE_THRESHOLD}% rogue threshold set to 0 and the remaining pairs renormalized so the visible meta sums to 100%. You can override any cell, including bringing a rogue deck back in if you expect it to spike.</li>
             </ul>
           </section>
 
           <section>
             <h3 className="font-semibold text-gray-800 mb-1">Win-rate estimation (Bayesian shrinkage)</h3>
             <p>Per matchup, the effective WR used for the sim is a weighted blend of your personal record and the public matrix:</p>
-            <pre className="bg-gray-50 border border-gray-200 rounded px-2 py-1 my-1 text-[11px] overflow-x-auto">effective_wr = (personal_wins + public_wr × N₀) / (personal_games + N₀),  N₀ = 10</pre>
+            <pre className="bg-gray-50 border border-gray-200 rounded px-2 py-1 my-1 text-xs overflow-x-auto">effective_wr = (personal_wins + public_wr × N₀) / (personal_games + N₀),  N₀ = 10</pre>
             <p>This treats the public matrix as a 10-game prior. A 1-3 record (25% raw) gets pulled most of the way back to the public WR; a 30-15 record (67% raw) barely moves. Without this, small samples dominate and recommendations whiplash from week to week.</p>
           </section>
 
@@ -1029,8 +1029,8 @@ export function PracticePlanPage() {
             <ol className="list-decimal list-inside space-y-1 ml-1">
               <li><strong>Personal split</strong> if you have ≥5 games each going first and going second (shrunk to the effective WR with N₀=8)</li>
               <li><strong>Public matrix</strong> first-player WR delta applied symmetrically (<code>wr_play = effective + δ</code>, <code>wr_draw = effective − δ</code>)</li>
-              <li><strong>Global personal delta</strong> — your aggregate first-play advantage across all your games (needs ≥30 of each side)</li>
-              <li><strong>Flat</strong> — fall back to a 50/50 game-1 split when no signal exists</li>
+              <li><strong>Global personal delta</strong>: your aggregate first-play advantage across all your games (needs ≥30 of each side)</li>
+              <li><strong>Flat</strong>: fall back to a 50/50 game-1 split when no signal exists</li>
             </ol>
           </section>
 
@@ -1041,19 +1041,19 @@ export function PracticePlanPage() {
               <li>Plays {tournamentRounds} rounds. Each round draws a random opponent from the renormalized meta distribution (rogue decks &lt;{ROGUE_THRESHOLD}% excluded).</li>
               <li>Plays a {matchFormat.toUpperCase()} match against that opponent using the matchup's <code>wr_play</code> / <code>wr_draw</code>.</li>
               {matchFormat === 'bo3' && (
-                <li><strong>BO3 protocol:</strong> game 1 is a coin flip for who goes first. After each game, the loser picks play/draw for the next. A rational loser picks the side that's better for them (play if play-WR &gt; draw-WR on their side), which is exactly what the sim does. Match ends at 2 wins.</li>
+                <li><strong>BO3 protocol:</strong> game 1 is a coin flip for who goes first. After each game, the loser picks play/draw for the next. A rational loser picks the side that's better for them (play if play-WR &gt; draw-WR on their side), which is what the sim does. Match ends at 2 wins.</li>
               )}
               <li>Records the win count. The distribution across {MC_SIMS.toLocaleString()} tournaments produces the record probabilities and top-cut tail probabilities shown above.</li>
             </ol>
-            <p className="mt-2"><strong>Known limitations:</strong> Swiss pairings cluster you with similar-record opponents (so your effective opponent strength rises as you win) and avoid rematches. The sim treats rounds as IID against the meta — close, but real top-cut odds skew slightly higher than shown.</p>
+            <p className="mt-2"><strong>Known limitations:</strong> Swiss pairings cluster you with similar-record opponents (so your effective opponent strength rises as you win) and avoid rematches. The sim treats rounds as IID against the meta, which is close, but real top-cut odds skew slightly higher than shown.</p>
           </section>
 
           <section>
             <h3 className="font-semibold text-gray-800 mb-1">Practice rep allocation</h3>
             <p>For each matchup we estimate a realistic ceiling: <code>ceiling = max(public_wr + 2pp, effective_wr + 3pp)</code>. The <em>lift if practiced</em> column reports the event-WR points you'd gain if that matchup hit its ceiling:</p>
-            <pre className="bg-gray-50 border border-gray-200 rounded px-2 py-1 my-1 text-[11px] overflow-x-auto">lift_pp = normalized_meta_share × (ceiling_wr − effective_wr)</pre>
-            <p>Your {practiceBudget}-game budget is allocated proportionally to lift, so reps flow to matchups where practice actually moves the scoreboard — not just matchups where you're losing. A 70% win rate matchup with 30% meta share gets more reps than a 35% win rate matchup with 5% meta share.</p>
-            <p className="mt-2">The <strong>Practice ceiling</strong> headline runs a second Monte Carlo with every matchup lifted to its ceiling, giving you the true match-WR delta available from preparation.</p>
+            <pre className="bg-gray-50 border border-gray-200 rounded px-2 py-1 my-1 text-xs overflow-x-auto">lift_pp = normalized_meta_share × (ceiling_wr − effective_wr)</pre>
+            <p>Your {practiceBudget}-game budget is allocated proportionally to lift, so reps go to the matchups where practice changes your event win rate most, which are not always the ones you're losing. A 70% win rate matchup with 30% meta share gets more reps than a 35% win rate matchup with 5% meta share.</p>
+            <p className="mt-2">The <strong>Practice ceiling</strong> headline runs a second Monte Carlo with every matchup lifted to its ceiling, giving you the match-WR gain available from preparation.</p>
           </section>
 
           <section>
@@ -1061,14 +1061,14 @@ export function PracticePlanPage() {
             <ul className="list-disc list-inside space-y-1">
               <li><strong>Rogue cutoff ({ROGUE_THRESHOLD}%):</strong> pairs whose public popularity is below this threshold default to 0% meta share (the remaining pairs are renormalized to sum to 100%) and are rendered grayed-out for reference. You can manually override a rogue deck back to a non-zero share if you expect it to show up at your event.</li>
               <li><strong>Low sample:</strong> &lt;5 personal games on the matchup. The estimate is dominated by the public prior.</li>
-              <li><strong>Underperforming:</strong> personal WR trails public WR by ≥8 pp. Likely a knowledge gap — high ROI to practice.</li>
+              <li><strong>Underperforming:</strong> personal WR trails public WR by ≥8 pp. Likely a knowledge gap, so practice pays off here.</li>
               <li><strong>Blind spot:</strong> ≥3% meta share with &lt;5 personal games. These matchups inject the most uncertainty into your projection.</li>
             </ul>
           </section>
 
           <section>
             <h3 className="font-semibold text-gray-800 mb-1">Alternative deck comparison</h3>
-            <p>For each ink pair you've played ≥20 games on, we compute the expected match WR against the input meta by running the same per-matchup WR estimation (with that deck's personal data) against the active meta. The deck on top is the highest-projection option from your playable pool — not just the best matchup matrix, but the best one you actually have reps with.</p>
+            <p>For each ink pair you've played ≥20 games on, we compute the expected match WR against the input meta by running the same per-matchup WR estimation (with that deck's personal data) against the active meta. The deck on top has the highest projection among the decks you have reps with.</p>
           </section>
 
         </div>

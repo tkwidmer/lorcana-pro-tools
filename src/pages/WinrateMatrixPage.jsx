@@ -463,7 +463,7 @@ export function WinrateMatrixPage() {
                           <tr className="border-b border-gray-200">
                             <td colSpan={4} className="p-0">
                               <div className="p-3 bg-gray-50 border-l-4 border-forge">
-                                <h3 className="text-sm font-semibold text-gray-900 mb-3">{p.name} — win rate vs each archetype ({matchupUnit})</h3>
+                                <h3 className="text-sm font-semibold text-gray-900 mb-3">{p.name}: win rate vs each archetype ({matchupUnit})</h3>
                                 {focusedMatchups.length === 0 ? (
                                   <p className="text-sm text-gray-500">No head-to-head data available for this archetype.</p>
                                 ) : (
@@ -588,7 +588,7 @@ export function WinrateMatrixPage() {
                             <td colSpan={driftWeeks.length + 3} className="p-0">
                           <div className="p-3 bg-gray-50 border-l-4 border-forge">
                             <h3 className="text-sm font-semibold text-gray-900 mb-3">
-                              {driftFocus.name} — win rate vs each archetype, by week ({matchupUnit})
+                              {driftFocus.name}: win rate vs each archetype, by week ({matchupUnit})
                             </h3>
                             {driftMatchupRows.length === 0 ? (
                               <p className="text-sm text-gray-500">Not enough head-to-head data for this archetype.</p>
@@ -688,7 +688,7 @@ function MatrixGrid({ items, getCell, minGames, unit }) {
           {items.map(item => (
             <div key={item.key} className={`w-16 ${labeled ? 'h-20 justify-end pb-1' : 'h-16 justify-center'} flex-shrink-0 flex flex-col items-center gap-1`}>
               <ColorPairIcons colors={item.colors} size={labeled ? 16 : 20} />
-              {item.label && <div className="text-[10px] leading-tight text-center text-gray-600 line-clamp-2" title={item.label}>{item.label}</div>}
+              {item.label && <div className="text-xs leading-tight text-center text-gray-600 line-clamp-2" title={item.label}>{item.label}</div>}
             </div>
           ))}
         </div>
@@ -708,7 +708,7 @@ function MatrixGrid({ items, getCell, minGames, unit }) {
                   <div
                     key={col.key}
                     className="w-16 h-16 flex-shrink-0 bg-gray-50 border border-gray-100"
-                    title={matchup ? `${matchup.games.toLocaleString()} ${unit} — too few to show` : undefined}
+                    title={matchup ? `${matchup.games.toLocaleString()} ${unit}: too few to show` : undefined}
                   />
                 )
               }

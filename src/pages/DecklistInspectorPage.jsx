@@ -128,7 +128,7 @@ function CostCurveChart({ buckets, inks }) {
       </div>
       <div className="flex gap-1.5 mt-1">
         {buckets.map(b => (
-          <span key={b.label} className="flex-1 text-center text-[10px] text-gray-500">{b.label}</span>
+          <span key={b.label} className="flex-1 text-center text-xs text-gray-500">{b.label}</span>
         ))}
       </div>
       {inks.length > 1 && (

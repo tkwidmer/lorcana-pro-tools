@@ -49,7 +49,7 @@ function TierMetric({ label, value, target }) {
   return (
     <div className={`rounded px-2 py-1 ${met ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-50 text-gray-600'}`}>
       <div className="font-semibold">{value}/{target}</div>
-      <div className="text-[10px] text-gray-400">{label}</div>
+      <div className="text-xs text-gray-400">{label}</div>
     </div>
   )
 }
@@ -79,7 +79,7 @@ function TierStatusBlock({ tier }) {
           Pro-rated Legendary ({PRORATE_WINDOW_LABEL})
         </span>
         <span
-          className={`flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide rounded px-1.5 py-0.5 ${
+          className={`flex-shrink-0 text-xs font-semibold uppercase tracking-wide rounded px-1.5 py-0.5 ${
             meetsProvisionalLegendary ? 'text-emerald-700 bg-emerald-100' : 'text-gray-600 bg-gray-100'
           }`}
         >
@@ -150,7 +150,7 @@ function TierDefinitions() {
       {TIER_DEFINITIONS.map(({ tier, definition, requirements, benefits }) => (
         <Card key={tier} className="p-4">
           <span
-            className={`inline-block text-[10px] font-semibold uppercase tracking-wide rounded px-1.5 py-0.5 mb-2 ${STANDING_TIER_STYLES[tier]}`}
+            className={`inline-block text-xs font-semibold uppercase tracking-wide rounded px-1.5 py-0.5 mb-2 ${STANDING_TIER_STYLES[tier]}`}
           >
             {STANDING_TIER_LABELS[tier]}
           </span>
@@ -192,7 +192,7 @@ function StandingTierBlock({ standing }) {
   if (insufficientHistory) {
     return (
       <p className="text-xs text-gray-400 mt-3 pt-3 border-t border-gray-100">
-        Standing tier: no Prerelease history found — can't determine set seasons yet.
+        Standing tier: no Prerelease history found, so set seasons can't be determined yet.
       </p>
     )
   }
@@ -209,7 +209,7 @@ function StandingTierBlock({ standing }) {
           Standing Tier (last {seasonsAvailable} set season{seasonsAvailable === 1 ? '' : 's'})
         </span>
         <span
-          className={`flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide rounded px-1.5 py-0.5 ${STANDING_TIER_STYLES[tier]}`}
+          className={`flex-shrink-0 text-xs font-semibold uppercase tracking-wide rounded px-1.5 py-0.5 ${STANDING_TIER_STYLES[tier]}`}
         >
           {STANDING_TIER_LABELS[tier]}
         </span>
@@ -252,7 +252,7 @@ function StoreCard({ result }) {
       <div className="flex items-start justify-between gap-3 mb-2">
         <h3 className="text-base font-bold text-gray-900">{store.name}</h3>
         {store.is_premium && (
-          <span className="flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide text-amber-700 bg-amber-100 rounded px-1.5 py-0.5">
+          <span className="flex-shrink-0 text-xs font-semibold uppercase tracking-wide text-amber-700 bg-amber-100 rounded px-1.5 py-0.5">
             Premium
           </span>
         )}

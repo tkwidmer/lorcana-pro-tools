@@ -43,7 +43,7 @@ function GameListItem({ game, playerLabel, onDelete, isActive, onSelect }) {
       className={`flex items-center gap-2 px-3 py-2 rounded transition-colors ${onSelect ? 'cursor-pointer' : ''} ${isActive ? 'bg-gray-900 text-white' : 'hover:bg-gray-50'}`}
     >
       {myNum != null && (
-        <span className={`text-[10px] font-bold w-6 text-center flex-shrink-0 ${isActive ? (won ? 'text-emerald-400' : 'text-red-400') : (won ? 'text-emerald-600' : 'text-red-500')}`}>
+        <span className={`text-xs font-bold w-6 text-center flex-shrink-0 ${isActive ? (won ? 'text-emerald-400' : 'text-red-400') : (won ? 'text-emerald-600' : 'text-red-500')}`}>
           {won ? 'W' : 'L'}
         </span>
       )}

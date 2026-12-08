@@ -706,7 +706,7 @@ export function DeckInsightsPage() {
 
                 {notFoundNames > 0 && (
                   <p className="text-xs text-gray-400">
-                    {notFoundNames} card name{notFoundNames !== 1 ? 's' : ''} not recognized — check spelling or subtitle.
+                    {notFoundNames} card name{notFoundNames !== 1 ? 's' : ''} not recognized. Check the spelling or subtitle.
                   </p>
                 )}
 
@@ -831,22 +831,22 @@ export function DeckInsightsPage() {
                     const inkH = totalH - nonInkH
                     return (
                       <div key={cost} className="flex flex-col items-center gap-0.5 flex-1">
-                        <span className="text-[10px] font-medium text-gray-600">{count}</span>
+                        <span className="text-xs font-medium text-gray-600">{count}</span>
                         <div className="w-full flex flex-col-reverse min-h-[3px]" style={{ height: `${totalH}px` }}>
                           {inkH > 0 && <div className={`w-full bg-gray-900 ${nonInkH === 0 ? 'rounded-t' : ''}`} style={{ height: `${inkH}px` }} />}
                           {nonInkH > 0 && <div className="w-full bg-orange-400 rounded-t" style={{ height: `${nonInkH}px` }} />}
                         </div>
-                        <span className="text-[10px] text-gray-500">{cost}</span>
+                        <span className="text-xs text-gray-500">{cost}</span>
                       </div>
                     )
                   })}
                 </div>
                 {hasNonInkable && (
                   <div className="flex items-center gap-3 mt-2">
-                    <span className="flex items-center gap-1 text-[10px] text-gray-400">
+                    <span className="flex items-center gap-1 text-xs text-gray-400">
                       <span className="inline-block w-2 h-2 rounded-sm bg-gray-900" /> inkable
                     </span>
-                    <span className="flex items-center gap-1 text-[10px] text-orange-500">
+                    <span className="flex items-center gap-1 text-xs text-orange-500">
                       <span className="inline-block w-2 h-2 rounded-sm bg-orange-400" /> non-inkable
                     </span>
                   </div>
@@ -878,7 +878,7 @@ export function DeckInsightsPage() {
                 <div className="flex items-end gap-1.5">
                   {curveProbability.map(({ turn, prob }) => (
                     <div key={turn} className="flex flex-col items-center gap-0.5 flex-1">
-                      <span className={`text-[10px] font-semibold tabular-nums ${textColor(prob)}`}>
+                      <span className={`text-xs font-semibold tabular-nums ${textColor(prob)}`}>
                         {Math.round(prob * 100)}%
                       </span>
                       <div className="relative w-full" style={{ height: '52px' }}>
@@ -891,11 +891,11 @@ export function DeckInsightsPage() {
                           style={{ height: `${Math.max(2, prob * 52)}px` }}
                         />
                       </div>
-                      <span className="text-[10px] text-gray-500">T{turn}</span>
+                      <span className="text-xs text-gray-500">T{turn}</span>
                     </div>
                   ))}
                 </div>
-                <p className="text-[10px] text-gray-400 mt-2">
+                <p className="text-xs text-gray-400 mt-2">
                   Mull {maxMulligan} · dashed = 80%
                   {scrySources.length > 0 && <> · scry not included</>}
                 </p>
@@ -915,8 +915,8 @@ export function DeckInsightsPage() {
               <div className="space-y-3">
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] text-gray-500">Uninkable hand</span>
-                    <span className={`text-[10px] font-semibold tabular-nums ${brickRiskColor(brickability.uninkableRisk)}`}>
+                    <span className="text-xs text-gray-500">Uninkable hand</span>
+                    <span className={`text-xs font-semibold tabular-nums ${brickRiskColor(brickability.uninkableRisk)}`}>
                       {pct(brickability.uninkableRisk)}
                     </span>
                   </div>
@@ -926,12 +926,12 @@ export function DeckInsightsPage() {
                       style={{ width: `${Math.min(100, brickability.uninkableRisk / 0.30 * 100).toFixed(1)}%` }}
                     />
                   </div>
-                  <div className="text-[10px] text-gray-400 mt-0.5">{brickability.uninkableCount} non-inkable · 3+ after mull</div>
+                  <div className="text-xs text-gray-400 mt-0.5">{brickability.uninkableCount} non-inkable · 3+ after mull</div>
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] text-gray-500">Dead draw</span>
-                    <span className={`text-[10px] font-semibold tabular-nums ${brickRiskColor(brickability.curveRisk)}`}>
+                    <span className="text-xs text-gray-500">Dead draw</span>
+                    <span className={`text-xs font-semibold tabular-nums ${brickRiskColor(brickability.curveRisk)}`}>
                       {pct(brickability.curveRisk)}
                     </span>
                   </div>
@@ -941,12 +941,12 @@ export function DeckInsightsPage() {
                       style={{ width: `${Math.min(100, brickability.curveRisk / 0.30 * 100).toFixed(1)}%` }}
                     />
                   </div>
-                  <div className="text-[10px] text-gray-400 mt-0.5">{brickability.playableCount} playable (≤{brickability.curveThreshold} cost) · after mull</div>
+                  <div className="text-xs text-gray-400 mt-0.5">{brickability.playableCount} playable (≤{brickability.curveThreshold} cost) · after mull</div>
                 </div>
               </div>
               {brickability.unknownCount > 0 && (
-                <p className="text-[10px] text-gray-400 mt-3 pt-2 border-t border-gray-100">
-                  {brickability.unknownCount} cop{brickability.unknownCount === 1 ? 'y' : 'ies'} not in database — ink data may be incomplete.
+                <p className="text-xs text-gray-400 mt-3 pt-2 border-t border-gray-100">
+                  {brickability.unknownCount} cop{brickability.unknownCount === 1 ? 'y' : 'ies'} not in database, so ink data may be incomplete.
                 </p>
               )}
             </div>
@@ -980,16 +980,16 @@ export function DeckInsightsPage() {
                 <div className="flex items-end gap-1.5 mb-3">
                   {distribution.map(({ lore, count }) => (
                     <div key={lore} className="flex flex-col items-center gap-0.5 flex-1">
-                      <span className={`text-[10px] font-semibold tabular-nums ${loreTextColor(lore)}`}>{count}</span>
+                      <span className={`text-xs font-semibold tabular-nums ${loreTextColor(lore)}`}>{count}</span>
                       <div
                         className={`w-full rounded-t min-h-[3px] ${loreBarColor(lore)}`}
                         style={{ height: `${Math.max(3, Math.round((count / maxCount) * 52))}px` }}
                       />
-                      <span className="text-[10px] text-gray-500">{lore}◆</span>
+                      <span className="text-xs text-gray-500">{lore}◆</span>
                     </div>
                   ))}
                 </div>
-                <div className="text-[10px] text-gray-500 space-y-0.5">
+                <div className="text-xs text-gray-500 space-y-0.5">
                   <div className="flex justify-between">
                     <span>Questing characters &amp; locations</span>
                     <span className="tabular-nums font-medium text-gray-700">{questingCopies} / {totalQuesters} ({questingPct}%)</span>
@@ -1031,10 +1031,10 @@ export function DeckInsightsPage() {
                       <div key={color}>
                         <div className="flex items-center gap-2 mb-0.5">
                           <img src={`/ink/${color}.png`} alt={color} className="w-3.5 h-3.5 shrink-0" />
-                          <span className={`text-[11px] font-medium capitalize ${isSplash ? 'text-gray-400' : 'text-gray-700'}`}>
+                          <span className={`text-xs font-medium capitalize ${isSplash ? 'text-gray-400' : 'text-gray-700'}`}>
                             {color}{isSplash ? ' (splash)' : ''}
                           </span>
-                          <span className="ml-auto text-[10px] text-gray-400 tabular-nums">
+                          <span className="ml-auto text-xs text-gray-400 tabular-nums">
                             {ct} cop{ct === 1 ? 'y' : 'ies'} · {Math.round(pct * 100)}%
                           </span>
                         </div>
@@ -1045,7 +1045,7 @@ export function DeckInsightsPage() {
                           </div>
                         </div>
                         {nonInkable > 0 && (
-                          <div className="text-[10px] text-orange-500 mt-0.5">
+                          <div className="text-xs text-orange-500 mt-0.5">
                             {nonInkable} non-inkable · can't use as ink if flooded
                           </div>
                         )}
@@ -1054,12 +1054,12 @@ export function DeckInsightsPage() {
                   })}
                 </div>
                 {colorBalance.unknown > 0 && (
-                  <p className="text-[10px] text-gray-400 mt-2 pt-2 border-t border-gray-100">
-                    {colorBalance.unknown} cop{colorBalance.unknown === 1 ? 'y' : 'ies'} not in database — color data may be incomplete.
+                  <p className="text-xs text-gray-400 mt-2 pt-2 border-t border-gray-100">
+                    {colorBalance.unknown} cop{colorBalance.unknown === 1 ? 'y' : 'ies'} not in database, so color data may be incomplete.
                   </p>
                 )}
                 {splashes.length > 0 && (
-                  <p className="text-[10px] text-gray-400 mt-2 pt-2 border-t border-gray-100">
+                  <p className="text-xs text-gray-400 mt-2 pt-2 border-t border-gray-100">
                     Splash colors (&lt;{Math.round(total * 0.10)}–4 copies) may be inconsistent to draw.
                   </p>
                 )}
@@ -1095,11 +1095,11 @@ export function DeckInsightsPage() {
                 <div className="flex gap-3 mb-2">
                   {callouts.map(({ turn, lore }) => (
                     <div key={turn} className="text-center">
-                      <div className="text-[10px] text-gray-400">T{turn}</div>
+                      <div className="text-xs text-gray-400">T{turn}</div>
                       <div className="text-xs font-semibold tabular-nums text-gray-700">{lore}</div>
                     </div>
                   ))}
-                  <div className="text-[10px] text-gray-300 self-end pb-px ml-0.5">avg lore</div>
+                  <div className="text-xs text-gray-300 self-end pb-px ml-0.5">avg lore</div>
                 </div>
                 <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: '96px' }}>
                   {[5, 10, 15, 20].map(v => (
@@ -1121,7 +1121,7 @@ export function DeckInsightsPage() {
                     <circle key={i} cx={tx(i).toFixed(1)} cy={ty(v).toFixed(1)} r="2" fill="#1d4ed8" />
                   ))}
                 </svg>
-                <p className="text-[10px] text-gray-400 mt-1">
+                <p className="text-xs text-gray-400 mt-1">
                   Line = average · shaded = 10th–90th percentile
                   {scrySources.length > 0 && <> · doesn&apos;t model scry or other Action/Item effects</>}
                 </p>
@@ -1153,7 +1153,7 @@ export function DeckInsightsPage() {
                     const p = winTurnCdf[t - 1]
                     return (
                       <div key={t} className="flex flex-col items-center gap-0.5 flex-1">
-                        <span className="text-[10px] font-semibold tabular-nums text-gray-600">
+                        <span className="text-xs font-semibold tabular-nums text-gray-600">
                           {Math.round(p * 100)}%
                         </span>
                         <div className="relative w-full" style={{ height: '52px' }}>
@@ -1166,12 +1166,12 @@ export function DeckInsightsPage() {
                             style={{ height: `${Math.max(2, p * 52)}px` }}
                           />
                         </div>
-                        <span className="text-[10px] text-gray-500">T{t}</span>
+                        <span className="text-xs text-gray-500">T{t}</span>
                       </div>
                     )
                   })}
                 </div>
-                <p className="text-[10px] text-gray-400 mt-2">
+                <p className="text-xs text-gray-400 mt-2">
                   P(reach 20 lore by turn) · dashed = 50%
                   {neverWinRate > 0.005 && <> · {pct(neverWinRate)} not by T{SIM_TURNS}</>}
                 </p>
@@ -1198,21 +1198,21 @@ export function DeckInsightsPage() {
                 <div className="space-y-3">
                   {drawCards.length > 0 && (
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Draw</div>
+                      <div className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Draw</div>
                       <div className="space-y-1">
                         {drawCards.map(c => (
                           <div key={c.name} className="flex items-center justify-between text-xs">
                             <span className="text-gray-700 truncate">
                               <span className="text-gray-400 tabular-nums">{c.copies}×</span> {c.name}
                             </span>
-                            <span className="text-[10px] text-blue-500 shrink-0 ml-2">
+                            <span className="text-xs text-blue-500 shrink-0 ml-2">
                               {c.variable ? 'variable' : `+${c.drawCount} card${c.drawCount !== 1 ? 's' : ''}`}
                             </span>
                           </div>
                         ))}
                       </div>
                       {drawPotential > 0 && (
-                        <p className="text-[10px] text-gray-400 mt-1.5">
+                        <p className="text-xs text-gray-400 mt-1.5">
                           {hasVariableDraw ? 'At least ' : 'Up to '}
                           <span className="font-semibold text-gray-600">{drawPotential}</span> extra cards if all copies played
                           {hasVariableDraw && ' (plus variable draws)'}
@@ -1223,14 +1223,14 @@ export function DeckInsightsPage() {
 
                   {scryCards.length > 0 && (
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Scry / Tutor</div>
+                      <div className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Scry / Tutor</div>
                       <div className="space-y-1">
                         {scryCards.map(c => (
                           <div key={c.name} className="flex items-center justify-between text-xs">
                             <span className="text-gray-700 truncate">
                               <span className="text-gray-400 tabular-nums">{c.copies}×</span> {c.name}
                             </span>
-                            <span className="text-[10px] text-indigo-500 shrink-0 ml-2">
+                            <span className="text-xs text-indigo-500 shrink-0 ml-2">
                               {c.lookCount != null ? `look ${c.lookCount}` : 'look'}
                             </span>
                           </div>
@@ -1241,14 +1241,14 @@ export function DeckInsightsPage() {
 
                   {discardRecoveryCards.length > 0 && (
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Discard Recovery</div>
+                      <div className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Discard Recovery</div>
                       <div className="space-y-1">
                         {discardRecoveryCards.map(c => (
                           <div key={c.name} className="flex items-center justify-between text-xs">
                             <span className="text-gray-700 truncate">
                               <span className="text-gray-400 tabular-nums">{c.copies}×</span> {c.name}
                             </span>
-                            <span className="text-[10px] text-violet-500 shrink-0 ml-2">from discard</span>
+                            <span className="text-xs text-violet-500 shrink-0 ml-2">from discard</span>
                           </div>
                         ))}
                       </div>
@@ -1257,14 +1257,14 @@ export function DeckInsightsPage() {
 
                   {rampCards.length > 0 && (
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Ramp</div>
+                      <div className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Ramp</div>
                       <div className="space-y-1">
                         {rampCards.map(c => (
                           <div key={c.name} className="flex items-center justify-between text-xs">
                             <span className="text-gray-700 truncate">
                               <span className="text-gray-400 tabular-nums">{c.copies}×</span> {c.name}
                             </span>
-                            <span className="text-[10px] text-green-600 shrink-0 ml-2">+ink</span>
+                            <span className="text-xs text-green-600 shrink-0 ml-2">+ink</span>
                           </div>
                         ))}
                       </div>
@@ -1311,7 +1311,7 @@ export function DeckInsightsPage() {
                     </div>
                     {unsingSongs.length > 0 && (
                       <p className="text-amber-700 mt-1">
-                        {unsingSongs.map(s => `${s.name} (${s.cost}⬡)`).join(', ')} can&apos;t be sung — no character with cost or Singer level ≥ {Math.min(...unsingSongs.map(s => s.cost))}.
+                        {unsingSongs.map(s => `${s.name} (${s.cost}⬡)`).join(', ')} can&apos;t be sung: no character with cost or Singer level ≥ {Math.min(...unsingSongs.map(s => s.cost))}.
                       </p>
                     )}
                     {unsingSongs.length === 0 && totalSingers > 0 && singers.length > 0 && (
@@ -1326,7 +1326,7 @@ export function DeckInsightsPage() {
                 {/* Shift coverage */}
                 {shifts.length > 0 && (
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Shift Coverage</div>
+                    <div className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Shift Coverage</div>
                     <div className="space-y-1">
                       {uncoveredShifts.map(s => (
                         <div key={s.name} className="flex items-start gap-2 text-xs">
@@ -1334,7 +1334,7 @@ export function DeckInsightsPage() {
                           <div>
                             <span className="font-medium text-gray-800">{s.name}</span>
                             <span className="text-gray-400"> (Shift {s.shiftCost})</span>
-                            <span className="text-red-600"> — no &ldquo;{s.baseName}&rdquo; base in deck</span>
+                            <span className="text-red-600">: no &ldquo;{s.baseName}&rdquo; base in deck</span>
                           </div>
                         </div>
                       ))}
@@ -1344,7 +1344,7 @@ export function DeckInsightsPage() {
                           <div>
                             <span className="font-medium text-gray-800">{s.name}</span>
                             <span className="text-gray-400"> (Shift {s.shiftCost})</span>
-                            <span className="text-gray-500"> — {s.baseCopies} base cop{s.baseCopies === 1 ? 'y' : 'ies'} in deck</span>
+                            <span className="text-gray-500">: {s.baseCopies} base cop{s.baseCopies === 1 ? 'y' : 'ies'} in deck</span>
                           </div>
                         </div>
                       ))}
@@ -1398,13 +1398,13 @@ export function DeckInsightsPage() {
                         <span className={`w-2 h-2 rounded-full ${tier.dot}`} />
                         <span className={`text-xs font-semibold uppercase tracking-wide ${tier.text}`}>{tier.label}</span>
                       </div>
-                      <span className="text-[10px] text-gray-400 tabular-nums">
+                      <span className="text-xs text-gray-400 tabular-nums">
                         {tier.cards.reduce((s, c) => s + c.count, 0)} cop{tier.cards.reduce((s, c) => s + c.count, 0) === 1 ? 'y' : 'ies'}
                       </span>
                     </div>
                     <div className="divide-y divide-gray-100">
                       {tier.cards.length === 0 && (
-                        <div className="px-3 py-3 text-[11px] text-gray-400 italic">No cards</div>
+                        <div className="px-3 py-3 text-xs text-gray-400 italic">No cards</div>
                       )}
                       {tier.cards.map(card => (
                         <div key={card.name} className="px-3 py-2" title={card.reason}>
@@ -1412,12 +1412,12 @@ export function DeckInsightsPage() {
                             <span className="text-xs text-gray-800 truncate">
                               <span className="text-gray-400 tabular-nums">{card.count}×</span> {card.name}
                             </span>
-                            <span className="text-[10px] text-gray-400 tabular-nums shrink-0">
+                            <span className="text-xs text-gray-400 tabular-nums shrink-0">
                               {card.cost == null ? '?' : `${card.cost}⬡`}
                               {card.inkable === false && <span className="text-orange-500 ml-0.5" title="Non-inkable">◇</span>}
                             </span>
                           </div>
-                          <div className="text-[10px] text-gray-400 mt-0.5">{card.reason}</div>
+                          <div className="text-xs text-gray-400 mt-0.5">{card.reason}</div>
                         </div>
                       ))}
                     </div>
@@ -1522,9 +1522,9 @@ export function DeckInsightsPage() {
         </div>
         <div className="border-l-2 border-yellow-400 pl-3 mb-4 text-xs text-gray-500 leading-relaxed">
           A <strong>scry source</strong> looks at the top <em>N</em> cards of your deck, lets you keep <em>K</em> in hand, and bottoms the rest.
-          Example: <em>Develop Your Brain</em> = look at 2, keep 1. It&apos;s simulated the way you&apos;d actually play it: held in hand (from your
+          Example: <em>Develop Your Brain</em> = look at 2, keep 1. It&apos;s simulated the way you&apos;d play it: held in hand (from your
           opener, a mulligan, or a draw) and cast on the first turn you can afford its <strong>cost</strong>, which is why a cheap source helps on an
-          early turn and an expensive one doesn&apos;t. Copies come from your deck list. Listing a card here doesn&apos;t remove it from a card group —
+          early turn and an expensive one doesn&apos;t. Copies come from your deck list. Listing a card here doesn&apos;t remove it from a card group:
           if it&apos;s in both, it counts as both.
         </div>
         {scrySources.length > 0 && (
@@ -1563,7 +1563,7 @@ export function DeckInsightsPage() {
                     min="1"
                     max="10"
                     value={src.cost ?? 1}
-                    title="Ink cost to cast this scry source — it can't fire before you could actually afford to play it"
+                    title="Ink cost to cast this scry source. It can't fire before you can afford to play it"
                     onChange={e => updateScrySource(src.id, 'cost', Math.max(1, Math.min(10, parseInt(e.target.value) || 1)))}
                     className="w-16 border border-gray-200 rounded px-3 py-2 text-sm text-center focus:outline-none focus:border-gray-900"
                   />
@@ -1590,14 +1590,14 @@ export function DeckInsightsPage() {
                   <div className="w-44 flex items-center justify-center gap-1">
                     <button
                       onClick={() => updateScrySource(src.id, 'mulliganMode', src.mulliganMode === 'keep' ? 'default' : 'keep')}
-                      title="Always keep this scry source in your opening hand — it's never sent back on mulligan"
+                      title="Always keep this scry source in your opening hand. It's never sent back on mulligan"
                       className={`text-xs px-2 py-1 rounded border transition-colors ${src.mulliganMode === 'keep' ? 'border-green-400 bg-green-50 text-green-700' : 'border-gray-200 text-gray-400 hover:border-gray-400'}`}
                     >
                       Keep
                     </button>
                     <button
                       onClick={() => updateScrySource(src.id, 'mulliganMode', src.mulliganMode === 'mulligan' ? 'default' : 'mulligan')}
-                      title="Always mulligan this scry source away — it never counts toward the opening hand"
+                      title="Always mulligan this scry source away. It never counts toward the opening hand"
                       className={`text-xs px-2 py-1 rounded border transition-colors ${src.mulliganMode === 'mulligan' ? 'border-red-400 bg-red-50 text-red-700' : 'border-gray-200 text-gray-400 hover:border-gray-400'}`}
                     >
                       Toss
@@ -1651,7 +1651,7 @@ export function DeckInsightsPage() {
 
           {groups.length === 0 && (
             <p className="text-sm text-gray-400 text-center py-6 border border-dashed border-gray-200 rounded-lg">
-              No groups yet — click "New Group" to combine cards like all your T2 ramp pieces.
+              No groups yet. Click "New Group" to combine cards like all your T2 ramp pieces.
             </p>
           )}
 
@@ -1684,7 +1684,7 @@ export function DeckInsightsPage() {
                       {targetTurn != null && (
                         <button
                           onClick={() => toggleKeepInMulligan(group.id)}
-                          title="Always keep in mulligan — these cards won't be sent back when mulliganing"
+                          title="Always keep in mulligan. These cards won't be sent back when mulliganing"
                           className={`text-xs px-2 py-1 rounded border transition-colors ${group.keepInMulligan ? 'border-green-400 bg-green-50 text-green-700' : 'border-gray-200 text-gray-400 hover:border-gray-400'}`}
                         >
                           Always keep
@@ -1930,21 +1930,21 @@ export function DeckInsightsPage() {
             <div>
               <h3 className="font-semibold text-gray-800 mb-1">Ink Curve</h3>
               <p>
-                A bar chart showing how many cards in your deck cost each amount of ink, alongside the average cost across all cards. Each bar is now split into two segments: the dark portion represents inkable copies at that cost, and the orange portion represents non-inkable copies. This makes it easy to spot cost brackets where you&apos;re committed to playing into a specific position — cards that can&apos;t be inked and have no other use if your curve stalls.
+                A bar chart showing how many cards in your deck cost each amount of ink, alongside the average cost across all cards. Each bar is split in two: the dark part is the inkable copies at that cost and the orange part the non-inkable ones. A tall orange part marks a cost where you hold cards that can&apos;t be inked and have no other use if your curve stalls.
               </p>
             </div>
 
             <div>
               <h3 className="font-semibold text-gray-800 mb-1">Ink Color Balance</h3>
               <p>
-                A per-color breakdown of how many copies in your deck belong to each ink color, shown as proportional bars. Each bar is split to indicate how many of that color&apos;s cards are non-inkable (orange segment) — which matters because non-inkable cards of your secondary color can sit stranded in hand if you&apos;re color-flooded. Colors with very few copies (below roughly 10% of the deck or fewer than 4 copies) are marked as splashes and may be inconsistent to draw. The summary label classifies your deck as Mono, 2-Color, or multi-color with splashes.
+                A per-color breakdown of how many copies in your deck belong to each ink color, shown as proportional bars. Each bar is split to indicate how many of that color&apos;s cards are non-inkable (orange segment). That matters because non-inkable cards of your secondary color can sit stranded in hand if you&apos;re color-flooded. Colors with very few copies (below roughly 10% of the deck or fewer than 4 copies) are marked as splashes and may be inconsistent to draw. The summary label classifies your deck as Mono, 2-Color, or multi-color with splashes.
               </p>
             </div>
 
             <div>
               <h3 className="font-semibold text-gray-800 mb-1">Curve Probability</h3>
               <p>
-                The bars show how likely you are to have at least one playable card on each turn from T1 through T8 — meaning a card that costs no more than the current turn number. This is simulated using Monte Carlo methods (thousands of random game openings) so it correctly accounts for your mulligan: if your opening hand has nothing playable, the simulator will send back cards and redraw, just like you would in a real game. The dashed line marks the 80% threshold — turns above it mean you'll almost always have a play, turns below it are where you might get stuck.
+                The bars show how likely you are to have at least one playable card on each turn from T1 through T8, meaning a card that costs no more than the current turn number. It is a Monte Carlo simulation (thousands of random openings), so it accounts for your mulligan: if your opening hand has nothing playable, the simulator sends cards back and redraws, as you would. The dashed line marks 80%. On turns above it you will almost always have a play; turns below it are where you might get stuck.
               </p>
             </div>
 
@@ -1954,8 +1954,8 @@ export function DeckInsightsPage() {
                 Two separate risks, both simulated with Monte Carlo across thousands of hands:
               </p>
               <ul className="mt-2 space-y-1.5 list-disc list-inside text-gray-500">
-                <li><span className="font-medium text-gray-700">Uninkable hand</span> — the chance your opening hand (after mulligan) has three or more cards that can't be put into your inkwell. A flooded inkwell hand means you can't ramp your ink and will fall behind on tempo.</li>
-                <li><span className="font-medium text-gray-700">Dead draw</span> — the chance your opening hand (after mulligan) has no card you could play on the early turns, based on your deck's cost profile. An aggro deck needs a T1 play; a control deck can survive until T2 or T3.</li>
+                <li><span className="font-medium text-gray-700">Uninkable hand</span>: the chance your opening hand (after mulligan) has three or more cards that can't be put into your inkwell. A flooded inkwell hand means you can't ramp your ink and will fall behind on tempo.</li>
+                <li><span className="font-medium text-gray-700">Dead draw</span>: the chance your opening hand (after mulligan) has no card you could play on the early turns, based on your deck's cost profile. An aggro deck needs a T1 play; a control deck can survive until T2 or T3.</li>
               </ul>
               <p className="mt-2">
                 The letter grade combines both risks into a single score: <span className="font-medium text-green-600">A</span> means your deck is very consistent, <span className="font-medium text-red-500">F</span> means you're likely to brick at least one of these ways fairly often.
@@ -1965,37 +1965,37 @@ export function DeckInsightsPage() {
             <div>
               <h3 className="font-semibold text-gray-800 mb-1">Lore Density</h3>
               <p>
-                A bar chart showing how many copies of your characters and locations produce each lore value per quest. Cards with 0◆ sit on the board and challenge but never advance your win condition on their own; 1◆ cards are steady; 2◆ and 3◆ cards are your fastest lore engines. The summary row shows what fraction of your board-development cards actually quest, which is a quick read on whether you&apos;re building a racing deck or a defensive one.
+                A bar chart showing how many copies of your characters and locations produce each lore value per quest. Cards with 0◆ sit on the board and challenge but never advance your win condition on their own; 1◆ cards are steady; 2◆ and 3◆ cards are your fastest lore engines. The summary row shows what fraction of your characters and locations quest, which tells you whether the deck is built to race or to defend.
               </p>
             </div>
 
             <div>
               <h3 className="font-semibold text-gray-800 mb-1">Quest Pressure</h3>
               <p>
-                A simulation of how much lore your deck generates on average across turns T1–T12, played out across thousands of games. Each simulated game follows the basic rules of Lorcana: characters enter play "dry" and can't quest until the following turn, locations generate passive lore each turn automatically, and the ink system is modeled so you're spending the right amount each turn. The simulator plays greedily — it always tries to maximize lore gained — so the numbers represent a best-case ceiling rather than a conservative floor. The dashed red line at 20 lore marks the win condition. The average win turn is shown in the top-right corner. The shaded band around the line shows the 10th-to-90th percentile range across all simulated games — a wide band means your lore output swings a lot game to game, a narrow band means it's consistent.
+                A simulation of how much lore your deck generates on average across turns T1–T12, played out across thousands of games. Each simulated game follows the basic rules of Lorcana: characters enter play "dry" and can't quest until the following turn, locations generate passive lore each turn automatically, and the ink system is modeled so you're spending the right amount each turn. The simulator plays greedily, always taking the most lore it can, so the numbers are a best case. The dashed red line at 20 lore marks the win condition. The average win turn is shown in the top-right corner. The shaded band around the line shows the 10th-to-90th percentile range across all simulated games. A wide band means your lore output swings a lot from game to game; a narrow band means it's consistent.
               </p>
             </div>
 
             <div>
               <h3 className="font-semibold text-gray-800 mb-1">Win Turn</h3>
               <p>
-                Built from the same Quest Pressure simulation, this shows the probability that your deck has reached the 20-lore win condition by each turn — so the T7 bar answers "in what fraction of games have I already won by turn 7?" The dashed line marks 50%, and the median win turn (the first turn you win in at least half of games) is called out in the top-right. If a meaningful share of games never reach 20 lore by turn 8, that percentage is noted too. Because the underlying simulation plays greedily for maximum lore, treat these as an optimistic ceiling on your clock.
+                Built from the same Quest Pressure simulation, this shows the probability that your deck has reached the 20-lore win condition by each turn, so the T7 bar answers "in what fraction of games have I already won by turn 7?" The dashed line marks 50%, and the median win turn (the first turn you win in at least half of games) is called out in the top-right. If a noticeable share of games never reach 20 lore by turn 8, that percentage is noted too. Because the underlying simulation plays greedily for maximum lore, treat these as an optimistic ceiling on your clock.
               </p>
             </div>
 
             <div>
               <h3 className="font-semibold text-gray-800 mb-1">Mulligan Advisor</h3>
               <p>
-                A keep-or-toss guide for your opening hand, sorted into three tiers. Cost thresholds are derived from your deck's own curve (its median ink cost) so the advice adapts to your archetype — an aggro deck wants to keep almost only its cheapest cards, while a control deck can afford to hold mid-cost cards. On top of cost, the advisor reads each card's <span className="font-medium">role</span> from its type and rules text, because a cheap card isn't automatically a good keep:
+                A keep-or-toss guide for your opening hand, sorted into three tiers. Cost thresholds are derived from your deck's own curve (its median ink cost) so the advice adapts to your archetype: an aggro deck keeps almost only its cheapest cards, while a control deck can afford to hold mid-cost ones. On top of cost, the advisor reads each card's <span className="font-medium">role</span> from its type and rules text, because a cheap card isn't automatically a good keep:
               </p>
               <ul className="mt-2 space-y-1.5 list-disc list-inside text-gray-500">
-                <li><span className="font-medium text-gray-700">Characters &amp; locations</span> are real board development — the cheap ones are your best keeps.</li>
+                <li><span className="font-medium text-gray-700">Characters &amp; locations</span> develop your board, so the cheap ones are your best keeps.</li>
                 <li><span className="font-medium text-gray-700">Card draw &amp; ink ramp</span> smooth your hand, so cheap ones are worth keeping even though they don't develop the board.</li>
                 <li><span className="font-medium text-gray-700">Removal and other reactive actions</span> are dead in hand without a target, so they stay flexible rather than auto-keep.</li>
-                <li><span className="font-medium text-gray-700">Songs</span> are treated as later payoffs you'll sing with a character, not opening plays — so a cheap-on-paper song is demoted out of Keep.</li>
+                <li><span className="font-medium text-gray-700">Songs</span> are treated as later payoffs you'll sing with a character, not opening plays, so a song that looks cheap is demoted out of Keep.</li>
               </ul>
               <p className="mt-2">
-                Non-inkable cards (marked ◇) lean toward tossing because they can't fall back to being ink. The summary at the top shows how likely your opening seven is to contain one or two keep-tier cards. One honest caveat: this reads card <em>function</em>, not strategy — it can tell a song is a payoff, but it doesn't know which specific cards combo together, so treat its calls on niche combo pieces as a starting point, not gospel.
+                Non-inkable cards (marked ◇) lean toward tossing because they can't fall back to being ink. The summary at the top shows how likely your opening seven is to contain one or two keep-tier cards. One caveat: this reads card <em>function</em>, not strategy. It can tell a song is a payoff, but it doesn't know which cards combo together, so treat its calls on combo pieces as a starting point.
               </p>
             </div>
 
@@ -2005,16 +2005,16 @@ export function DeckInsightsPage() {
                 A cross-card keyword breakdown with two relationship checks:
               </p>
               <ul className="mt-2 space-y-1.5 list-disc list-inside text-gray-500">
-                <li><span className="font-medium text-gray-700">Keyword density</span> — total copies of each tracked keyword (Shift, Singer, Bodyguard, Rush, Evasive, Ward, Reckless, Support, Challenger) across the deck, so you can see at a glance how keyword-heavy your strategy is.</li>
-                <li><span className="font-medium text-gray-700">Singer–song balance</span> — total Singer characters vs. total songs, with the average Singer level and the gap between your cheapest singer and most expensive song. A Singer 4 character can&apos;t pay for a 6-cost song; mismatches are flagged in amber.</li>
-                <li><span className="font-medium text-gray-700">Shift coverage</span> — for each Shift card in your deck, checks whether a lower-cost version of that character (same name before the dash) is also in the deck. A missing base is flagged in red, since Shifting without a target means always hard-casting at full cost.</li>
+                <li><span className="font-medium text-gray-700">Keyword density</span>: total copies of each tracked keyword (Shift, Singer, Bodyguard, Rush, Evasive, Ward, Reckless, Support, Challenger) across the deck.</li>
+                <li><span className="font-medium text-gray-700">Singer–song balance</span>: total Singer characters vs. total songs, with the average Singer level and the gap between your cheapest singer and most expensive song. A Singer 4 character can&apos;t pay for a 6-cost song; mismatches are flagged in amber.</li>
+                <li><span className="font-medium text-gray-700">Shift coverage</span>: for each Shift card in your deck, checks whether a lower-cost version of that character (same name before the dash) is also in the deck. A missing base is flagged in red, since Shifting without a target means always hard-casting at full cost.</li>
               </ul>
             </div>
 
             <div>
               <h3 className="font-semibold text-gray-800 mb-1">Targeted Card Odds</h3>
               <p>
-                A flexible tool for asking specific questions about your deck — like "how likely am I to have at least one of these three win conditions by turn 5?" You can group any cards together and the calculator works out the combined probability of drawing at least one of them by your target turn. It runs a full simulation across mulligan counts so you can see exactly how many cards you need to send back to maximize your odds of hitting the group. Joint probability mode lets you ask about two separate groups at once — for example, "what are the odds I have both an early play and a finisher by turn 6?"
+                For specific questions about your deck, like "how likely am I to have at least one of these three win conditions by turn 5?" You can group any cards together and the calculator works out the combined probability of drawing at least one of them by your target turn. It simulates every mulligan count, so you can see how many cards to send back for the best odds of hitting the group. Joint probability mode asks about two groups at once, for example "what are the odds I have both an early play and a finisher by turn 6?"
               </p>
             </div>
 

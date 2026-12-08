@@ -9,7 +9,7 @@ export function RulesPage() {
     <div className="w-full px-6 py-8">
       <PageHeader
         title="Rules"
-        description="Browse the current Disney Lorcana rules documents. When a document updates, the new version highlights exactly what changed."
+        description="Browse the current Disney Lorcana rules documents. When a document updates, the new version shows what changed."
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

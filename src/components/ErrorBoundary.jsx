@@ -10,7 +10,7 @@ function Fallback({ error, onReset }) {
       </h1>
       <p className="text-gray-500 mb-8 leading-relaxed">
         This tool hit an unexpected error and couldn’t finish rendering. Your
-        saved data is untouched — try again, reload the page, or head back to
+        saved data is untouched. Try again, reload the page, or head back to
         the tool list.
       </p>
       <div className="flex items-center justify-center gap-3">

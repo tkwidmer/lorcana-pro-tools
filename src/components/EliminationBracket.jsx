@@ -58,12 +58,12 @@ function BracketMatch({ match, notesPathFor, badges, favorites, team, toggleFavo
         )}
       </div>
       {isRivalry && (
-        <div className="px-2.5 py-0.5 bg-amber-50 text-amber-700 text-[10px] font-semibold text-center" title="These players have met before">
+        <div className="px-2.5 py-0.5 bg-amber-50 text-amber-700 text-xs font-semibold text-center" title="These players have met before">
           🔁 Rivalry
         </div>
       )}
       {inProgress && (
-        <div className="px-2.5 py-0.5 bg-forge-soft text-forge-ink text-[10px] font-semibold uppercase tracking-wider text-center">In Progress</div>
+        <div className="px-2.5 py-0.5 bg-forge-soft text-forge-ink text-xs font-semibold uppercase tracking-wider text-center">In Progress</div>
       )}
       {paired && notesPathFor && (
         <Link
@@ -71,7 +71,7 @@ function BracketMatch({ match, notesPathFor, badges, favorites, team, toggleFavo
           target="_blank"
           rel="noopener"
           title="Caster notes for this match"
-          className="block px-2.5 py-0.5 border-t border-gray-100 text-[10px] text-forge-ink text-right hover:underline"
+          className="block px-2.5 py-0.5 border-t border-gray-100 text-xs text-forge-ink text-right hover:underline"
         >
           Notes ↗
         </Link>

@@ -99,7 +99,7 @@ export function MatchupMatrixView({ games }) {
               className="w-24 h-16 flex-shrink-0 flex items-center justify-center text-xs font-semibold"
             >
               <div className="flex flex-col items-center gap-0.5 text-center">
-                <span className="text-[10px] font-medium text-gray-600">OPP</span>
+                <span className="text-xs font-medium text-gray-600">OPP</span>
                 <div className="flex items-center gap-0.5">
                   {colPair.colors.map(c => <InkImg key={c} color={c} size="w-4 h-4" />)}
                 </div>
@@ -114,7 +114,7 @@ export function MatchupMatrixView({ games }) {
             {/* Row header */}
             <div className="w-24 h-28 flex-shrink-0 flex items-center justify-center text-xs font-semibold border-r border-gray-100">
               <div className="flex flex-col items-center gap-0.5 text-center">
-                <span className="text-[10px] font-medium text-gray-600">YOU</span>
+                <span className="text-xs font-medium text-gray-600">YOU</span>
                 <div className="flex items-center gap-0.5">
                   {rowPair.colors.map(c => <InkImg key={c} color={c} size="w-4 h-4" />)}
                 </div>
@@ -146,7 +146,7 @@ export function MatchupMatrixView({ games }) {
                   <div className="text-sm font-bold text-gray-900">{winRate}%</div>
                   <div className="text-xs text-gray-600">{matchup.winsA}W-{matchup.games - matchup.winsA}L</div>
                   {(firstStr || secondStr) && (
-                    <div className="mt-1 text-[10px] text-gray-500 leading-tight">
+                    <div className="mt-1 text-xs text-gray-500 leading-tight">
                       {firstStr && <div>1st: {firstStr}</div>}
                       {secondStr && <div>2nd: {secondStr}</div>}
                     </div>
@@ -193,12 +193,12 @@ export function TurnDistributionView({ games }) {
           const lossPx = Math.round((losses / maxGames) * CHART_H)
           return (
             <div key={t} className="flex flex-col items-center gap-1 flex-1 min-w-0">
-              <div className="text-[10px] text-gray-500 font-medium">{total}</div>
+              <div className="text-xs text-gray-500 font-medium">{total}</div>
               <div className="w-full flex flex-col justify-end rounded-sm overflow-hidden" style={{ height: `${CHART_H}px` }}>
                 <div className="w-full bg-emerald-400" style={{ height: `${winPx}px` }} />
                 <div className="w-full bg-red-300" style={{ height: `${lossPx}px` }} />
               </div>
-              <div className="text-[10px] text-gray-500">{t}</div>
+              <div className="text-xs text-gray-500">{t}</div>
             </div>
           )
         })}
@@ -506,7 +506,7 @@ export function InkwellTrendView({ games }) {
           </div>
         </div>
       </div>
-      <div className="text-xs text-gray-400 mb-2">Final inkwell size and turn count at the end of each game — inkwell running above turns suggests overinking</div>
+      <div className="text-xs text-gray-400 mb-2">Final inkwell size and turn count at the end of each game. An inkwell running above the turn count suggests overinking.</div>
       <svg ref={chartRef} viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }}>
         {/* Grid lines */}
         {gridLines.map(v => (
@@ -573,19 +573,19 @@ export function CardImpactView({ games, deckSelected, deckVersions, hasToken }) 
     <div>
       {!deckSelected && (
         <div className="mb-4 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2">
-          Pick a deck above to compare like-for-like — mixing decks conflates deck strength with card strength.
+          Pick a deck above to compare like for like. Mixing decks confuses deck strength with card strength.
         </div>
       )}
       {deckSelected && !hasToken && (
         <div className="mb-4 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2">
-          Add a duels.ink API token on the Settings page to pull this deck's exact version history from duels.ink — without it, deck-cut detection falls back to the decklist recorded on each individual game (less complete).
+          Add a duels.ink API token on the Settings page to pull this deck's exact version history from duels.ink. Without it, deck-cut detection falls back to the decklist recorded on each individual game (less complete).
         </div>
       )}
       <div className="text-xs text-gray-400 mb-4">
-        For each card, wins in games it was drawn/played minus expected wins at the deck's baseline win rate in games without it — a rough "wins above replacement." Based on {totalGames} of your games with a recorded winner. A miss only counts toward "Games w/o" when we can confirm the card was actually in the 60 that game — preferably from duels.ink's own version history for this deck (each version's exact card list, matched to games by date), falling back to the decklist recorded on that individual game when version history isn't available. Misses that can't be confirmed either way, or that are confirmed as a cut card, are excluded so deck changes over time don't get held against a card (hover a "Games w/o" cell for the breakdown). Cards with fewer than 5 games on either side are low-confidence and shown faded. The "Kept % / Sent %" column shows win rate (with the game count in parens) in games this card was kept in your opening hand vs. sent back during mulligan, plus the difference in parentheses when both sides have data — a side shows "—" if you've never done that with this card. Counts are games, not copies: keeping 2 copies in one game still only counts once toward "kept," but a game where you kept one copy while sending another copy of the same card counts once toward each side, since that's genuinely mixed evidence (hover a cell for the full breakdown). A side under 2 games is low-confidence and shown faded.
+        For each card, wins in games it was drawn/played minus expected wins at the deck's baseline win rate in games without it: a rough "wins above replacement." Based on {totalGames} of your games with a recorded winner. A miss only counts toward "Games w/o" when we can confirm the card was in the 60 that game, preferably from duels.ink's own version history for this deck (each version's exact card list, matched to games by date), falling back to the decklist recorded on that individual game when version history isn't available. Misses that can't be confirmed either way, or that are confirmed as a cut card, are excluded so deck changes over time don't get held against a card (hover a "Games w/o" cell for the breakdown). Cards with fewer than 5 games on either side are low-confidence and shown faded. The "Kept % / Sent %" column shows win rate (with the game count in parens) in games this card was kept in your opening hand vs. sent back during mulligan, plus the difference in parentheses when both sides have data — a side shows "—" if you've never done that with this card. Counts are games, not copies: keeping 2 copies in one game still only counts once toward "kept," but a game where you kept one copy while sending another copy of the same card counts once toward each side, since that's genuinely mixed evidence (hover a cell for the full breakdown). A side under 2 games is low-confidence and shown faded.
       </div>
       {scored.length === 0 ? (
-        <div className="text-sm text-gray-500">Not enough data yet — play or import more games with this deck.</div>
+        <div className="text-sm text-gray-500">Not enough data yet. Play or import more games with this deck.</div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -616,7 +616,7 @@ export function CardImpactView({ games, deckSelected, deckVersions, hasToken }) 
                     <td className="py-1.5 px-3 text-right text-gray-400">{r.gamesWith}</td>
                     <td
                       className="py-1.5 px-3 text-right text-gray-400"
-                      title={`${r.gamesNotInDeck} game${r.gamesNotInDeck !== 1 ? 's' : ''} confirmed not in deck · ${r.gamesUnknown} game${r.gamesUnknown !== 1 ? 's' : ''} with no recorded decklist — both excluded`}
+                      title={`${r.gamesNotInDeck} game${r.gamesNotInDeck !== 1 ? 's' : ''} confirmed not in deck · ${r.gamesUnknown} game${r.gamesUnknown !== 1 ? 's' : ''} with no recorded decklist (both excluded)`}
                     >
                       {r.gamesWithout}
                     </td>
@@ -631,10 +631,10 @@ export function CardImpactView({ games, deckSelected, deckVersions, hasToken }) 
                         <>
                           <span className="text-gray-600">
                             {mull.keptPct != null ? `${mull.keptPct}%` : '—'}
-                            <span className="text-[10px] text-gray-400">({mull.keptTotal})</span>
+                            <span className="text-xs text-gray-400">({mull.keptTotal})</span>
                             {' / '}
                             {mull.sentPct != null ? `${mull.sentPct}%` : '—'}
-                            <span className="text-[10px] text-gray-400">({mull.sentTotal})</span>
+                            <span className="text-xs text-gray-400">({mull.sentTotal})</span>
                           </span>
                           {mullDelta != null && (
                             <> <span className={`font-semibold ${mullDelta > 0 ? 'text-emerald-600' : mullDelta < 0 ? 'text-red-500' : 'text-gray-400'}`}>
@@ -702,7 +702,7 @@ export function CardImpactTrendView({ games, deckVersions }) {
         </select>
       </div>
       {scored.length < 2 ? (
-        <div className="text-sm text-gray-500">Not enough months with confirmed with/without data for this card to chart a trend — try a card played across more months.</div>
+        <div className="text-sm text-gray-500">Not enough months with confirmed with/without data for this card to chart a trend. Try a card played across more months.</div>
       ) : (
         <CardWarTrendChart points={scored} />
       )}
@@ -732,7 +732,7 @@ function CardWarTrendChart({ points }) {
 
   return (
     <div>
-      <div className="text-xs text-gray-400 mb-2">WAR by month (faded points had fewer than 3 games on one side — low confidence)</div>
+      <div className="text-xs text-gray-400 mb-2">WAR by month (faded points had fewer than 3 games on one side: low confidence)</div>
       <svg ref={chartRef} viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }}>
         <line
           x1={TREND_PAD.left} y1={zeroY} x2={W - TREND_PAD.right} y2={zeroY}

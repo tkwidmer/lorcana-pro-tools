@@ -79,7 +79,7 @@ export function DeckLabPage() {
     <div className="w-full px-6 py-8">
       <PageHeader
         title="Deck Iteration Lab"
-        description="Every version of each constructed deck you still have on duels.ink, with its record, the cards you changed, and whether the data can actually tell two versions apart yet."
+        description="Every version of each constructed deck you still have on duels.ink, with its record, the cards you changed, and whether there are enough games yet to tell two versions apart."
       />
 
       {!hasToken && (

@@ -184,7 +184,7 @@ export function AdminTeamsPage() {
                     <tr key={t.id} className={`block sm:table-row py-1.5 sm:py-0 border-b border-gray-100 align-top ${disbanded ? 'text-gray-500' : ''}`}>
                       <td className="block sm:table-cell py-0.5 sm:py-2 pr-4">
                         <Link to={`/teams/${t.slug}`} className="inline-flex items-center gap-2 hover:underline">
-                          <TeamLogo name={t.name} logoUrl={t.logoUrl} size="h-6 w-6" muted={disbanded} className="text-[10px]" />
+                          <TeamLogo name={t.name} logoUrl={t.logoUrl} size="h-6 w-6" muted={disbanded} className="text-xs" />
                           <span className={disbanded ? '' : 'text-gray-900 font-medium'}>{t.name}</span>
                         </Link>
                         <span className="text-xs text-gray-400 ml-2 font-mono">{t.slug}</span>

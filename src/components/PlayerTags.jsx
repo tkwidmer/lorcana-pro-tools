@@ -24,7 +24,7 @@ export function TeamBadge({ className = '' }) {
   return (
     <span
       title="Team member"
-      className={`w-5 h-5 rounded-sm text-[10px] font-bold leading-none flex items-center justify-center bg-gray-900 text-white ${className}`}
+      className={`w-5 h-5 rounded-sm text-xs font-bold leading-none flex items-center justify-center bg-gray-900 text-white ${className}`}
     >
       T
     </span>
@@ -35,7 +35,7 @@ export function TeamBadge({ className = '' }) {
 export function WorldsBadge({ playerId, eventId, className = '' }) {
   if (!WORLDS_2026_PLAYER_IDS.has(String(playerId)) || String(eventId) === WORLDS_EVENT_ID) return null
   return (
-    <span title="Played Worlds 2026" className={`shrink-0 rounded-sm bg-forge px-1 text-[10px] font-bold uppercase leading-4 tracking-wide text-on-forge ${className}`}>
+    <span title="Played Worlds 2026" className={`shrink-0 rounded-sm bg-forge px-1 text-xs font-bold uppercase leading-4 tracking-wide text-on-forge ${className}`}>
       Worlds 26
     </span>
   )

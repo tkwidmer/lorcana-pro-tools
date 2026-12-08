@@ -105,7 +105,7 @@ function CoconutPicker({ onAdd }) {
               className="w-full rounded border border-gray-200 group-hover:border-gray-900 transition-colors"
               style={{ aspectRatio: '5 / 7', objectFit: 'cover' }}
             />
-            <div className="text-[10px] leading-tight text-gray-600 mt-1 group-hover:text-gray-900">
+            <div className="text-xs leading-tight text-gray-600 mt-1 group-hover:text-gray-900">
               {cc.name}
             </div>
           </button>

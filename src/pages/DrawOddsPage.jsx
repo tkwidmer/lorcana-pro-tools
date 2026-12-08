@@ -831,22 +831,22 @@ export function DeckInsightsPage() {
                     const inkH = totalH - nonInkH
                     return (
                       <div key={cost} className="flex flex-col items-center gap-0.5 flex-1">
-                        <span className="text-[10px] font-medium text-gray-600">{count}</span>
+                        <span className="text-xs font-medium text-gray-600">{count}</span>
                         <div className="w-full flex flex-col-reverse min-h-[3px]" style={{ height: `${totalH}px` }}>
                           {inkH > 0 && <div className={`w-full bg-gray-900 ${nonInkH === 0 ? 'rounded-t' : ''}`} style={{ height: `${inkH}px` }} />}
                           {nonInkH > 0 && <div className="w-full bg-orange-400 rounded-t" style={{ height: `${nonInkH}px` }} />}
                         </div>
-                        <span className="text-[10px] text-gray-500">{cost}</span>
+                        <span className="text-xs text-gray-500">{cost}</span>
                       </div>
                     )
                   })}
                 </div>
                 {hasNonInkable && (
                   <div className="flex items-center gap-3 mt-2">
-                    <span className="flex items-center gap-1 text-[10px] text-gray-400">
+                    <span className="flex items-center gap-1 text-xs text-gray-400">
                       <span className="inline-block w-2 h-2 rounded-sm bg-gray-900" /> inkable
                     </span>
-                    <span className="flex items-center gap-1 text-[10px] text-orange-500">
+                    <span className="flex items-center gap-1 text-xs text-orange-500">
                       <span className="inline-block w-2 h-2 rounded-sm bg-orange-400" /> non-inkable
                     </span>
                   </div>
@@ -878,7 +878,7 @@ export function DeckInsightsPage() {
                 <div className="flex items-end gap-1.5">
                   {curveProbability.map(({ turn, prob }) => (
                     <div key={turn} className="flex flex-col items-center gap-0.5 flex-1">
-                      <span className={`text-[10px] font-semibold tabular-nums ${textColor(prob)}`}>
+                      <span className={`text-xs font-semibold tabular-nums ${textColor(prob)}`}>
                         {Math.round(prob * 100)}%
                       </span>
                       <div className="relative w-full" style={{ height: '52px' }}>
@@ -891,11 +891,11 @@ export function DeckInsightsPage() {
                           style={{ height: `${Math.max(2, prob * 52)}px` }}
                         />
                       </div>
-                      <span className="text-[10px] text-gray-500">T{turn}</span>
+                      <span className="text-xs text-gray-500">T{turn}</span>
                     </div>
                   ))}
                 </div>
-                <p className="text-[10px] text-gray-400 mt-2">
+                <p className="text-xs text-gray-400 mt-2">
                   Mull {maxMulligan} · dashed = 80%
                   {scrySources.length > 0 && <> · scry not included</>}
                 </p>
@@ -915,8 +915,8 @@ export function DeckInsightsPage() {
               <div className="space-y-3">
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] text-gray-500">Uninkable hand</span>
-                    <span className={`text-[10px] font-semibold tabular-nums ${brickRiskColor(brickability.uninkableRisk)}`}>
+                    <span className="text-xs text-gray-500">Uninkable hand</span>
+                    <span className={`text-xs font-semibold tabular-nums ${brickRiskColor(brickability.uninkableRisk)}`}>
                       {pct(brickability.uninkableRisk)}
                     </span>
                   </div>
@@ -926,12 +926,12 @@ export function DeckInsightsPage() {
                       style={{ width: `${Math.min(100, brickability.uninkableRisk / 0.30 * 100).toFixed(1)}%` }}
                     />
                   </div>
-                  <div className="text-[10px] text-gray-400 mt-0.5">{brickability.uninkableCount} non-inkable · 3+ after mull</div>
+                  <div className="text-xs text-gray-400 mt-0.5">{brickability.uninkableCount} non-inkable · 3+ after mull</div>
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] text-gray-500">Dead draw</span>
-                    <span className={`text-[10px] font-semibold tabular-nums ${brickRiskColor(brickability.curveRisk)}`}>
+                    <span className="text-xs text-gray-500">Dead draw</span>
+                    <span className={`text-xs font-semibold tabular-nums ${brickRiskColor(brickability.curveRisk)}`}>
                       {pct(brickability.curveRisk)}
                     </span>
                   </div>
@@ -941,11 +941,11 @@ export function DeckInsightsPage() {
                       style={{ width: `${Math.min(100, brickability.curveRisk / 0.30 * 100).toFixed(1)}%` }}
                     />
                   </div>
-                  <div className="text-[10px] text-gray-400 mt-0.5">{brickability.playableCount} playable (≤{brickability.curveThreshold} cost) · after mull</div>
+                  <div className="text-xs text-gray-400 mt-0.5">{brickability.playableCount} playable (≤{brickability.curveThreshold} cost) · after mull</div>
                 </div>
               </div>
               {brickability.unknownCount > 0 && (
-                <p className="text-[10px] text-gray-400 mt-3 pt-2 border-t border-gray-100">
+                <p className="text-xs text-gray-400 mt-3 pt-2 border-t border-gray-100">
                   {brickability.unknownCount} cop{brickability.unknownCount === 1 ? 'y' : 'ies'} not in database, so ink data may be incomplete.
                 </p>
               )}
@@ -980,16 +980,16 @@ export function DeckInsightsPage() {
                 <div className="flex items-end gap-1.5 mb-3">
                   {distribution.map(({ lore, count }) => (
                     <div key={lore} className="flex flex-col items-center gap-0.5 flex-1">
-                      <span className={`text-[10px] font-semibold tabular-nums ${loreTextColor(lore)}`}>{count}</span>
+                      <span className={`text-xs font-semibold tabular-nums ${loreTextColor(lore)}`}>{count}</span>
                       <div
                         className={`w-full rounded-t min-h-[3px] ${loreBarColor(lore)}`}
                         style={{ height: `${Math.max(3, Math.round((count / maxCount) * 52))}px` }}
                       />
-                      <span className="text-[10px] text-gray-500">{lore}◆</span>
+                      <span className="text-xs text-gray-500">{lore}◆</span>
                     </div>
                   ))}
                 </div>
-                <div className="text-[10px] text-gray-500 space-y-0.5">
+                <div className="text-xs text-gray-500 space-y-0.5">
                   <div className="flex justify-between">
                     <span>Questing characters &amp; locations</span>
                     <span className="tabular-nums font-medium text-gray-700">{questingCopies} / {totalQuesters} ({questingPct}%)</span>
@@ -1031,10 +1031,10 @@ export function DeckInsightsPage() {
                       <div key={color}>
                         <div className="flex items-center gap-2 mb-0.5">
                           <img src={`/ink/${color}.png`} alt={color} className="w-3.5 h-3.5 shrink-0" />
-                          <span className={`text-[11px] font-medium capitalize ${isSplash ? 'text-gray-400' : 'text-gray-700'}`}>
+                          <span className={`text-xs font-medium capitalize ${isSplash ? 'text-gray-400' : 'text-gray-700'}`}>
                             {color}{isSplash ? ' (splash)' : ''}
                           </span>
-                          <span className="ml-auto text-[10px] text-gray-400 tabular-nums">
+                          <span className="ml-auto text-xs text-gray-400 tabular-nums">
                             {ct} cop{ct === 1 ? 'y' : 'ies'} · {Math.round(pct * 100)}%
                           </span>
                         </div>
@@ -1045,7 +1045,7 @@ export function DeckInsightsPage() {
                           </div>
                         </div>
                         {nonInkable > 0 && (
-                          <div className="text-[10px] text-orange-500 mt-0.5">
+                          <div className="text-xs text-orange-500 mt-0.5">
                             {nonInkable} non-inkable · can't use as ink if flooded
                           </div>
                         )}
@@ -1054,12 +1054,12 @@ export function DeckInsightsPage() {
                   })}
                 </div>
                 {colorBalance.unknown > 0 && (
-                  <p className="text-[10px] text-gray-400 mt-2 pt-2 border-t border-gray-100">
+                  <p className="text-xs text-gray-400 mt-2 pt-2 border-t border-gray-100">
                     {colorBalance.unknown} cop{colorBalance.unknown === 1 ? 'y' : 'ies'} not in database, so color data may be incomplete.
                   </p>
                 )}
                 {splashes.length > 0 && (
-                  <p className="text-[10px] text-gray-400 mt-2 pt-2 border-t border-gray-100">
+                  <p className="text-xs text-gray-400 mt-2 pt-2 border-t border-gray-100">
                     Splash colors (&lt;{Math.round(total * 0.10)}–4 copies) may be inconsistent to draw.
                   </p>
                 )}
@@ -1095,11 +1095,11 @@ export function DeckInsightsPage() {
                 <div className="flex gap-3 mb-2">
                   {callouts.map(({ turn, lore }) => (
                     <div key={turn} className="text-center">
-                      <div className="text-[10px] text-gray-400">T{turn}</div>
+                      <div className="text-xs text-gray-400">T{turn}</div>
                       <div className="text-xs font-semibold tabular-nums text-gray-700">{lore}</div>
                     </div>
                   ))}
-                  <div className="text-[10px] text-gray-300 self-end pb-px ml-0.5">avg lore</div>
+                  <div className="text-xs text-gray-300 self-end pb-px ml-0.5">avg lore</div>
                 </div>
                 <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: '96px' }}>
                   {[5, 10, 15, 20].map(v => (
@@ -1121,7 +1121,7 @@ export function DeckInsightsPage() {
                     <circle key={i} cx={tx(i).toFixed(1)} cy={ty(v).toFixed(1)} r="2" fill="#1d4ed8" />
                   ))}
                 </svg>
-                <p className="text-[10px] text-gray-400 mt-1">
+                <p className="text-xs text-gray-400 mt-1">
                   Line = average · shaded = 10th–90th percentile
                   {scrySources.length > 0 && <> · doesn&apos;t model scry or other Action/Item effects</>}
                 </p>
@@ -1153,7 +1153,7 @@ export function DeckInsightsPage() {
                     const p = winTurnCdf[t - 1]
                     return (
                       <div key={t} className="flex flex-col items-center gap-0.5 flex-1">
-                        <span className="text-[10px] font-semibold tabular-nums text-gray-600">
+                        <span className="text-xs font-semibold tabular-nums text-gray-600">
                           {Math.round(p * 100)}%
                         </span>
                         <div className="relative w-full" style={{ height: '52px' }}>
@@ -1166,12 +1166,12 @@ export function DeckInsightsPage() {
                             style={{ height: `${Math.max(2, p * 52)}px` }}
                           />
                         </div>
-                        <span className="text-[10px] text-gray-500">T{t}</span>
+                        <span className="text-xs text-gray-500">T{t}</span>
                       </div>
                     )
                   })}
                 </div>
-                <p className="text-[10px] text-gray-400 mt-2">
+                <p className="text-xs text-gray-400 mt-2">
                   P(reach 20 lore by turn) · dashed = 50%
                   {neverWinRate > 0.005 && <> · {pct(neverWinRate)} not by T{SIM_TURNS}</>}
                 </p>
@@ -1198,21 +1198,21 @@ export function DeckInsightsPage() {
                 <div className="space-y-3">
                   {drawCards.length > 0 && (
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Draw</div>
+                      <div className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Draw</div>
                       <div className="space-y-1">
                         {drawCards.map(c => (
                           <div key={c.name} className="flex items-center justify-between text-xs">
                             <span className="text-gray-700 truncate">
                               <span className="text-gray-400 tabular-nums">{c.copies}×</span> {c.name}
                             </span>
-                            <span className="text-[10px] text-blue-500 shrink-0 ml-2">
+                            <span className="text-xs text-blue-500 shrink-0 ml-2">
                               {c.variable ? 'variable' : `+${c.drawCount} card${c.drawCount !== 1 ? 's' : ''}`}
                             </span>
                           </div>
                         ))}
                       </div>
                       {drawPotential > 0 && (
-                        <p className="text-[10px] text-gray-400 mt-1.5">
+                        <p className="text-xs text-gray-400 mt-1.5">
                           {hasVariableDraw ? 'At least ' : 'Up to '}
                           <span className="font-semibold text-gray-600">{drawPotential}</span> extra cards if all copies played
                           {hasVariableDraw && ' (plus variable draws)'}
@@ -1223,14 +1223,14 @@ export function DeckInsightsPage() {
 
                   {scryCards.length > 0 && (
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Scry / Tutor</div>
+                      <div className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Scry / Tutor</div>
                       <div className="space-y-1">
                         {scryCards.map(c => (
                           <div key={c.name} className="flex items-center justify-between text-xs">
                             <span className="text-gray-700 truncate">
                               <span className="text-gray-400 tabular-nums">{c.copies}×</span> {c.name}
                             </span>
-                            <span className="text-[10px] text-indigo-500 shrink-0 ml-2">
+                            <span className="text-xs text-indigo-500 shrink-0 ml-2">
                               {c.lookCount != null ? `look ${c.lookCount}` : 'look'}
                             </span>
                           </div>
@@ -1241,14 +1241,14 @@ export function DeckInsightsPage() {
 
                   {discardRecoveryCards.length > 0 && (
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Discard Recovery</div>
+                      <div className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Discard Recovery</div>
                       <div className="space-y-1">
                         {discardRecoveryCards.map(c => (
                           <div key={c.name} className="flex items-center justify-between text-xs">
                             <span className="text-gray-700 truncate">
                               <span className="text-gray-400 tabular-nums">{c.copies}×</span> {c.name}
                             </span>
-                            <span className="text-[10px] text-violet-500 shrink-0 ml-2">from discard</span>
+                            <span className="text-xs text-violet-500 shrink-0 ml-2">from discard</span>
                           </div>
                         ))}
                       </div>
@@ -1257,14 +1257,14 @@ export function DeckInsightsPage() {
 
                   {rampCards.length > 0 && (
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Ramp</div>
+                      <div className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Ramp</div>
                       <div className="space-y-1">
                         {rampCards.map(c => (
                           <div key={c.name} className="flex items-center justify-between text-xs">
                             <span className="text-gray-700 truncate">
                               <span className="text-gray-400 tabular-nums">{c.copies}×</span> {c.name}
                             </span>
-                            <span className="text-[10px] text-green-600 shrink-0 ml-2">+ink</span>
+                            <span className="text-xs text-green-600 shrink-0 ml-2">+ink</span>
                           </div>
                         ))}
                       </div>
@@ -1326,7 +1326,7 @@ export function DeckInsightsPage() {
                 {/* Shift coverage */}
                 {shifts.length > 0 && (
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Shift Coverage</div>
+                    <div className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1.5">Shift Coverage</div>
                     <div className="space-y-1">
                       {uncoveredShifts.map(s => (
                         <div key={s.name} className="flex items-start gap-2 text-xs">
@@ -1398,13 +1398,13 @@ export function DeckInsightsPage() {
                         <span className={`w-2 h-2 rounded-full ${tier.dot}`} />
                         <span className={`text-xs font-semibold uppercase tracking-wide ${tier.text}`}>{tier.label}</span>
                       </div>
-                      <span className="text-[10px] text-gray-400 tabular-nums">
+                      <span className="text-xs text-gray-400 tabular-nums">
                         {tier.cards.reduce((s, c) => s + c.count, 0)} cop{tier.cards.reduce((s, c) => s + c.count, 0) === 1 ? 'y' : 'ies'}
                       </span>
                     </div>
                     <div className="divide-y divide-gray-100">
                       {tier.cards.length === 0 && (
-                        <div className="px-3 py-3 text-[11px] text-gray-400 italic">No cards</div>
+                        <div className="px-3 py-3 text-xs text-gray-400 italic">No cards</div>
                       )}
                       {tier.cards.map(card => (
                         <div key={card.name} className="px-3 py-2" title={card.reason}>
@@ -1412,12 +1412,12 @@ export function DeckInsightsPage() {
                             <span className="text-xs text-gray-800 truncate">
                               <span className="text-gray-400 tabular-nums">{card.count}×</span> {card.name}
                             </span>
-                            <span className="text-[10px] text-gray-400 tabular-nums shrink-0">
+                            <span className="text-xs text-gray-400 tabular-nums shrink-0">
                               {card.cost == null ? '?' : `${card.cost}⬡`}
                               {card.inkable === false && <span className="text-orange-500 ml-0.5" title="Non-inkable">◇</span>}
                             </span>
                           </div>
-                          <div className="text-[10px] text-gray-400 mt-0.5">{card.reason}</div>
+                          <div className="text-xs text-gray-400 mt-0.5">{card.reason}</div>
                         </div>
                       ))}
                     </div>

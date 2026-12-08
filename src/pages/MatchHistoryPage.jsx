@@ -186,7 +186,7 @@ function GameRow({ game, selected, onToggle, indent = false, gameLabel = null, d
         {isSealed ? <span className="text-gray-400 text-sm">Sealed</span> : (
           <div className="flex flex-col gap-0.5">
             <InkIcons colors={game.your_deck_colors} />
-            {deckName && <span className="text-[11px] text-gray-400 leading-tight max-w-[120px] truncate">{deckName}</span>}
+            {deckName && <span className="text-xs text-gray-400 leading-tight max-w-[120px] truncate">{deckName}</span>}
           </div>
         )}
       </td>
@@ -256,7 +256,7 @@ function MatchGroup({ games, selected, onToggle, onToggleMatch, deckName = null 
           {isSealed ? <span className="text-gray-400 text-sm">Sealed</span> : (
             <div className="flex flex-col gap-0.5">
               <InkIcons colors={games[0]?.your_deck_colors} />
-              {deckName && <span className="text-[11px] text-gray-400 leading-tight max-w-[120px] truncate">{deckName}</span>}
+              {deckName && <span className="text-xs text-gray-400 leading-tight max-w-[120px] truncate">{deckName}</span>}
             </div>
           )}
         </td>
@@ -842,14 +842,14 @@ export function MatchHistoryPage() {
                 >
                   <div className="flex items-center gap-1.5 mb-1.5">
                     <InkIcons colors={colors} />
-                    {modified && <span className="ml-auto text-[10px] text-amber-500 font-medium flex-shrink-0">updated</span>}
+                    {modified && <span className="ml-auto text-xs text-amber-500 font-medium flex-shrink-0">updated</span>}
                   </div>
-                  {name && <div className={`text-[11px] font-medium truncate max-w-[130px] mb-1 ${isSelected ? 'text-gray-300' : 'text-gray-600'}`}>{name}</div>}
+                  {name && <div className={`text-xs font-medium truncate max-w-[130px] mb-1 ${isSelected ? 'text-gray-300' : 'text-gray-600'}`}>{name}</div>}
                   <div className={`text-sm font-bold ${isSelected ? 'text-white' : wr != null && wr >= 0.5 ? 'text-emerald-600' : 'text-red-500'}`}>
                     {wins}–{losses}
                     {wr != null && <span className="ml-1.5 text-xs font-normal text-gray-400">{Math.round(wr * 100)}%</span>}
                   </div>
-                  {avgLore && <div className="text-[11px] text-gray-400">{avgLore} avg lore</div>}
+                  {avgLore && <div className="text-xs text-gray-400">{avgLore} avg lore</div>}
                   {(deckId || latestDecklist?.length > 0) && (
                     <div
                       className={`flex gap-1.5 mt-2 pt-2 border-t ${isSelected ? 'border-gray-700' : 'border-gray-100'}`}
@@ -858,7 +858,7 @@ export function MatchHistoryPage() {
                       {deckId && (
                         <button
                           onClick={() => setExpandedDeckKey(prev => prev === key ? null : key)}
-                          className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${isExpanded ? (isSelected ? 'bg-gray-600 border-gray-500 text-white' : 'bg-gray-100 border-gray-300 text-gray-700') : (isSelected ? 'border-gray-600 text-gray-300 hover:border-gray-400' : 'border-gray-200 text-gray-500 hover:border-gray-400')}`}
+                          className={`text-xs px-1.5 py-0.5 rounded border transition-colors ${isExpanded ? (isSelected ? 'bg-gray-600 border-gray-500 text-white' : 'bg-gray-100 border-gray-300 text-gray-700') : (isSelected ? 'border-gray-600 text-gray-300 hover:border-gray-400' : 'border-gray-200 text-gray-500 hover:border-gray-400')}`}
                         >
                           Cards
                         </button>
@@ -866,7 +866,7 @@ export function MatchHistoryPage() {
                       <button
                         onClick={() => handleLoadInsights(stat)}
                         disabled={insightsLoading === key}
-                        className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors disabled:opacity-40 ${isSelected ? 'border-gray-600 text-gray-300 hover:border-gray-400' : 'border-gray-200 text-gray-500 hover:border-gray-400'}`}
+                        className={`text-xs px-1.5 py-0.5 rounded border transition-colors disabled:opacity-40 ${isSelected ? 'border-gray-600 text-gray-300 hover:border-gray-400' : 'border-gray-200 text-gray-500 hover:border-gray-400'}`}
                       >
                         {insightsLoading === key ? '…' : '→ Insights'}
                       </button>
@@ -892,10 +892,10 @@ export function MatchHistoryPage() {
                     <span className="font-semibold text-gray-900 text-sm">{name ?? 'Deck'}</span>
                     <InkIcons colors={stat.colors} />
                     {detail?.deck?.legalFormats?.map(f => (
-                      <span key={f} className="text-[10px] px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded">{f.replace('Constructed', '')}</span>
+                      <span key={f} className="text-xs px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded">{f.replace('Constructed', '')}</span>
                     ))}
                     {modified && (
-                      <span className="text-[10px] px-1.5 py-0.5 bg-amber-50 text-amber-600 rounded border border-amber-200">updated since last game</span>
+                      <span className="text-xs px-1.5 py-0.5 bg-amber-50 text-amber-600 rounded border border-amber-200">updated since last game</span>
                     )}
                   </div>
                   <button onClick={() => setExpandedDeckKey(null)} className="text-xs text-gray-400 hover:text-gray-700 ml-4 flex-shrink-0">✕</button>
@@ -905,13 +905,13 @@ export function MatchHistoryPage() {
                   {detail?.status === 'error' && <div className="text-sm text-red-400">Failed to load deck list</div>}
                   {modified && gameCardIds.length > 0 && (
                     <div className="mb-4">
-                      <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Used in games</div>
+                      <div className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Used in games</div>
                       <DeckCardList cardIds={gameCardIds} cardIdToName={cardIdToName} />
                     </div>
                   )}
                   {detail?.deck?.cardIds && (
                     <div>
-                      {modified && <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Current deck</div>}
+                      {modified && <div className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Current deck</div>}
                       <DeckCardList cardIds={detail.deck.cardIds} cardIdToName={cardIdToName} />
                     </div>
                   )}

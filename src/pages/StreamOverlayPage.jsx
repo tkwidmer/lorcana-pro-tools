@@ -683,7 +683,7 @@ function FeaturedPicker({ player, cardIndex, onStream, onPick }) {
 }
 
 function Kbd({ children }) {
-  return <kbd className="rounded border border-gray-300 bg-gray-50 px-1 font-mono text-[11px] text-gray-700">{children}</kbd>
+  return <kbd className="rounded border border-gray-300 bg-gray-50 px-1 font-mono text-xs text-gray-700">{children}</kbd>
 }
 
 function Labeled({ label, children }) {

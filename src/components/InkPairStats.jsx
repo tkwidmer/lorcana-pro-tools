@@ -275,7 +275,7 @@ export function InkMatrixTab({ allMatches, structure, standings }) {
                       {rec && (
                         <>
                           <div className="font-mono font-semibold text-gray-900">{mirror ? '—' : `${Math.round(wr)}%`}</div>
-                          <div className="text-[10px] text-gray-500">{n}</div>
+                          <div className="text-xs text-gray-500">{n}</div>
                         </>
                       )}
                     </td>

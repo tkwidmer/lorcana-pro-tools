@@ -39,21 +39,21 @@ function ChangeBadge({ change }) {
   if (!change) return null
   if (change.kind === 'changed') {
     return (
-      <span className="flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide text-blue-700 bg-blue-100 rounded px-1.5 py-0.5">
+      <span className="flex-shrink-0 text-xs font-semibold uppercase tracking-wide text-blue-700 bg-blue-100 rounded px-1.5 py-0.5">
         Changed
       </span>
     )
   }
   if (change.kind === 'added') {
     return (
-      <span className="flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide text-green-700 bg-green-100 rounded px-1.5 py-0.5">
+      <span className="flex-shrink-0 text-xs font-semibold uppercase tracking-wide text-green-700 bg-green-100 rounded px-1.5 py-0.5">
         New
       </span>
     )
   }
   if (change.kind === 'renumbered') {
     return (
-      <span className="flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide text-gray-600 bg-gray-100 rounded px-1.5 py-0.5">
+      <span className="flex-shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-600 bg-gray-100 rounded px-1.5 py-0.5">
         Renumbered · was {change.oldId}
       </span>
     )
@@ -73,7 +73,7 @@ function RuleEntry({ entry, change, showInline }) {
       <RuleText text={entry.text} className="text-sm text-gray-700 leading-relaxed mt-1" />
       {showInline && change?.kind === 'changed' && (
         <div className="mt-2 border-l-2 border-blue-200 bg-blue-50/50 pl-3 py-2 text-sm leading-relaxed rounded-r">
-          <div className="text-[10px] font-semibold uppercase tracking-wide text-blue-700 mb-1">
+          <div className="text-xs font-semibold uppercase tracking-wide text-blue-700 mb-1">
             Changed from previous version
           </div>
           <WordDiff oldText={change.oldText} newText={change.newText} />

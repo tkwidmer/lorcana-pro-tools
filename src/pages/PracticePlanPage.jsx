@@ -718,12 +718,12 @@ export function PracticePlanPage() {
                 const isCut = rp.w >= tournamentRounds - 2
                 return (
                   <div key={rp.w} className="flex-1 flex flex-col items-center" title={`${rp.w}-${rp.l}: ${(rp.prob * 100).toFixed(1)}%`}>
-                    <div className="text-[10px] text-gray-500">{(rp.prob * 100).toFixed(0)}%</div>
+                    <div className="text-xs text-gray-500">{(rp.prob * 100).toFixed(0)}%</div>
                     <div
                       className={`w-full ${isCut ? 'bg-green-400' : 'bg-gray-300'} rounded-t`}
                       style={{ height: `${h}%`, minHeight: '2px' }}
                     />
-                    <div className="text-[10px] text-gray-600 mt-1">{rp.w}-{rp.l}</div>
+                    <div className="text-xs text-gray-600 mt-1">{rp.w}-{rp.l}</div>
                   </div>
                 )
               })}
@@ -821,7 +821,7 @@ export function PracticePlanPage() {
                       )
                     })}
                   </div>
-                  <p className="text-[11px] text-gray-400 mt-3">Leaks are inferred from log data: patterns to review, not certain mistakes.</p>
+                  <p className="text-xs text-gray-400 mt-3">Leaks are inferred from log data: patterns to review, not certain mistakes.</p>
                 </div>
               )}
             </>
@@ -1019,7 +1019,7 @@ export function PracticePlanPage() {
           <section>
             <h3 className="font-semibold text-gray-800 mb-1">Win-rate estimation (Bayesian shrinkage)</h3>
             <p>Per matchup, the effective WR used for the sim is a weighted blend of your personal record and the public matrix:</p>
-            <pre className="bg-gray-50 border border-gray-200 rounded px-2 py-1 my-1 text-[11px] overflow-x-auto">effective_wr = (personal_wins + public_wr × N₀) / (personal_games + N₀),  N₀ = 10</pre>
+            <pre className="bg-gray-50 border border-gray-200 rounded px-2 py-1 my-1 text-xs overflow-x-auto">effective_wr = (personal_wins + public_wr × N₀) / (personal_games + N₀),  N₀ = 10</pre>
             <p>This treats the public matrix as a 10-game prior. A 1-3 record (25% raw) gets pulled most of the way back to the public WR; a 30-15 record (67% raw) barely moves. Without this, small samples dominate and recommendations whiplash from week to week.</p>
           </section>
 
@@ -1051,7 +1051,7 @@ export function PracticePlanPage() {
           <section>
             <h3 className="font-semibold text-gray-800 mb-1">Practice rep allocation</h3>
             <p>For each matchup we estimate a realistic ceiling: <code>ceiling = max(public_wr + 2pp, effective_wr + 3pp)</code>. The <em>lift if practiced</em> column reports the event-WR points you'd gain if that matchup hit its ceiling:</p>
-            <pre className="bg-gray-50 border border-gray-200 rounded px-2 py-1 my-1 text-[11px] overflow-x-auto">lift_pp = normalized_meta_share × (ceiling_wr − effective_wr)</pre>
+            <pre className="bg-gray-50 border border-gray-200 rounded px-2 py-1 my-1 text-xs overflow-x-auto">lift_pp = normalized_meta_share × (ceiling_wr − effective_wr)</pre>
             <p>Your {practiceBudget}-game budget is allocated proportionally to lift, so reps go to the matchups where practice changes your event win rate most, which are not always the ones you're losing. A 70% win rate matchup with 30% meta share gets more reps than a 35% win rate matchup with 5% meta share.</p>
             <p className="mt-2">The <strong>Practice ceiling</strong> headline runs a second Monte Carlo with every matchup lifted to its ceiling, giving you the match-WR gain available from preparation.</p>
           </section>

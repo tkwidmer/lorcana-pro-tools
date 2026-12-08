@@ -99,7 +99,7 @@ export function MatchupMatrixView({ games }) {
               className="w-24 h-16 flex-shrink-0 flex items-center justify-center text-xs font-semibold"
             >
               <div className="flex flex-col items-center gap-0.5 text-center">
-                <span className="text-[10px] font-medium text-gray-600">OPP</span>
+                <span className="text-xs font-medium text-gray-600">OPP</span>
                 <div className="flex items-center gap-0.5">
                   {colPair.colors.map(c => <InkImg key={c} color={c} size="w-4 h-4" />)}
                 </div>
@@ -114,7 +114,7 @@ export function MatchupMatrixView({ games }) {
             {/* Row header */}
             <div className="w-24 h-28 flex-shrink-0 flex items-center justify-center text-xs font-semibold border-r border-gray-100">
               <div className="flex flex-col items-center gap-0.5 text-center">
-                <span className="text-[10px] font-medium text-gray-600">YOU</span>
+                <span className="text-xs font-medium text-gray-600">YOU</span>
                 <div className="flex items-center gap-0.5">
                   {rowPair.colors.map(c => <InkImg key={c} color={c} size="w-4 h-4" />)}
                 </div>
@@ -146,7 +146,7 @@ export function MatchupMatrixView({ games }) {
                   <div className="text-sm font-bold text-gray-900">{winRate}%</div>
                   <div className="text-xs text-gray-600">{matchup.winsA}W-{matchup.games - matchup.winsA}L</div>
                   {(firstStr || secondStr) && (
-                    <div className="mt-1 text-[10px] text-gray-500 leading-tight">
+                    <div className="mt-1 text-xs text-gray-500 leading-tight">
                       {firstStr && <div>1st: {firstStr}</div>}
                       {secondStr && <div>2nd: {secondStr}</div>}
                     </div>
@@ -193,12 +193,12 @@ export function TurnDistributionView({ games }) {
           const lossPx = Math.round((losses / maxGames) * CHART_H)
           return (
             <div key={t} className="flex flex-col items-center gap-1 flex-1 min-w-0">
-              <div className="text-[10px] text-gray-500 font-medium">{total}</div>
+              <div className="text-xs text-gray-500 font-medium">{total}</div>
               <div className="w-full flex flex-col justify-end rounded-sm overflow-hidden" style={{ height: `${CHART_H}px` }}>
                 <div className="w-full bg-emerald-400" style={{ height: `${winPx}px` }} />
                 <div className="w-full bg-red-300" style={{ height: `${lossPx}px` }} />
               </div>
-              <div className="text-[10px] text-gray-500">{t}</div>
+              <div className="text-xs text-gray-500">{t}</div>
             </div>
           )
         })}
@@ -631,10 +631,10 @@ export function CardImpactView({ games, deckSelected, deckVersions, hasToken }) 
                         <>
                           <span className="text-gray-600">
                             {mull.keptPct != null ? `${mull.keptPct}%` : '—'}
-                            <span className="text-[10px] text-gray-400">({mull.keptTotal})</span>
+                            <span className="text-xs text-gray-400">({mull.keptTotal})</span>
                             {' / '}
                             {mull.sentPct != null ? `${mull.sentPct}%` : '—'}
-                            <span className="text-[10px] text-gray-400">({mull.sentTotal})</span>
+                            <span className="text-xs text-gray-400">({mull.sentTotal})</span>
                           </span>
                           {mullDelta != null && (
                             <> <span className={`font-semibold ${mullDelta > 0 ? 'text-emerald-600' : mullDelta < 0 ? 'text-red-500' : 'text-gray-400'}`}>

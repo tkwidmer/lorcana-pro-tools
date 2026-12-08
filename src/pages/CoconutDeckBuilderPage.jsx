@@ -764,11 +764,11 @@ function ManaCurveBar({ label, curve, barClassName }) {
           const count = curve[b] ?? 0
           return (
             <div key={b} className="flex-1 flex flex-col items-center gap-1">
-              <span className="text-[10px] text-gray-400">{count || ''}</span>
+              <span className="text-xs text-gray-400">{count || ''}</span>
               <div className="w-full h-20 bg-gray-100 rounded flex items-end overflow-hidden">
                 <div className={`w-full rounded-t ${barClassName}`} style={{ height: `${(count / max) * 100}%` }} />
               </div>
-              <span className="text-[10px] text-gray-400">{b === 7 ? '7+' : b}</span>
+              <span className="text-xs text-gray-400">{b === 7 ? '7+' : b}</span>
             </div>
           )
         })}

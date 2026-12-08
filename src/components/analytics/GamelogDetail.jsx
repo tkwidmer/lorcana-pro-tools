@@ -219,7 +219,7 @@ function GameChallengeLog({ challenges, myPlayerNum }) {
           )
         })}
       </div>
-      <p className="text-[10px] text-gray-400 mt-1">▶ = your challenge · ▶ kill = defender banished · ✕ = attacker banished</p>
+      <p className="text-xs text-gray-400 mt-1">▶ = your challenge · ▶ kill = defender banished · ✕ = attacker banished</p>
     </div>
   )
 }
@@ -252,7 +252,7 @@ function OppDecklistView({ oppDecklist, isInferred, oppCards }) {
     <div>
       <div className="flex items-center gap-2 mb-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Opponent Decklist</h3>
-        {isInferred && <span className="text-[10px] text-gray-400">(inferred from gamelog; counts are minimums)</span>}
+        {isInferred && <span className="text-xs text-gray-400">(inferred from gamelog; counts are minimums)</span>}
       </div>
       <div className="grid grid-cols-2 gap-x-4 text-xs font-mono">
         {rows.map(r => (
@@ -263,7 +263,7 @@ function OppDecklistView({ oppDecklist, isInferred, oppCards }) {
           </div>
         ))}
       </div>
-      <p className="text-[10px] text-gray-400 mt-1">● = observed in game</p>
+      <p className="text-xs text-gray-400 mt-1">● = observed in game</p>
     </div>
   )
 }
@@ -430,7 +430,7 @@ function CardEffectsTimeline({ p1, p2, p1Name, p2Name, turnCount }) {
               <div className="flex items-center gap-2 mb-0.5">
                 <span className="truncate font-medium flex-1">{card.name}</span>
               </div>
-              <div className="flex gap-2 text-[11px]">
+              <div className="flex gap-2 text-xs">
                 {card.drawn > 0 && <span className="text-blue-600">↓{card.drawn}</span>}
                 {card.played > 0 && <span className="text-amber-600">▶{card.played}</span>}
                 {card.inked > 0 && <span className="text-purple-600">◆{card.inked}</span>}
@@ -453,7 +453,7 @@ function CardEffectsTimeline({ p1, p2, p1Name, p2Name, turnCount }) {
         {renderPlayerTimeline(p1, p1Name)}
         {renderPlayerTimeline(p2, p2Name)}
       </div>
-      <div className="text-[11px] text-gray-500 mt-2 space-y-0.5">
+      <div className="text-xs text-gray-500 mt-2 space-y-0.5">
         <div>↓ = Drawn · ▶ = Played · ◆ = Inked · ✕ = Discarded</div>
       </div>
     </div>

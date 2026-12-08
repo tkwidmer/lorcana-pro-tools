@@ -76,7 +76,7 @@ function SectionMenu({ section, onNavigate }) {
           onClick={onNavigate}
           className="bg-gray-50 rounded p-4 flex flex-col gap-2 hover:bg-gray-100 transition-colors"
         >
-          <span className="text-[11px] font-semibold uppercase tracking-widest text-gray-500">From the blog</span>
+          <span className="text-xs font-semibold uppercase tracking-widest text-gray-500">From the blog</span>
           <span className="font-display text-base uppercase tracking-wide leading-snug text-gray-900">{latest.title}</span>
           <span className="text-xs text-gray-500 leading-relaxed">{latest.description}</span>
           <span className="mt-auto text-sm font-semibold text-forge-ink">Read the post →</span>
@@ -261,7 +261,7 @@ export function Nav() {
               <path d="m20 20-4-4" />
             </svg>
             <span className="hidden sm:inline">Search</span>
-            <kbd className="hidden sm:inline text-[10px] font-mono border border-on-ink/25 rounded px-1">⌘K</kbd>
+            <kbd className="hidden sm:inline text-xs font-mono border border-on-ink/25 rounded px-1">⌘K</kbd>
           </button>
           {isSupporter && (
             <span className="hidden sm:inline-flex" title={isAdmin ? 'Admin' : 'Supporter'}>

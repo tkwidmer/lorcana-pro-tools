@@ -688,7 +688,7 @@ function MatrixGrid({ items, getCell, minGames, unit }) {
           {items.map(item => (
             <div key={item.key} className={`w-16 ${labeled ? 'h-20 justify-end pb-1' : 'h-16 justify-center'} flex-shrink-0 flex flex-col items-center gap-1`}>
               <ColorPairIcons colors={item.colors} size={labeled ? 16 : 20} />
-              {item.label && <div className="text-[10px] leading-tight text-center text-gray-600 line-clamp-2" title={item.label}>{item.label}</div>}
+              {item.label && <div className="text-xs leading-tight text-center text-gray-600 line-clamp-2" title={item.label}>{item.label}</div>}
             </div>
           ))}
         </div>

@@ -1102,7 +1102,7 @@ export function TournamentLookupPage() {
                           <td className="px-4 py-2.5 text-gray-500 font-medium">{i + 1}</td>
                           <td className="px-4 py-2.5">
                             <span className="inline-flex items-center gap-2 font-medium text-gray-900">
-                              <TeamLogo name={row.name} logoUrl={row.logoUrl} size="h-6 w-6" className="text-[10px]" />
+                              <TeamLogo name={row.name} logoUrl={row.logoUrl} size="h-6 w-6" className="text-xs" />
                               {row.name}
                             </span>
                           </td>
@@ -1137,7 +1137,7 @@ export function TournamentLookupPage() {
                   ← All teams
                 </button>
                 <span className="inline-flex items-center gap-2 font-medium text-gray-900">
-                  <TeamLogo name={selectedTeam.name} logoUrl={selectedTeam.logoUrl} size="h-6 w-6" className="text-[10px]" />
+                  <TeamLogo name={selectedTeam.name} logoUrl={selectedTeam.logoUrl} size="h-6 w-6" className="text-xs" />
                   {selectedTeam.name}
                 </span>
                 <Link to={`/teams/${selectedTeam.slug}`} className="text-sm text-forge-ink hover:underline">Team page →</Link>

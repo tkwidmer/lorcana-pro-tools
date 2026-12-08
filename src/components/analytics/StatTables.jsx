@@ -76,7 +76,7 @@ function MultiCopyBucketCell({ count, wins, colorClass }) {
   return (
     <span className="text-center">
       <span className={`font-semibold ${colorClass}`}>{count}</span>
-      <span className="text-[10px] text-gray-400"> ({winPct}% W)</span>
+      <span className="text-xs text-gray-400"> ({winPct}% W)</span>
     </span>
   )
 }
@@ -85,7 +85,7 @@ export function MultiCopyMulliganTable({ rows, emptyText, cardHref }) {
   if (!rows.length) return <p className="text-sm text-gray-400">{emptyText}</p>
   return (
     <div className="text-sm">
-      <div className="grid text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2" style={{ gridTemplateColumns: '1fr 5rem 6rem 6rem 6rem' }}>
+      <div className="grid text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2" style={{ gridTemplateColumns: '1fr 5rem 6rem 6rem 6rem' }}>
         <span>Card</span>
         <span className="text-center">2+ Copies</span>
         <span className="text-center text-emerald-500">Kept Both</span>
@@ -119,7 +119,7 @@ export function DrawEffectsTable({ games, cardHref }) {
 
   return (
     <div className="text-sm">
-      <div className="grid text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2" style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem 3rem 3rem 3rem 3rem' }}>
+      <div className="grid text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2" style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem 3rem 3rem 3rem 3rem' }}>
         <span>Card</span>
         <span className="text-center text-blue-500">Draw</span>
         <span className="text-center text-purple-500">Discard</span>
@@ -141,7 +141,7 @@ export function DrawEffectsTable({ games, cardHref }) {
           <span className="text-center font-semibold text-pink-500">{c.statModifiers || '—'}</span>
         </div>
       ))}
-      <p className="text-[10px] text-gray-400 mt-1.5">Draw = effect draws · Discard = forced opp discards · +Ink = extra ink · Remove = banished/inkwelled · Exert = opp exerted · Recover = from discard · ±Stat = stat buffs/debuffs</p>
+      <p className="text-xs text-gray-400 mt-1.5">Draw = effect draws · Discard = forced opp discards · +Ink = extra ink · Remove = banished/inkwelled · Exert = opp exerted · Recover = from discard · ±Stat = stat buffs/debuffs</p>
     </div>
   )
 }
@@ -208,7 +208,7 @@ export function ImpactTable({ games, order, cardHref }) {
           <div key={c.fullName} className="flex items-center gap-2 py-1 border-b border-gray-100 last:border-0">
             <span className="font-bold text-gray-900 w-8 text-right flex-shrink-0">{c.playedCount}</span>
             <CardLink name={c.fullName} href={cardHref?.(c.fullName)} className="flex-1 text-gray-700 truncate" />
-            <span className="text-[10px] text-gray-400 flex-shrink-0 text-right whitespace-nowrap">
+            <span className="text-xs text-gray-400 flex-shrink-0 text-right whitespace-nowrap">
               {tags.length ? tags.join(' · ') : 'no impact tracked'}
             </span>
           </div>
@@ -242,12 +242,12 @@ export function DeckStats({ filteredGames, subtitle, cardHref }) {
         </div>
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">Most Mulliganed</h3>
-          <p className="text-[10px] text-gray-400 mb-1.5">Games fully mulliganed · % of games card was in opening hand</p>
+          <p className="text-xs text-gray-400 mb-1.5">Games fully mulliganed · % of games card was in opening hand</p>
           <MulliganTable cardHref={cardHref} rows={topSentBack} emptyText="No mulligan data." metric="sentBack" />
         </div>
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">Most Kept</h3>
-          <p className="text-[10px] text-gray-400 mb-1.5">Games at least one copy kept · % of games card was in opening hand</p>
+          <p className="text-xs text-gray-400 mb-1.5">Games at least one copy kept · % of games card was in opening hand</p>
           <MulliganTable cardHref={cardHref} rows={topKept} emptyText="No mulligan data." metric="kept" />
         </div>
         <div>
@@ -258,7 +258,7 @@ export function DeckStats({ filteredGames, subtitle, cardHref }) {
       {multiCopyMulligan.length > 0 && (
         <div className="mt-6 pt-5 border-t border-gray-100">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Multi-Copy Mulligan</h3>
-          <p className="text-[10px] text-gray-400 mb-2">Games where 2+ copies were in your opening hand: kept both, split (one kept, one sent) or sent both back, with the win rate for each</p>
+          <p className="text-xs text-gray-400 mb-2">Games where 2+ copies were in your opening hand: kept both, split (one kept, one sent) or sent both back, with the win rate for each</p>
           <MultiCopyMulliganTable cardHref={cardHref} rows={multiCopyMulligan} emptyText="No multi-copy mulligan data." />
         </div>
       )}
@@ -273,12 +273,12 @@ export function DeckStats({ filteredGames, subtitle, cardHref }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Most Impactful Cards</h3>
-              <p className="text-[10px] text-gray-400 mb-2">Plays · score: lore + draws + kills + removal + sings</p>
+              <p className="text-xs text-gray-400 mb-2">Plays · score: lore + draws + kills + removal + sings</p>
               <ImpactTable cardHref={cardHref} games={filteredGames} order="desc" />
             </div>
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Least Impactful Cards</h3>
-              <p className="text-[10px] text-gray-400 mb-2">Plays · score: lore + draws + kills + removal + sings</p>
+              <p className="text-xs text-gray-400 mb-2">Plays · score: lore + draws + kills + removal + sings</p>
               <ImpactTable cardHref={cardHref} games={filteredGames} order="asc" />
             </div>
           </div>
@@ -310,7 +310,7 @@ export function CrossGameChallengers({ games, cardHref }) {
     <div>
       <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-3">Challenger Stats</h3>
       <div className="text-sm">
-        <div className="grid text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2" style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem 3rem 4rem' }}>
+        <div className="grid text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2" style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem 3rem 4rem' }}>
           <span>Character</span>
           <span className="text-center">Total</span>
           <span className="text-center text-emerald-600">Survived</span>
@@ -332,7 +332,7 @@ export function CrossGameChallengers({ games, cardHref }) {
           )
         })}
       </div>
-      <p className="text-[10px] text-gray-400 mt-1.5">Cards with 2+ challenges shown · Surv% = attacker survived</p>
+      <p className="text-xs text-gray-400 mt-1.5">Cards with 2+ challenges shown · Surv% = attacker survived</p>
     </div>
   )
 }
@@ -370,7 +370,7 @@ export function CrossGameDefenders({ games, cardHref }) {
     <div>
       <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-3">Your Characters as Defenders</h3>
       <div className="text-sm">
-        <div className="grid text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2" style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem 3rem' }}>
+        <div className="grid text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2" style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem 3rem' }}>
           <span>Character</span>
           <span className="text-center">Targeted</span>
           <span className="text-center text-emerald-600">Tanked</span>
@@ -387,7 +387,7 @@ export function CrossGameDefenders({ games, cardHref }) {
           </div>
         ))}
       </div>
-      <p className="text-[10px] text-gray-400 mt-1.5">Targeted 2+ times · Tanked = survived · 1-shot = banished in one · Multi = required 2+</p>
+      <p className="text-xs text-gray-400 mt-1.5">Targeted 2+ times · Tanked = survived · 1-shot = banished in one · Multi = required 2+</p>
     </div>
   )
 }

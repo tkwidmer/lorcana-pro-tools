@@ -4,6 +4,7 @@ import { InkIcons as ColorPairIcons } from '../components/InkIcons'
 import { winrateCellColor as getWinrateColor } from '../lib/statColors'
 import { archetypeDrift, archetypeMatchupDrift } from '../lib/metaDrift'
 import { aggregateArchetypes, archetypeMatchupSummary, archetypeMatrix, metaShare } from '../lib/metaSynthesis'
+import { RANK_TIERS, ranksAtOrAbove } from '../lib/rankTiers'
 import { PageHeader } from '../components/ui/PageHeader'
 
 const QUEUES = [
@@ -13,16 +14,13 @@ const QUEUES = [
   { id: 'core-bo3', name: 'Core BO3' },
 ]
 
-const RANKS = [
-  { id: 'Iconic', label: 'Iconic' },
-  { id: 'Enchanted', label: 'Enchanted' },
-  { id: 'Legendary', label: 'Legendary' },
-  { id: 'Epic', label: 'Epic' },
-  { id: 'Super Rare', label: 'Super Rare' },
-  { id: 'Rare', label: 'Rare' },
-  { id: 'Uncommon', label: 'Uncommon' },
-  { id: 'Common', label: 'Common' },
-]
+// Rank bands are "this tier and above", as on Meta Synthesis. 'ALL' is every
+// player, which is also what a "Common+" band would be.
+const BANDS = ['ALL', ...RANK_TIERS.filter(t => t.name !== 'Common').map(t => t.name)]
+
+function bandRanks(band) {
+  return band === 'ALL' ? [] : ranksAtOrAbove(band)
+}
 
 const FILTERS_KEY = 'lorcana_winrate_matrix_filters'
 
@@ -42,7 +40,7 @@ function loadStoredFilters() {
     return {
       queue: typeof parsed.queue === 'string' ? parsed.queue : 'core-bo1',
       period: typeof parsed.period === 'string' ? parsed.period : 'all_time',
-      ranks: Array.isArray(parsed.ranks) ? parsed.ranks.filter(r => typeof r === 'string') : [],
+      band: BANDS.includes(parsed.band) ? parsed.band : 'ALL',
     }
   } catch {
     return null
@@ -53,7 +51,7 @@ export function WinrateMatrixPage() {
   const stored = loadStoredFilters()
   const [selectedQueue, setSelectedQueue] = useState(stored?.queue ?? 'core-bo1')
   const [selectedPeriod, setSelectedPeriod] = useState(stored?.period ?? 'all_time')
-  const [selectedRanks, setSelectedRanks] = useState(stored?.ranks ?? [])
+  const [selectedBand, setSelectedBand] = useState(stored?.band ?? 'ALL')
   const [availableWeeks, setAvailableWeeks] = useState([])
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -75,9 +73,9 @@ export function WinrateMatrixPage() {
     localStorage.setItem(FILTERS_KEY, JSON.stringify({
       queue: selectedQueue,
       period: selectedPeriod,
-      ranks: selectedRanks,
+      band: selectedBand,
     }))
-  }, [selectedQueue, selectedPeriod, selectedRanks])
+  }, [selectedQueue, selectedPeriod, selectedBand])
 
   useEffect(() => {
     const loadStats = async () => {
@@ -87,7 +85,7 @@ export function WinrateMatrixPage() {
         const data = await fetchStats({
           queue: selectedQueue,
           period: selectedPeriod,
-          ranks: selectedRanks
+          ranks: bandRanks(selectedBand)
         })
         setStats(data)
         if (data.meta?.availableWeeks) {
@@ -108,7 +106,7 @@ export function WinrateMatrixPage() {
     }
 
     loadStats()
-  }, [selectedQueue, selectedPeriod, selectedRanks])
+  }, [selectedQueue, selectedPeriod, selectedBand])
 
   // Meta Drift fetches each of the last DRIFT_WEEKS weeks for this queue/rank
   // filter straight from duels.ink, so it works on a first visit — no locally
@@ -122,7 +120,7 @@ export function WinrateMatrixPage() {
       try {
         const weeks = await Promise.all(availableWeeks.slice(-DRIFT_WEEKS).map(async week => ({
           week,
-          stats: await fetchStats({ queue: selectedQueue, period: `week:${week.startDate}`, ranks: selectedRanks }),
+          stats: await fetchStats({ queue: selectedQueue, period: `week:${week.startDate}`, ranks: bandRanks(selectedBand) }),
         })))
         if (!cancelled) setDriftWeeks(weeks)
       } catch (err) {
@@ -133,7 +131,7 @@ export function WinrateMatrixPage() {
     }
     loadDrift()
     return () => { cancelled = true }
-  }, [compareOpen, selectedQueue, selectedRanks, availableWeeks])
+  }, [compareOpen, selectedQueue, selectedBand, availableWeeks])
 
   // Change is measured across complete weeks only — the in-progress week's
   // partial sample would skew it.
@@ -328,33 +326,17 @@ export function WinrateMatrixPage() {
         <div>
           <label className="block text-sm font-semibold text-gray-900 mb-3">Rank</label>
           <div className="flex gap-2 flex-wrap">
-            <button
-              onClick={() => setSelectedRanks([])}
-              className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                selectedRanks.length === 0
-                  ? 'bg-gray-900 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-            >
-              All Ranks
-            </button>
-            {RANKS.map(rank => (
+            {BANDS.map(band => (
               <button
-                key={rank.id}
-                onClick={() => {
-                  setSelectedRanks(prev =>
-                    prev.includes(rank.id)
-                      ? prev.filter(r => r !== rank.id)
-                      : [...prev, rank.id]
-                  )
-                }}
+                key={band}
+                onClick={() => setSelectedBand(band)}
                 className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  selectedRanks.includes(rank.id)
+                  selectedBand === band
                     ? 'bg-gray-900 text-white'
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }`}
               >
-                {rank.label}
+                {band === 'ALL' ? 'All Ranks' : `${band}+`}
               </button>
             ))}
           </div>

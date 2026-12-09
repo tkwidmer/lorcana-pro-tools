@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest'
 import {
   rowToState, startTimer, pauseTimer, resetTimer, timerRemainingMs, timerPatch, formatClock,
   timerFromRph, rphClockPatch, rphRoundPatch, featureMatchPatch, swapSidesPatch, winnerIndex, breakHeadline, themeTextColor, DEFAULT_THEME, nameSizeClass, hotkeyAction, deckInks, buildPlayerCard, shortEventName, clearTablePatch, buildStandingsSnapshot, buildBracketSnapshot, buildResultsSnapshot, latestResult, resultLine, parseMeta, metaSlices, metaInks, roundLabel, activeRoundLabel, currentRoundPairings, casterPoints, casterNotesPath, playerRounds, deckCardWidth,
-  featuredPhase, FEATURED_SECONDS, FEATURED_FADE_MS, CLEAR_FEATURED_PATCH,
+  featuredPhase, FEATURED_SECONDS, FEATURED_FADE_MS, CLEAR_FEATURED_PATCH, deckText, buildMatchupsSnapshot, SLOT_OFF,
 } from '../streamOverlay'
 
 const row = (overrides = {}) => ({
-  id: 't1', name: 'Table 1', mode: 'live', theme_fill: '#17171a', theme_accent: '#b5832a', theme_banner: '', event_name: 'Open', event_logo_url: '', sponsor_logo_url: '', sponsor2_logo_url: 'https://x/s2.png', round: 'Top 16', note: 'Top 8 at 5pm', deck_shown: 0, player_card: null, card_shown: false, standings: null, bracket: null, break_panel: '', meta_text: '', meta_players: null, meta_shown: false, lore_track: false, featured_cards: 'fade', hide_cams: true,
+  id: 't1', name: 'Table 1', mode: 'live', theme_fill: '#17171a', theme_accent: '#b5832a', theme_banner: '', event_name: 'Open', event_logo_url: '', sponsor_logo_url: '', sponsor2_logo_url: 'https://x/s2.png', round: 'Top 16', note: 'Top 8 at 5pm', deck_shown: 0, player_card: null, card_shown: false, standings: null, bracket: null, break_panel: '', meta_text: '', meta_players: null, meta_shown: false, matchups: null, matchups_shown: false, lore_track: false, featured_cards: 'fade', hide_cams: true,
   timer_ends_at: null, timer_remaining_ms: 50 * 60 * 1000, rph_event_id: null,
   p1_name: 'Ryan', p1_record: '5-0-2', p1_inks: ['amethyst', 'emerald'], p1_lore: 12, p1_game_wins: 0, p1_decklist: '4 Elsa', p1_featured: 'Elsa', p1_featured_at: '2026-10-31T12:00:00+00:00',
   p2_name: 'Dylan', p2_record: '5-2-0', p2_inks: ['amber'], p2_lore: 7, p2_game_wins: 1, p2_decklist: '', p2_featured: '', p2_featured_at: null,
@@ -40,6 +40,7 @@ describe('streamOverlay row mapping', () => {
     expect(hotkeyAction(key('b'))).toEqual({ toggleMode: true })
     expect(hotkeyAction(key('2'))).toEqual({ toggleDeck: 2 })
     expect(hotkeyAction(key('3'))).toEqual({ toggleCard: true })
+    expect(hotkeyAction(key('5'))).toEqual({ toggleMatchups: true })
     expect(hotkeyAction(key('N'))).toEqual({ nextGame: true })
     expect(hotkeyAction(key('X'))).toEqual({ clearFeatured: true })
     expect(hotkeyAction(key('z'))).toBeNull()
@@ -114,8 +115,30 @@ describe('streamOverlay row mapping', () => {
 
   it('clears the pairing but keeps the event setup', () => {
     const p = clearTablePatch()
-    expect(p).toMatchObject({ p1_name: '', p2_name: '', p1_inks: [], p2_lore: 0, p1_game_wins: 0, p2_decklist: '', p1_featured: '', p2_featured_at: null, deck_shown: 0, card_shown: false, player_card: null, mode: 'live', standings: null, bracket: null, break_panel: '' })
+    expect(p).toMatchObject({ p1_name: '', p2_name: '', p1_inks: [], p2_lore: 0, p1_game_wins: 0, p2_decklist: '', p1_featured: '', p2_featured_at: null, ...SLOT_OFF, player_card: null, mode: 'live', standings: null, bracket: null, matchups: null, break_panel: '' })
     for (const kept of ['event_name', 'event_logo_url', 'sponsor_logo_url', 'sponsor2_logo_url', 'theme_fill', 'theme_accent', 'theme_banner', 'timer_ends_at', 'timer_remaining_ms', 'rph_event_id', 'round', 'note', 'lore_track', 'featured_cards', 'hide_cams']) expect(p).not.toHaveProperty(kept)
+  })
+
+  it('writes a published Play Hub deck into the pairing as decklist text', () => {
+    expect(deckText([{ name: 'Elsa - Snow Queen', count: 4 }, { name: 'Be Prepared', count: 2 }])).toBe('4 Elsa - Snow Queen\n2 Be Prepared')
+    const players = [{ name: 'A', record: '1-0', inks: [] }, { name: 'B', record: '0-1', inks: [] }]
+    expect(featureMatchPatch({ eventName: 'E', round: 'Round 2', players, timer: null, rphEventId: '1', decklists: ['4 Elsa', ''] })).toMatchObject({ p1_decklist: '4 Elsa', p2_decklist: '' })
+    expect(featureMatchPatch({ eventName: 'E', round: 'Round 2', players, timer: null, rphEventId: '1' })).toMatchObject({ p1_decklist: '', p2_decklist: '' })
+  })
+
+  it('snapshots ink pair vs ink pair records, most played pairs first, null where pairs never met', () => {
+    const rel = (id, inks) => ({ player: { id }, user_event_status: { deck_descriptor_label: { parts: [{ value: inks }] } } })
+    const m = (a, b, winner, draw = false) => ({ player_match_relationships: [a, b], winning_player: winner, match_is_intentional_draw: false, match_is_unintentional_draw: draw })
+    const es1 = rel(1, 'emerald,steel'), es2 = rel(2, 'steel,emerald'), as = rel(3, 'amber,sapphire'), ra = rel(4, 'ruby,amethyst')
+    const snap = buildMatchupsSnapshot([m(es1, as, 1), m(es2, as, null, true), m(es1, es2, 2), m(es1, ra, null)], { activePhaseType: 'SWISS', activeRoundNumber: 3 })
+    expect(snap.round).toBe('Round 3')
+    expect(snap.pairs.map(p => p.inks.join('/'))).toEqual(['emerald/steel', 'amber/sapphire', 'amethyst/ruby'])
+    expect(snap.pairs[0]).toMatchObject({ players: 2, wins: 1, losses: 0, draws: 1 })
+    expect(snap.cells[0][1]).toEqual({ wins: 1, losses: 0, draws: 1 })
+    expect(snap.cells[1][0]).toEqual({ wins: 0, losses: 1, draws: 1 })
+    expect(snap.cells[0][0]).toEqual({ wins: 0, losses: 1, draws: 0 }) // a mirror counts once
+    expect(snap.cells[0][2]).toBeNull()
+    expect(buildMatchupsSnapshot([], { activePhaseType: 'SWISS', activeRoundNumber: 1 })).toBeNull()
   })
 
   it('captions the round: the elimination phase in top cut, else Round N', () => {

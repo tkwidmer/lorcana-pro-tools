@@ -286,14 +286,19 @@ export function TournamentLookupPage() {
   const [rosterMode, setRosterMode] = useState(false)
   const [recents, setRecents] = useState(getRecents)
   const [currentEventId, setCurrentEventId] = useState(null)
+  // Player id → Play Hub deck id, once the event publishes its decklists:
+  // { eventId, ids: Map }, for the Notes ↗ links' d1/d2.
+  const [deckIds, setDeckIds] = useState(null)
   const [lastLiveUpdateAt, setLastLiveUpdateAt] = useState(null)
   // Instantiated once so MatchesTab and EliminationBracket share one badge
   // cache — elimination matches also appear in allMatches, so there's real
   // overlap to save on when switching tabs.
   const pairingBadges = usePairingBadges()
   // Caster notes link for one match (Matches tab rows and bracket cards).
-  const notesPathFor = (p1, p2) =>
-    casterNotesPath(p1, p2, (id) => allStandings?.find((e) => String(e.player.id) === String(id))?.match_record ?? '', structure?.eventName, currentEventId)
+  const notesPathFor = (p1, p2) => {
+    const decks = deckIds?.eventId === currentEventId ? [p1, p2].map((p) => deckIds.ids.get(String(p.player.id))) : []
+    return casterNotesPath(p1, p2, (id) => allStandings?.find((e) => String(e.player.id) === String(id))?.match_record ?? '', structure?.eventName, currentEventId, decks)
+  }
 
   // "Tracked Player Activity" ticker — a running, session-only feed of
   // completed matches involving a favorited player or a team member, newest
@@ -457,6 +462,11 @@ export function TournamentLookupPage() {
 
       setStructure(tournamentStructure)
       setCurrentEventId(eventId)
+      if (tournamentStructure?.decklistsPublished) {
+        fetchAllRegistrations(eventId)
+          .then((regs) => setDeckIds({ eventId, ids: new Map(regs.filter((r) => r.deck_id).map((r) => [String(r.user.id), r.deck_id])) }))
+          .catch((e) => console.error('Decklist ids for Notes links:', e)) // the links go without decks
+      }
       setRecents(saveRecent({
         eventId,
         url,

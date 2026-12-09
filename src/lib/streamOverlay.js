@@ -8,7 +8,7 @@ import { resolveColors } from './inkColors'
 import { bracketRoundLabel } from './bracket'
 import { resolveInkName } from './inkColors'
 import { ordinal, seriesCounts } from './resultsArchive'
-import { inksOfRelationship } from './tournamentInks'
+import { inksOfRelationship, inkPairMeta, inkPairMatrix } from './tournamentInks'
 import { matchResultForPlayer } from './tournamentApi'
 
 export const OVERLAY_WIDTH = 1920
@@ -131,6 +131,10 @@ export function rowToState(row) {
     metaText: row.meta_text,
     metaPlayers: row.meta_players,
     metaShown: row.meta_shown,
+    // Ink pair vs ink pair win rates at the linked event (buildMatchupsSnapshot),
+    // and whether the live view is showing them over the cam.
+    matchups: row.matchups,
+    matchupsShown: row.matchups_shown,
     // Lore as a climbing START→WIN track beside each column instead of the
     // big number at the bottom of it.
     loreTrack: row.lore_track,
@@ -273,8 +277,9 @@ export function currentRoundPairings(matches, standings) {
 // clock and the event link come from RPH; lore, game wins and decklists
 // start fresh (the old pair's lists would be wrong) and no deck is shown;
 // inks are the players' submitted decks' inks where the event shows them
-// (deck_descriptor_label), else cleared like the decklists.
-export function featureMatchPatch({ eventName, round, players, timer, rphEventId, playerCard = null }) {
+// (deck_descriptor_label), else cleared. Decklists are each player's
+// published Play Hub deck (deckText()), '' where none is published.
+export function featureMatchPatch({ eventName, round, players, timer, rphEventId, playerCard = null, decklists = ['', ''] }) {
   return {
     ...(timer ? timerPatch(timer) : {}),
     rph_event_id: rphEventId,
@@ -282,11 +287,21 @@ export function featureMatchPatch({ eventName, round, players, timer, rphEventId
     card_shown: false,
     event_name: eventName,
     round,
-    p1_name: players[0].name, p1_record: players[0].record, p1_inks: players[0].inks ?? [], p1_lore: 0, p1_game_wins: 0, p1_decklist: '', p1_featured: '', p1_featured_at: null,
-    p2_name: players[1].name, p2_record: players[1].record, p2_inks: players[1].inks ?? [], p2_lore: 0, p2_game_wins: 0, p2_decklist: '', p2_featured: '', p2_featured_at: null,
+    p1_name: players[0].name, p1_record: players[0].record, p1_inks: players[0].inks ?? [], p1_lore: 0, p1_game_wins: 0, p1_decklist: decklists[0], p1_featured: '', p1_featured_at: null,
+    p2_name: players[1].name, p2_record: players[1].record, p2_inks: players[1].inks ?? [], p2_lore: 0, p2_game_wins: 0, p2_decklist: decklists[1], p2_featured: '', p2_featured_at: null,
     deck_shown: 0,
   }
 }
+
+// A Play Hub deck's cards (deckSummary().cards) as the "4 Name" lines a
+// pasted decklist uses, so it lands in pN_decklist like one.
+export function deckText(cards) {
+  return cards.map(c => `${c.count} ${c.name}`).join('\n')
+}
+
+// The slot over the gameplay cam holds one thing at a time: a patch that
+// shows one spreads this first.
+export const SLOT_OFF = { deck_shown: 0, card_shown: false, meta_shown: false, matchups_shown: false }
 
 const SIDE_FIELDS = ['name', 'record', 'inks', 'lore', 'game_wins', 'decklist', 'featured', 'featured_at']
 
@@ -295,7 +310,7 @@ const SIDE_FIELDS = ['name', 'record', 'inks', 'lore', 'game_wins', 'decklist', 
 // event name, logos, theme, timer, linked RPH event, round and note stay —
 // they're the operator's setup for the event, not the pairing's.
 export function clearTablePatch() {
-  const patch = { mode: 'live', deck_shown: 0, card_shown: false, meta_shown: false, player_card: null, standings: null, bracket: null, break_panel: '' }
+  const patch = { mode: 'live', ...SLOT_OFF, player_card: null, standings: null, bracket: null, matchups: null, break_panel: '' }
   for (const n of [1, 2]) {
     Object.assign(patch, { [`p${n}_name`]: '', [`p${n}_record`]: '', [`p${n}_inks`]: [], [`p${n}_lore`]: 0, [`p${n}_game_wins`]: 0, [`p${n}_decklist`]: '', [`p${n}_featured`]: '', [`p${n}_featured_at`]: null })
   }
@@ -334,6 +349,24 @@ export const STANDINGS_ROWS = 16
 
 // The standings as the notes and the break screen show them, from the
 // round's standings and the event structure: every ranked player.
+// The linked event's ink pairs against each other, for the break screen or
+// over the cam: the MATCHUP_PAIRS most played pairs (inkPairMeta, so the
+// whole field's players and record against other pairs, mirrors left out)
+// and `cells[row][col]`, the row pair's record against the column pair
+// (inkPairMatrix, the diagonal counting mirrors), null where they never met.
+// Null when no match carries both players' inks.
+export const MATCHUP_PAIRS = 8
+export function buildMatchupsSnapshot(matches, structure) {
+  const pairs = inkPairMeta(matches).slice(0, MATCHUP_PAIRS)
+  if (pairs.length === 0) return null
+  const matrix = inkPairMatrix(matches)
+  return {
+    round: activeRoundLabel(structure),
+    pairs: pairs.map(p => ({ inks: p.inks, players: p.players, wins: p.wins, losses: p.losses, draws: p.draws })),
+    cells: pairs.map(a => pairs.map(b => matrix.get(`${a.key}|${b.key}`) ?? null)),
+  }
+}
+
 export function buildStandingsSnapshot(allStandings, structure) {
   const round = roundLabel(structure)
   const rows = [...allStandings]
@@ -606,6 +639,7 @@ export const HOTKEYS = {
   1: { toggleDeck: 1 }, 2: { toggleDeck: 2 },
   3: { toggleCard: true },
   4: { toggleMeta: true },
+  5: { toggleMatchups: true },
   n: { nextGame: true },
   x: { clearFeatured: true },
 }

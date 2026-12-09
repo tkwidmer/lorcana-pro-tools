@@ -7,7 +7,7 @@
 
 const GAME_LOOKBACK_MS = 3 * 60 * 60 * 1000
 
-export const NOTE_MAX = 500
+export const NOTE_MAX = 2000
 
 export function flagKey(flag) {
   return `${flag.kind}:${flag.duels_id}`

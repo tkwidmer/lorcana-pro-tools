@@ -20,22 +20,30 @@ export function ReviewSharedPage() {
   }, [token])
 
   const resolved = useMemo(() => resolveFlags(flags ?? [], []), [flags])
+  const active = resolved.filter(f => !f.archived_at)
+  const archived = resolved.filter(f => f.archived_at)
 
   return (
     <div className="w-full px-6 py-8">
       <PageHeader
         title="Review Queue"
         description="Games a player flagged to go through with you, each with its duels.ink replay and their notes."
-        actions={resolved.some(f => f.replayLink) && (
-          <Button onClick={() => navigator.clipboard.writeText(shareText(resolved)).then(() => setCopied(true))}>
+        actions={active.some(f => f.replayLink) && (
+          <Button onClick={() => navigator.clipboard.writeText(shareText(active)).then(() => setCopied(true))}>
             {copied ? 'Copied' : 'Copy all replay links'}
           </Button>
         )}
       />
       {error && <p className="text-red-700">{error}</p>}
       {flags === null && <p className="text-gray-600">This link isn't shared anymore. Ask the player for a new one.</p>}
-      {flags?.length === 0 && <p className="text-gray-600">Nothing flagged right now.</p>}
-      {resolved.length > 0 && <ReviewFlagList flags={resolved} noReplay="Replay not available yet" />}
+      {flags && active.length === 0 && <p className="text-gray-600">Nothing flagged right now.</p>}
+      {active.length > 0 && <ReviewFlagList flags={active} noReplay="Replay not available yet" />}
+      {archived.length > 0 && (
+        <details className="mt-6">
+          <summary className="cursor-pointer font-display uppercase tracking-wide text-gray-900 mb-2">Archived ({archived.length})</summary>
+          <ReviewFlagList flags={archived} noReplay="Replay not available yet" />
+        </details>
+      )}
     </div>
   )
 }

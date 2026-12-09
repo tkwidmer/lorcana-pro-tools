@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { flagKey } from '../lib/reviewFlags'
 import { buildCardIdToCard } from '../lib/cardIdResolver'
+import { deckInks } from '../lib/streamOverlay'
 import { useCards } from '../hooks/useCards'
 import { CardGrid } from './CardGrid'
 import { Button } from './ui/Button'
@@ -17,12 +18,16 @@ export function ReviewFlagList({ flags, noReplay, renderNote, renderActions }) {
 
   return (
     <ul className="divide-y divide-gray-200 border border-gray-200 rounded bg-white">
-      {flags.map(f => (
+      {flags.map(f => {
+        const entries = f.deckCards && deckEntries(f.deckCards, cardById)
+        return (
         <li key={flagKey(f)} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 font-semibold text-gray-900">
               {f.oppName ? (
                 <>
+                  {/* Your inks that game, read off its decklist. */}
+                  {entries && <InkIcons colors={deckInks(entries.filter(e => e.card))} size={16} sort />}
                   <span className={f.result === 'win' ? 'text-green-700' : 'text-red-700'}>{f.result}</span>
                   <span>vs {f.oppName}</span>
                   <InkIcons colors={f.oppColors} size={16} />
@@ -43,14 +48,15 @@ export function ReviewFlagList({ flags, noReplay, renderNote, renderActions }) {
             <span className="text-xs text-gray-500">{noReplay}</span>
           )}
           {renderActions?.(f)}
-          {f.deckCards && (
+          {entries && (
             <details className="w-full">
               <summary className="cursor-pointer text-sm text-gray-600">Decklist</summary>
-              <CardGrid entries={deckEntries(f.deckCards, cardById)} small className="mt-2 grid grid-cols-6 sm:grid-cols-8 md:grid-cols-12 gap-1.5" />
+              <CardGrid entries={entries} small className="mt-2 grid grid-cols-6 sm:grid-cols-8 md:grid-cols-12 gap-1.5" />
             </details>
           )}
         </li>
-      ))}
+        )
+      })}
     </ul>
   )
 }

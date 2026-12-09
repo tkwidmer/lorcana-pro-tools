@@ -467,6 +467,7 @@ function ArchetypeMatrix({ rows, cells, showWinRate, structure }) {
                   const mirror = row.key === col.key
                   const decided = rec && rec.wins + rec.losses
                   const wr = decided ? (rec.wins / decided) * 100 : null
+                  const showPct = !mirror && showWinRate && wr != null
                   return (
                     <td
                       key={col.key}
@@ -475,8 +476,8 @@ function ArchetypeMatrix({ rows, cells, showWinRate, structure }) {
                     >
                       {rec && (
                         <>
-                          <div className="font-mono font-semibold text-gray-900">{mirror ? '—' : showWinRate && wr != null ? `${Math.round(wr)}%` : record(rec)}</div>
-                          <div className="text-xs text-gray-500">{rec.wins + rec.losses + rec.draws}</div>
+                          <div className="font-mono font-semibold text-gray-900">{mirror ? '—' : showPct ? `${Math.round(wr)}%` : record(rec)}</div>
+                          <div className="text-xs text-gray-500 font-mono">{showPct ? record(rec) : rec.wins + rec.losses + rec.draws}</div>
                         </>
                       )}
                     </td>
@@ -488,7 +489,7 @@ function ArchetypeMatrix({ rows, cells, showWinRate, structure }) {
         </table>
       </div>
       <p className="text-xs text-gray-500">
-        Each cell is the row archetype's record against the column archetype, with the number of finished matches below; the diagonal counts mirrors. Win % and Record are each archetype's matches against the others (mirrors left out). {showWinRate ? 'Win rates leave draws out. Small samples swing hard.' : 'Win rates show once a round of this format is complete.'}
+        Each cell is the row archetype's win rate against the column archetype with its record below (before win rates show, the record with the number of finished matches below); the diagonal counts mirrors. Win % and Record are each archetype's matches against the others (mirrors left out). {showWinRate ? 'Win rates leave draws out. Small samples swing hard.' : 'Win rates show once a round of this format is complete.'}
       </p>
       <ShareDownloadLink render={(video) => renderArchetypeMatrixShareImage({ rows, cells, structure, showWinRate, video })} filename={shareFilename(structure, `${structure.gameplayFormat.toLowerCase().replace(/ /g, '-')}-archetype-matchups`)} />
     </div>

@@ -13,7 +13,8 @@ import { ReviewFlagList } from '../components/ReviewFlagList'
 // chrome.storage; bridge.js answers this page's `lorcana_review_request` with
 // `lorcana_review_queue`, and this page saves them to the account, then acks
 // so the extension drops them. A share link shows the same list to a coach
-// (ReviewSharedPage).
+// (ReviewSharedPage). Archive takes a game out of the queue without deleting
+// it; the coach still sees it under Archived.
 export function ReviewPage() {
   const { user, isLoading } = useAuth()
   const userId = user?.id
@@ -47,7 +48,9 @@ export function ReviewPage() {
     return () => window.removeEventListener('message', onMessage)
   }, [userId, reload])
 
-  const from = flags ? historyFrom(flags) : null
+  // Archived flags already carry what history resolved, so only the active
+  // ones set how far back to fetch.
+  const from = flags ? historyFrom(flags.filter(f => !f.archived_at)) : null
   useEffect(() => {
     if (!hasToken || !from) return
     fetchAllMatchHistory({ limit: 250, maxPages: Infinity, from })
@@ -56,6 +59,8 @@ export function ReviewPage() {
   }, [hasToken, from])
 
   const resolved = useMemo(() => resolveFlags(flags ?? [], rows), [flags, rows])
+  const active = resolved.filter(f => !f.archived_at)
+  const archived = resolved.filter(f => f.archived_at)
 
   // Save what history resolved onto the flags, so the coach's view has it.
   useEffect(() => {
@@ -65,7 +70,12 @@ export function ReviewPage() {
   }, [resolved, userId, reload])
 
   const copy = (text, key) => navigator.clipboard.writeText(text).then(() => setCopied(key))
-  const remove = (flag) => removeFlag(userId, flag).then(reload).catch(fail)
+  const setArchived = (flag, archived) => updateFlag(userId, flag, { archived_at: archived ? new Date().toISOString() : null })
+    .then(reload).catch(fail)
+  const remove = (flag) => {
+    if (!window.confirm('Delete this game from your review queue for good? Your coach will no longer see it.')) return
+    removeFlag(userId, flag).then(reload).catch(fail)
+  }
   const saveNote = (flag) => updateFlag(userId, flag, { note: editing.note.trim() })
     .then(() => { setEditing(null); return reload() })
     .catch(fail)
@@ -87,6 +97,8 @@ export function ReviewPage() {
     f.note && <p className="text-sm text-gray-700 whitespace-pre-line">{f.note}</p>
   )
 
+  const noReplay = hasToken ? 'Replay not in your history yet' : 'Replay needs your duels.ink token'
+
   const renderActions = (f) => (
     <>
       {editing?.key !== flagKey(f) && (
@@ -94,7 +106,14 @@ export function ReviewPage() {
           {f.note ? 'Edit note' : 'Add note'}
         </Button>
       )}
-      <Button size="sm" variant="danger" onClick={() => remove(f)}>Remove</Button>
+      {f.archived_at ? (
+        <>
+          <Button size="sm" variant="quiet" onClick={() => setArchived(f, false)}>Restore</Button>
+          <Button size="sm" variant="danger" onClick={() => remove(f)}>Delete</Button>
+        </>
+      ) : (
+        <Button size="sm" onClick={() => setArchived(f, true)}>Archive</Button>
+      )}
     </>
   )
 
@@ -103,8 +122,8 @@ export function ReviewPage() {
       <PageHeader
         title="Review Queue"
         description="Games you flagged in the InkbornForge extension, with their duels.ink replays, ready to go through with a coach."
-        actions={resolved.some(f => f.replayLink) && (
-          <Button onClick={() => copy(shareText(resolved), 'all')}>
+        actions={active.some(f => f.replayLink) && (
+          <Button onClick={() => copy(shareText(active), 'all')}>
             {copied === 'all' ? 'Copied' : 'Copy all replay links'}
           </Button>
         )}
@@ -125,7 +144,7 @@ export function ReviewPage() {
           <h2 className="font-display uppercase tracking-wide text-gray-900">Share with your coach</h2>
           {shareUrl ? (
             <>
-              <p className="text-sm text-gray-600 mb-2">Anyone with this link sees your queue as it is now, notes included, without signing in.</p>
+              <p className="text-sm text-gray-600 mb-2">Anyone with this link sees your queue as it is now, notes and archived games included, without signing in.</p>
               <div className="flex flex-wrap items-center gap-2">
                 <Input readOnly value={shareUrl} onFocus={e => e.target.select()} className="flex-1 min-w-64" />
                 <Button variant="primary" onClick={() => copy(shareUrl, 'share')}>{copied === 'share' ? 'Copied' : 'Copy link'}</Button>
@@ -141,19 +160,19 @@ export function ReviewPage() {
         </div>
       )}
 
-      {flags?.length === 0 && (
-        <p className="text-gray-600">
-          Nothing flagged yet. On a duels.ink game or replay, open the <Link to="/extension" className="underline">InkbornForge extension</Link> and press Flag for review.
+      {flags && active.length === 0 && (
+        <p className="text-gray-600 mb-6">
+          Nothing in your queue. On a duels.ink game or replay, open the <Link to="/extension" className="underline">InkbornForge extension</Link> and press Flag for review.
         </p>
       )}
 
-      {resolved.length > 0 && (
-        <ReviewFlagList
-          flags={resolved}
-          noReplay={hasToken ? 'Replay not in your history yet' : 'Replay needs your duels.ink token'}
-          renderNote={renderNote}
-          renderActions={renderActions}
-        />
+      {active.length > 0 && <ReviewFlagList flags={active} noReplay={noReplay} renderNote={renderNote} renderActions={renderActions} />}
+
+      {archived.length > 0 && (
+        <details className="mt-6">
+          <summary className="cursor-pointer font-display uppercase tracking-wide text-gray-900 mb-2">Archived ({archived.length})</summary>
+          <ReviewFlagList flags={archived} noReplay={noReplay} renderNote={renderNote} renderActions={renderActions} />
+        </details>
       )}
     </div>
   )

@@ -1,5 +1,5 @@
 // Games flagged for review from the extension popup. A flag is
-// `{ kind: 'game' | 'replay', duels_id, note, created_at }`: the id from a
+// `{ kind: 'game' | 'replay', duels_id, note, created_at, archived_at }`: the id from a
 // duels.ink /game/<id> or /replay/<id> tab. Match history rows carry both ids
 // (game_id, replay_id), so either kind finds its game and its replay link.
 // What the owner's history resolves is saved on the flag (replay_id, result,

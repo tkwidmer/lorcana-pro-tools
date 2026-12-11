@@ -17,7 +17,8 @@ routes, so a new proxy should follow the same shape rather than improvising.
 
 Before adding an endpoint to, or modifying, any file in `api/`: `duels.ts`
 (every duels.ink call, `?endpoint=`), `tournament.ts` (Ravensburger,
-`?type=`), `card-image.ts` (a host-allow-listed image proxy),
+`?type=`), `card-image.ts` (a host-allow-listed image proxy), `postal.ts`
+(GeoNames postal code lookup, which adds a server-held account name),
 `tournament-history.ts`, `metafy.ts`, `duels-tokens.ts`,
 `discord-interactions.ts`, `discord-tournament-tick.ts`,
 `subscribe-substack.ts`. The last six are not proxies (they read and write

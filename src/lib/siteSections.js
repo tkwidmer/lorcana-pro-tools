@@ -54,7 +54,7 @@ export const SECTIONS = [
         path: '/set-championships',
         name: 'Set Championships',
         icon: 'pin',
-        description: 'Upcoming US Set Championships on Play Hub, Local Qualifiers and regular ones, by state or by distance from your ZIP code, with entry fee and open seats.',
+        description: 'Upcoming Set Championships on Play Hub worldwide, Local Qualifiers and regular ones, by country, region or distance from your postal code, with entry fee and open seats.',
       },
     ],
   },

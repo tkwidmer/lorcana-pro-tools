@@ -76,4 +76,53 @@ describe('coachingLog', () => {
     expect(canAttach({ ...flag, kind: 'replay' })).toBe(true)
     expect(gameFromFlag({ ...flag, replay_id: 'r1' })).not.toHaveProperty('archived_at')
   })
+
+  it('saves the time typed as that local moment', () => {
+    const row = rowFromForm({ ...emptyForm(new Date()), title: 'x', session_at: '2026-12-05T19:30' })
+    expect(row.session_at).toBe(new Date(2026, 11, 5, 19, 30).toISOString())
+  })
+
+  it('keeps attached games and the order of lists through save', () => {
+    const games = [{ kind: 'replay', duels_id: 'r9' }]
+    const row = rowFromForm({ ...emptyForm(new Date()), title: 'x', games, takeaways: ['b', 'a'], action_items: [{ text: 'two', done: false }, { text: 'one', done: true }] })
+    expect(row.games).toBe(games)
+    expect(row.takeaways).toEqual(['b', 'a'])
+    expect(row.action_items.map(a => a.text)).toEqual(['two', 'one'])
+  })
+
+  it('refuses a title that is only spaces', () => {
+    expect(() => rowFromForm({ ...emptyForm(new Date()), title: '   ' })).toThrow('title')
+  })
+
+  it('does not reorder the list it sorts', () => {
+    const all = [session({ id: 'old', session_at: '2026-10-01T00:00:00.000Z' }), session({ id: 'new' })]
+    sortSessions(all)
+    expect(all.map(s => s.id)).toEqual(['old', 'new'])
+  })
+
+  it('treats a blank search as no search and matches part of a word', () => {
+    const all = [session()]
+    expect(filterSessions(all, '   ')).toBe(all)
+    expect(filterSessions(all, 'mull ruby')).toEqual(all)
+    expect(filterSessions(all, 'turn-2')).toEqual(all)
+  })
+
+  it('counts nothing open on a session without action items', () => {
+    const bare = session({ action_items: [] })
+    expect(openCount(bare)).toBe(0)
+    expect(openActionItems([bare])).toEqual([])
+  })
+
+  it('unticks a done item and keeps open items pointing at their own place', () => {
+    const s = session({ action_items: [{ text: 'a', done: false }, { text: 'b', done: true }, { text: 'c', done: false }] })
+    expect(toggleActionItem(s, 1)[1].done).toBe(false)
+    const [group] = openActionItems([s])
+    expect(group.items.map(i => i.index)).toEqual([0, 2])
+    expect(toggleActionItem(s, group.items[1].index).map(a => a.done)).toEqual([false, true, true])
+  })
+
+  it('copies exactly the saved columns of a flag', () => {
+    const flag = { kind: 'replay', duels_id: 'r1', note: 'n', created_at: 't', replay_id: null, result: 'win', opp_name: 'Mara', opp_colors: 'Ruby/Amethyst', decklist: [{ cardId: 'c', count: 4 }], archived_at: 'x', row: {}, replayLink: 'l' }
+    expect(Object.keys(gameFromFlag(flag)).sort()).toEqual(['created_at', 'decklist', 'duels_id', 'kind', 'note', 'opp_colors', 'opp_name', 'replay_id', 'result'])
+  })
 })

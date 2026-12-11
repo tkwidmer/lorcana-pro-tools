@@ -37,6 +37,8 @@ export function SetChampionshipsPage() {
   const zip = params.get('zip') ?? ''
   const state = params.get('state') ?? ''
   const radius = Number(params.get('miles')) || 50
+  // Nearest first once a ZIP code gives an origin, unless ?sort=date.
+  const sort = params.get('sort') === 'date' ? 'date' : 'distance'
 
   // Which kinds to show: Local Qualifiers unless switched off (?lq=0),
   // regular Set Championships when switched on (?regular=1).
@@ -75,7 +77,7 @@ export function SetChampionshipsPage() {
   const kinds = KINDS.map(([kind]) => kind).filter((kind) => shown[kind])
   const events = kinds.every((kind) => loaded[kind]) ? kinds.flatMap((kind) => loaded[kind]) : null
   const states = events ? [...new Set(events.map((e) => e.state))].sort() : []
-  const rows = events ? filterSetChamps(events, { state, origin, radius }) : []
+  const rows = events ? filterSetChamps(events, { state, origin, radius, sort }) : []
 
   return (
     <div className="w-full px-6 py-8">
@@ -100,6 +102,13 @@ export function SetChampionshipsPage() {
           <span className="block mb-1">Within</span>
           <Select value={radius} onChange={(e) => setParam('miles', e.target.value)} disabled={!origin}>
             {RADII.map((r) => <option key={r} value={r}>{r} miles</option>)}
+          </Select>
+        </label>
+        <label className="text-sm text-gray-600">
+          <span className="block mb-1">Sort by</span>
+          <Select value={origin ? sort : 'date'} onChange={(e) => setParam('sort', e.target.value === 'date' ? 'date' : '')} disabled={!origin}>
+            <option value="distance">Distance, nearest first</option>
+            <option value="date">Date, soonest first</option>
           </Select>
         </label>
         <label className="text-sm text-gray-600">

@@ -42,12 +42,14 @@ export function milesBetween(a, b) {
 }
 
 // Events in `state` (when given) and within `radius` miles of `origin` (when
-// given), each with its `miles` from the origin. Nearest first with an
-// origin, soonest first without.
-export function filterSetChamps(events, { state = '', origin = null, radius = Infinity } = {}) {
+// given), each with its `miles` from the origin. `sort` is 'distance'
+// (nearest first, needs an origin) or 'date' (soonest first); without an
+// origin the order is always by date.
+export function filterSetChamps(events, { state = '', origin = null, radius = Infinity, sort = 'distance' } = {}) {
+  if (sort !== 'distance' && sort !== 'date') throw new Error(`Unknown sort: ${sort}`)
   const rows = events
     .filter((e) => !state || e.state === state)
     .map((e) => ({ ...e, miles: origin ? milesBetween(origin, e) : null }))
     .filter((e) => e.miles === null || e.miles <= radius)
-  return rows.sort((a, b) => (origin ? a.miles - b.miles : 0) || a.start.localeCompare(b.start))
+  return rows.sort((a, b) => (origin && sort === 'distance' ? a.miles - b.miles : 0) || a.start.localeCompare(b.start))
 }

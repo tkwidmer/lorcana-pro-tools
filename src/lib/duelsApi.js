@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient'
 import { tcgplayerSnapshot } from './cardPrices'
+import { decompressGzip } from './parseGamelog'
 
 // duels.ink API tokens are stored server-side in Supabase (api/duels-tokens.ts
 // + supabase/migrations/004_duels_api_tokens.sql, 005_duels_api_tokens_crypto_functions.sql),
@@ -333,6 +334,14 @@ export async function fetchGamelogBuffer(gameId) {
   if (!res.ok) throw new Error(`Failed to fetch gamelog: ${res.status}`)
 
   return res.arrayBuffer()
+}
+
+// A duels.ink replay file (public, no token): gameId, perspective, playerNames,
+// winner, decklist, baseSnapshot, logs.
+export async function fetchReplay(replayId) {
+  const res = await fetch(`/api/duels?endpoint=replay&id=${encodeURIComponent(replayId)}`)
+  if (!res.ok) throw new Error(`Failed to fetch replay: ${res.status}`)
+  return JSON.parse(await decompressGzip(await res.arrayBuffer()))
 }
 
 export async function fetchDeck(id) {

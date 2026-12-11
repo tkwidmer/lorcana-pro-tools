@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { getToken, subscribeTokens, fetchAllMatchHistory } from '../lib/duelsApi'
-import { NOTE_MAX, flagKey, flagsFromLinks, historyFrom, resolveFlags, detailsToSave, shareText } from '../lib/reviewFlags'
+import { getToken, subscribeTokens, fetchAllMatchHistory, fetchReplay } from '../lib/duelsApi'
+import { NOTE_MAX, flagKey, flagsFromLinks, detailsFromReplay, historyFrom, resolveFlags, detailsToSave, shareText } from '../lib/reviewFlags'
 import { loadFlags, addFlags, updateFlag, removeFlag, loadShareToken, createShareToken, deleteShareToken } from '../lib/reviewFlagsStore'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Button } from '../components/ui/Button'
@@ -79,6 +79,14 @@ export function ReviewPage() {
     setError(null)
     addFlags(userId, pasted).then(() => { setLinks(''); return reload() }).catch(fail)
   }
+  // A replay flag resolves from its own replay file: no token, any age.
+  useEffect(() => {
+    const pending = (flags ?? []).filter(f => f.kind === 'replay' && f.opp_name == null)
+    if (pending.length === 0) return
+    Promise.all(pending.map(f => fetchReplay(f.duels_id).then(replay => updateFlag(userId, f, detailsFromReplay(replay)))))
+      .then(reload).catch(fail)
+  }, [flags, userId, reload])
+
   const copy = (text, key) => navigator.clipboard.writeText(text).then(() => setCopied(key))
   const setArchived = (flag, archived) => updateFlag(userId, flag, { archived_at: archived ? new Date().toISOString() : null })
     .then(reload).catch(fail)

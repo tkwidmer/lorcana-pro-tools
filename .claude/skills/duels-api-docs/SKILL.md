@@ -15,7 +15,7 @@ Before implementing or debugging anything involving:
 - `src/lib/duelsApi.js`, `src/lib/parseGamelog.js`
 - `api/duels.ts` — the single consolidated serverless proxy for every
   duels.ink endpoint, dispatched by `?endpoint=` (`match-history`, `gamelog`,
-  `deck`, `stats`). A new duels.ink endpoint joins its `HANDLERS` map.
+  `replay`, `deck`, `stats`, `prices`). A new duels.ink endpoint joins its `HANDLERS` map.
 - Anything referencing duels.ink request/response shapes, auth, or new
   endpoints not already documented in this repo
 

@@ -69,6 +69,23 @@ export function detailsToSave(resolved) {
     }))
 }
 
+// The columns to save on a replay flag from its duels.ink replay file, which
+// alone names the players, the winner and the deck of whoever saved it (the
+// file's `perspective`), so a pasted replay of any age, or someone else's,
+// resolves without match history.
+export function detailsFromReplay(replay) {
+  const me = replay.perspective
+  const counts = new Map()
+  for (const cardId of replay.decklist) counts.set(cardId, (counts.get(cardId) ?? 0) + 1)
+  return {
+    replay_id: replay.baseSnapshot.replayId,
+    result: replay.winner == null ? null : replay.winner === me ? 'win' : 'loss',
+    opp_name: replay.playerNames[me === 1 ? 2 : 1],
+    opp_colors: replay.baseSnapshot.coinTossInks.opponentInks.map(i => i[0].toUpperCase() + i.slice(1)).join('/'),
+    decklist: [...counts].map(([cardId, count]) => ({ cardId, count })),
+  }
+}
+
 // Plain text for a coach: one line per flag with a replay link.
 export function shareText(resolved) {
   return resolved

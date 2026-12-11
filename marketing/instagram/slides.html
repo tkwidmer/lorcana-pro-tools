@@ -1,0 +1,98 @@
+<!doctype html>
+<!-- Instagram carousel, 4:5. Each .slide is 1080x1350; render.mjs writes one JPG per slide. -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+  :root { --ink:#17171a; --ink2:#232328; --line:#34343b; --paper:#f2f1ee; --muted:#a3a29d; --forge:#d6a24a; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #000; }
+  .slide { width: 1080px; height: 1350px; position: relative; overflow: hidden; color: var(--paper);
+    background: linear-gradient(135deg, #1d1d22, var(--ink)); border-top: 8px solid var(--forge);
+    padding: 64px 72px; font-family: "Source Sans 3", sans-serif; display: flex; flex-direction: column; }
+  .d { font-family: Oswald, sans-serif; text-transform: uppercase; }
+  .head { display: flex; align-items: center; gap: 18px; }
+  .mark { width: 60px; height: 60px; background: #fff; border-radius: 4px; }
+  .head .name { font-size: 32px; font-weight: 600; letter-spacing: .12em; }
+  .head .n { margin-left: auto; font-size: 26px; color: var(--muted); letter-spacing: .1em; }
+  .kicker { margin-top: 64px; font-size: 26px; font-weight: 500; letter-spacing: .22em; color: var(--forge); }
+  h1 { font-family: Oswald, sans-serif; text-transform: uppercase; font-weight: 700; font-size: 104px; line-height: 1.02; letter-spacing: .01em; margin-top: 14px; }
+  h1 em { font-style: normal; color: var(--forge); }
+  .sub { margin-top: 24px; font-size: 36px; line-height: 1.3; color: #d5d2cb; max-width: 900px; margin-bottom: 40px; }
+  .shot { margin-top: auto; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 6px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6); background: var(--paper); }
+  .shot img { position: absolute; max-width: none; }
+  .shot.fade::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 120px; background: linear-gradient(90deg, transparent, var(--paper)); }
+  .foot { margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 28px; letter-spacing: .1em; }
+  .foot .l { color: var(--muted); } .foot .r { color: var(--forge); font-weight: 600; }
+  /* cover + cta */
+  .big { margin-top: auto; }
+  .big h1 { font-size: 124px; }
+  .bigmark { width: 190px; height: 190px; background: #fff; border-radius: 8px; margin-bottom: 40px; }
+  .chips { display: flex; gap: 10px; margin-top: 44px; }
+  .chips span { border: 1px solid var(--line); background: var(--ink2); padding: 10px 16px; font-size: 22px; letter-spacing: .1em; border-radius: 4px; }
+  .url { font-size: 92px; font-weight: 700; color: var(--forge); letter-spacing: .02em; margin-top: 36px; }
+  ul { list-style: none; padding: 0; margin-top: 44px; font-size: 38px; line-height: 1.3; }
+  li { padding: 20px 0; border-top: 1px solid var(--line); display: flex; gap: 22px; }
+  li b { font-family: Oswald, sans-serif; color: var(--forge); font-weight: 600; min-width: 56px; }
+</style>
+
+<section class="slide">
+  <div class="head"><img class="mark" src="../../public/inkborn_forge_mark.png"><span class="d name">InkbornForge</span><span class="d n">01 / 06</span></div>
+  <div class="big">
+    <img class="bigmark" src="../../public/inkborn_forge_mark.png">
+    <div class="d kicker" style="margin-top:0">Disney Lorcana</div>
+    <h1>Competitive tools, <em>forged</em> for players</h1>
+    <div class="chips d"><span>Meta</span><span>Deckbuilding</span><span>Coaching</span><span>Tournaments</span><span>Streaming</span></div>
+  </div>
+  <div class="foot d"><span class="l">Swipe →</span><span class="r">inkbornforge.com</span></div>
+</section>
+
+<section class="slide">
+  <div class="head"><img class="mark" src="../../public/inkborn_forge_mark.png"><span class="d name">InkbornForge</span><span class="d n">02 / 06</span></div>
+  <div class="d kicker">Winrate Matrix</div>
+  <h1>Know the <em>matchup</em> before you sit down</h1>
+  <p class="sub">Head-to-head win rates for every archetype on duels.ink, by queue, week and rank.</p>
+  <div class="shot" style="height:500px"><img src="../../docs/screenshots/winrate-matrix-rank-after.png" style="width:1747px;left:-30px;top:-750px"></div>
+  <div class="foot d"><span class="l">Free</span><span class="r">inkbornforge.com/winrate-matrix</span></div>
+</section>
+
+<section class="slide">
+  <div class="head"><img class="mark" src="../../public/inkborn_forge_mark.png"><span class="d name">InkbornForge</span><span class="d n">03 / 06</span></div>
+  <div class="d kicker">DLC Hub · Worlds Hub</div>
+  <h1>Every major, <em>live</em></h1>
+  <p class="sub">Standings with the top cut, pairings, the bracket and the meta by ink pair, as the rounds finish.</p>
+  <div class="shot" style="height:670px"><img src="../../docs/screenshots/dlc-hub-standings.png" style="width:1586px;left:-26px;top:-316px"></div>
+  <div class="foot d"><span class="l">Free</span><span class="r">inkbornforge.com/dlc</span></div>
+</section>
+
+<section class="slide">
+  <div class="head"><img class="mark" src="../../public/inkborn_forge_mark.png"><span class="d name">InkbornForge</span><span class="d n">04 / 06</span></div>
+  <div class="d kicker">Set Championships</div>
+  <h1>Find a Set Champs <em>near you</em></h1>
+  <p class="sub">Every upcoming Set Championship on Play Hub, by distance from your postal code, as a list or a map.</p>
+  <div class="shot" style="height:560px"><img src="../../docs/screenshots/set-championships-map.png" style="width:1747px;left:-560px;top:-445px"></div>
+  <div class="foot d"><span class="l">Free</span><span class="r">inkbornforge.com/set-championships</span></div>
+</section>
+
+<section class="slide">
+  <div class="head"><img class="mark" src="../../public/inkborn_forge_mark.png"><span class="d name">InkbornForge</span><span class="d n">05 / 06</span></div>
+  <div class="d kicker">Deck Doctor</div>
+  <h1>Your list vs <em>the field</em></h1>
+  <p class="sub">The cards that lift your archetype's win rate, the ones you're missing, and where your matchups lag.</p>
+  <div class="shot fade" style="height:550px"><img src="../../public/previews/deck-doctor.jpg" style="width:1500px;left:-25px;top:-345px"></div>
+  <div class="foot d"><span class="l">The Forge · Metafy</span><span class="r">inkbornforge.com/deck-doctor</span></div>
+</section>
+
+<section class="slide">
+  <div class="head"><img class="mark" src="../../public/inkborn_forge_mark.png"><span class="d name">InkbornForge</span><span class="d n">06 / 06</span></div>
+  <div class="big">
+    <div class="d kicker" style="margin-top:0">Start here</div>
+    <h1 style="font-size:120px">30+ tools.<br>Most are <em>free</em>.</h1>
+    <ul>
+      <li><b>01</b><span>Meta, card search, rules, deck lists and tournament hubs: free, no account.</span></li>
+      <li><b>02</b><span>Coaching and creator tools with The Forge, $9.99/month on Metafy.</span></li>
+    </ul>
+    <div class="d url">inkbornforge.com</div>
+  </div>
+  <div class="foot d"><span class="l">Link in bio</span><span class="r">metafy.gg/@inkbornforge</span></div>
+</section>

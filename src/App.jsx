@@ -54,7 +54,7 @@ import { TeamsPage } from './pages/TeamsPage'
 import { TeamPage } from './pages/TeamPage'
 import { TeamManagePage } from './pages/TeamManagePage'
 import { StoreLookupPage } from './pages/StoreLookupPage'
-import { LocalQualifiersPage } from './pages/LocalQualifiersPage'
+import { SetChampionshipsPage } from './pages/SetChampionshipsPage'
 import { LoreTrackerPage } from './pages/LoreTrackerPage'
 import { LoginPage } from './pages/LoginPage'
 import { AuthCallbackPage } from './pages/AuthCallbackPage'
@@ -143,7 +143,7 @@ function RoutedContent() {
         <Route path="/teams/:slug" element={<TeamPage />} />
         <Route path="/teams/:slug/manage" element={<TeamManagePage />} />
         <Route path="/store-lookup" element={<StoreLookupPage />} />
-        <Route path="/local-qualifiers" element={<LocalQualifiersPage />} />
+        <Route path="/set-championships" element={<SetChampionshipsPage />} />
         <Route path="/lore-tracker" element={<LoreTrackerPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/admin/tournament-import" element={<AdminTournamentImportPage />} />
@@ -151,6 +151,7 @@ function RoutedContent() {
         {/* Redirects from old routes */}
         <Route path="/game-library" element={<Navigate to="/analytics" replace />} />
         <Route path="/shared" element={<Navigate to="/library" replace />} />
+        <Route path="/local-qualifiers" element={<Navigate to="/set-championships" replace />} />
         <Route path="/legality-checker" element={<Navigate to="/deck-insights" replace />} />
         {/* The Cut Calculator was retired — Tournament Lookup's ID analysis covers it. */}
         <Route path="/cut-calculator" element={<Navigate to="/tournament-lookup" replace />} />

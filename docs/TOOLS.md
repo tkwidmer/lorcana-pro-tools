@@ -263,8 +263,8 @@ Paste every decklist in a room, one blank line between lists, or upload the deck
 
 A full-screen lore counter for your phone during paper games. Tap the left side to subtract and the right side to add, per player, from 0 to 20. Every change goes into an audit log, so you can settle "wait, what's the score?" disputes.
 
-### Local Qualifiers
-`/local-qualifiers` · Free
+### Set Championships
+`/set-championships` · Free
 
 Upcoming US Set Championships on Ravensburger Play Hub. Two checkboxes choose Local Qualifiers (on by default), regular Set Championships, or both. Enter a US ZIP code and a radius to see the nearest ones with their distance, or pick a state. Each row shows the date, store, entry fee, sign-ups against capacity and whether registration is open, and links to the event on Play Hub.
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeSetChamp, milesBetween, filterSetChamps } from '../localQualifiers'
+import { normalizeSetChamp, milesBetween, filterSetChamps } from '../setChampionships'
 
 const OAKLAND = { lat: 37.8044, lon: -122.2712 }
 const event = (id, state, lat, lon, start) => ({ id, state, lat, lon, start })

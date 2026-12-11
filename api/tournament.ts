@@ -123,7 +123,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       break
     case 'setChamps': {
       // Upcoming Set Championships of one kind: Play Hub marks them by event
-      // template (SET_CHAMP_TEMPLATES in src/lib/localQualifiers.js).
+      // template (SET_CHAMP_TEMPLATES in src/lib/setChampionships.js).
       // `at` narrows the list to events starting at that instant (both
       // upstream date bounds are inclusive).
       const template = SET_CHAMP_TEMPLATES[str(req.query.kind) ?? '']

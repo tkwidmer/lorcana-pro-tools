@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { fetchSetChamps } from '../lib/tournamentApi'
-import { filterSetChamps, playHubEventUrl } from '../lib/localQualifiers'
+import { filterSetChamps, playHubEventUrl } from '../lib/setChampionships'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -32,7 +32,7 @@ function formatStart(start, timeZone) {
 const formatFee = (cents, currency) =>
   (cents / 100).toLocaleString('en-US', { style: 'currency', currency, minimumFractionDigits: cents % 100 ? 2 : 0 })
 
-export function LocalQualifiersPage() {
+export function SetChampionshipsPage() {
   const [params, setParams] = useSearchParams()
   const zip = params.get('zip') ?? ''
   const state = params.get('state') ?? ''
@@ -80,7 +80,7 @@ export function LocalQualifiersPage() {
   return (
     <div className="w-full px-6 py-8">
       <PageHeader
-        title="Local Qualifiers"
+        title="Set Championships"
         description="Upcoming US Set Championships on Ravensburger Play Hub: Local Qualifiers, regular ones, or both. Enter a ZIP code to see the ones near you."
       />
 

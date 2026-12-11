@@ -1,4 +1,4 @@
-import { normalizeSetChamp } from './localQualifiers'
+import { normalizeSetChamp } from './setChampionships'
 // The numeric event id from a Play Hub event URL, or null.
 export function extractEventId(url) {
   const match = String(url ?? '').match(/\/events\/(\d+)/)

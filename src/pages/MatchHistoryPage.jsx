@@ -585,12 +585,14 @@ export function MatchHistoryPage() {
     const deletedIds = getDeletedDeckIds()
     for (const { deckId } of deckStats) {
       if (!deckId || fetchedDeckIds.current.has(deckId)) continue
+      // Marked before either branch: deckStats is a new array every render, so
+      // this effect runs every render and must set state once per deck.
+      fetchedDeckIds.current.add(deckId)
       if (deletedIds.has(deckId)) {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- background sync of fetch status
         setDeckDetailMap(prev => ({ ...prev, [deckId]: { status: 'deleted', deck: null } }))
         continue
       }
-      fetchedDeckIds.current.add(deckId)
       setDeckDetailMap(prev => ({ ...prev, [deckId]: { status: 'loading', deck: null } }))
       fetchDeck(deckId)
         .then(data => {

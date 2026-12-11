@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { fetchSetChamps } from '../lib/tournamentApi'
 import { filterSetChamps, playHubEventUrl } from '../lib/localQualifiers'
 import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input, Select } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -147,6 +148,7 @@ export function LocalQualifiersPage() {
                 <th className="px-4 py-2 font-semibold text-right">Entry</th>
                 <th className="px-4 py-2 font-semibold text-right">Signed up</th>
                 <th className="px-4 py-2 font-semibold">Registration</th>
+                <th className="px-4 py-2 font-semibold"><span className="sr-only">Play Hub event</span></th>
               </tr>
             </thead>
             <tbody>
@@ -154,9 +156,7 @@ export function LocalQualifiersPage() {
                 <tr key={e.id} className="border-b border-gray-100 last:border-0">
                   <td className="px-4 py-2 whitespace-nowrap text-gray-900">{formatStart(e.start, e.timezone)}</td>
                   <td className="px-4 py-2">
-                    <a href={playHubEventUrl(e.id)} target="_blank" rel="noreferrer" className="font-semibold text-gray-900 underline decoration-gray-300 hover:decoration-gray-900">
-                      {e.store}
-                    </a>
+                    <span className="font-semibold text-gray-900">{e.store}</span>
                     {e.kind === 'lq' && <Badge className="ml-2">Local Qualifier</Badge>}
                     <div className="text-xs text-gray-500">{e.name}</div>
                   </td>
@@ -166,6 +166,11 @@ export function LocalQualifiersPage() {
                   <td className="px-4 py-2 text-right text-gray-600">{e.registered} / {e.capacity}</td>
                   <td className={`px-4 py-2 whitespace-nowrap ${e.registrationOpen ? 'text-emerald-700' : 'text-gray-400'}`}>
                     {e.registrationOpen ? (e.registered >= e.capacity ? 'Full' : 'Open') : 'Closed'}
+                  </td>
+                  <td className="px-4 py-2 text-right whitespace-nowrap">
+                    <Button href={playHubEventUrl(e.id)} target="_blank" rel="noreferrer" size="sm" aria-label={`${e.store} event on Play Hub`}>
+                      View on Play Hub ↗
+                    </Button>
                   </td>
                 </tr>
               ))}

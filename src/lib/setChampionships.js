@@ -1,19 +1,4 @@
-// Set Championships, regular and Local Qualifier (LQ). Play Hub marks them by
-// the event template they were created from, not by name (stores choose
-// names), and gives each season new templates. Its "Drivable Set
-// Championships" quick filter lists the current ones, so the list follows a
-// new season by itself; which template is the LQ one is not published, so
-// this id is updated by hand each season (until then LQs show as regular).
-export const LQ_TEMPLATE = '5cefb083-2816-423d-826a-f1657cc7024a'
-
-// The current Set Championship template ids, from Play Hub's quick filters.
-export function setChampTemplateIds(quickFilters) {
-  const filter = quickFilters.find((f) => /set champ/i.test(f.name))
-  const ids = filter?.filter_config.eventConfigurationTemplateIds
-  if (!ids?.length) throw new Error('Play Hub lists no Set Championship templates')
-  return ids
-}
-
+// Filters for /set-championships; api/_lib/setChamps.ts builds its rows.
 // Countries that measure road distance in miles; the rest see kilometres.
 export const KM_PER_MILE = 1.609344
 export const usesMiles = (country) => country === 'US' || country === 'GB'
@@ -29,29 +14,6 @@ export function postalLookupCode(country, postal) {
 }
 
 export const playHubEventUrl = (id) => `https://tcg.ravensburgerplay.com/events/${id}`
-
-// The row the page shows, from a Play Hub events-list result of `kind`
-// ('lq' or 'regular').
-export function normalizeSetChamp(raw, kind) {
-  return {
-    id: raw.id,
-    kind,
-    name: raw.name,
-    store: raw.store.name,
-    city: raw.store.city,
-    state: raw.store.state,
-    country: raw.store.country,
-    start: raw.start_datetime,
-    timezone: raw.timezone,
-    costCents: raw.cost_in_cents,
-    currency: raw.currency,
-    registered: raw.registered_user_count,
-    capacity: raw.capacity,
-    registrationOpen: raw.settings.event_lifecycle_status === 'REGISTRATION_OPEN',
-    lat: raw.latitude,
-    lon: raw.longitude,
-  }
-}
 
 // Great-circle distance in miles (haversine).
 export function milesBetween(a, b) {

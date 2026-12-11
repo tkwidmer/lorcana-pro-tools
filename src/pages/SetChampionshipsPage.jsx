@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { fetchSetChamps, fetchSetChampTemplates } from '../lib/tournamentApi'
-import { LQ_TEMPLATE, KM_PER_MILE, usesMiles, postalLookupCode, filterSetChamps, playHubEventUrl } from '../lib/setChampionships'
+import { fetchSetChamps } from '../lib/tournamentApi'
+import { KM_PER_MILE, usesMiles, postalLookupCode, filterSetChamps, playHubEventUrl } from '../lib/setChampionships'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -47,10 +47,7 @@ export function SetChampionshipsPage() {
   // Which kinds to show: both unless switched off (?lq=0, ?regular=0).
   const shown = { lq: params.get('lq') !== '0', regular: params.get('regular') !== '0' }
 
-  // This season's template ids, then each kind's rows, fetched the first time
-  // its box is checked.
-  const [templates, setTemplates] = useState(null)
-  const [loaded, setLoaded] = useState({})
+  const [all, setAll] = useState(null)
   const [error, setError] = useState(null)
   // The last postal lookup; it counts only while the fields still hold it.
   const [lookup, setLookup] = useState({})
@@ -59,20 +56,8 @@ export function SetChampionshipsPage() {
   const postalError = lookup.key === lookupKey ? lookup.error : null
 
   useEffect(() => {
-    fetchSetChampTemplates().then(setTemplates, (err) => setError(err.message))
+    fetchSetChamps().then(setAll, (err) => setError(err.message))
   }, [])
-
-  useEffect(() => {
-    if (!shown.lq || !templates) return
-    Promise.all(templates.filter((id) => id === LQ_TEMPLATE).map(fetchSetChamps))
-      .then((lists) => setLoaded((l) => ({ ...l, lq: lists.flat() })), (err) => setError(err.message))
-  }, [shown.lq, templates])
-
-  useEffect(() => {
-    if (!shown.regular || !templates) return
-    Promise.all(templates.filter((id) => id !== LQ_TEMPLATE).map(fetchSetChamps))
-      .then((lists) => setLoaded((l) => ({ ...l, regular: lists.flat() })), (err) => setError(err.message))
-  }, [shown.regular, templates])
 
   // Looked up once typing pauses: postal codes vary in length by country.
   useEffect(() => {
@@ -95,7 +80,7 @@ export function SetChampionshipsPage() {
   const setParam = (key, value) => setParamValues({ [key]: value })
 
   const kinds = KINDS.map(([kind]) => kind).filter((kind) => shown[kind])
-  const events = kinds.every((kind) => loaded[kind]) ? kinds.flatMap((kind) => loaded[kind]) : null
+  const events = all && all.filter((e) => shown[e.kind])
   const inCountry = (events ?? []).filter((e) => country === 'all' || e.country === country)
   const countries = [...new Set([...(events ?? []).map((e) => e.country), ...(country === 'all' ? [] : [country])])]
     .sort((a, b) => countryName.of(a).localeCompare(countryName.of(b)))

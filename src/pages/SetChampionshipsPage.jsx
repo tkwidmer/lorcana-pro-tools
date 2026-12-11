@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { fetchSetChamps } from '../lib/tournamentApi'
-import { filterSetChamps, playHubEventUrl } from '../lib/setChampionships'
+import { fetchSetChamps, fetchSetChampTemplates } from '../lib/tournamentApi'
+import { LQ_TEMPLATE, KM_PER_MILE, usesMiles, postalLookupCode, filterSetChamps, playHubEventUrl } from '../lib/setChampionships'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -10,16 +10,17 @@ import { PageHeader } from '../components/ui/PageHeader'
 
 const KINDS = [['lq', 'Local Qualifiers'], ['regular', 'Regular Set Championships']]
 const RADII = [25, 50, 100, 250]
-const ZIP_RE = /^\d{5}$/
+const countryName = new Intl.DisplayNames('en', { type: 'region' })
 
-// A US ZIP code's coordinates and place name. Every Local Qualifier is in the
-// US, so a US-only lookup covers the list.
-async function lookupZip(zip) {
-  const response = await fetch(`https://api.zippopotam.us/us/${zip}`)
-  if (response.status === 404) throw new Error(`No US ZIP code ${zip}`)
-  if (!response.ok) throw new Error(`ZIP lookup failed (${response.status})`)
+// A postal code's coordinates and place name in `country` (ISO code).
+// ponytail: zippopotam.us covers about 60 countries; elsewhere (Singapore,
+// Taiwan) the lookup 404s and the page still filters by country and region.
+async function lookupPostal(country, postal) {
+  const response = await fetch(`https://api.zippopotam.us/${country.toLowerCase()}/${encodeURIComponent(postalLookupCode(country, postal))}`)
+  if (response.status === 404) throw new Error(`No postal code ${postal} found in ${countryName.of(country)}`)
+  if (!response.ok) throw new Error(`Postal code lookup failed (${response.status})`)
   const place = (await response.json()).places[0]
-  return { lat: Number(place.latitude), lon: Number(place.longitude), label: `${place['place name']}, ${place['state abbreviation']}` }
+  return { lat: Number(place.latitude), lon: Number(place.longitude), label: [place['place name'], place['state abbreviation']].filter(Boolean).join(', ') }
 }
 
 // "Sat, Jan 9, 12:00 PM PST" in the event's own timezone.
@@ -34,74 +35,104 @@ const formatFee = (cents, currency) =>
 
 export function SetChampionshipsPage() {
   const [params, setParams] = useSearchParams()
-  const zip = params.get('zip') ?? ''
+  // ?country= is an ISO code, 'all' for every country; the US by default.
+  const country = params.get('country') ?? 'US'
+  const postal = params.get('postal') ?? ''
   const state = params.get('state') ?? ''
-  const radius = Number(params.get('miles')) || 50
-  // Nearest first once a ZIP code gives an origin, unless ?sort=date.
+  const radius = Number(params.get('within')) || 50
+  const unit = usesMiles(country) ? 'miles' : 'km'
+  // Nearest first once a postal code gives an origin, unless ?sort=date.
   const sort = params.get('sort') === 'date' ? 'date' : 'distance'
 
-  // Which kinds to show: Local Qualifiers unless switched off (?lq=0),
-  // regular Set Championships when switched on (?regular=1).
-  const shown = { lq: params.get('lq') !== '0', regular: params.get('regular') === '1' }
+  // Which kinds to show: both unless switched off (?lq=0, ?regular=0).
+  const shown = { lq: params.get('lq') !== '0', regular: params.get('regular') !== '0' }
 
-  // Each kind's rows, fetched the first time its box is checked.
+  // This season's template ids, then each kind's rows, fetched the first time
+  // its box is checked.
+  const [templates, setTemplates] = useState(null)
   const [loaded, setLoaded] = useState({})
   const [error, setError] = useState(null)
-  // The last ZIP lookup; it counts only while the field still holds that ZIP.
+  // The last postal lookup; it counts only while the fields still hold it.
   const [lookup, setLookup] = useState({})
-  const origin = lookup.zip === zip ? lookup.origin : null
-  const zipError = lookup.zip === zip ? lookup.error : null
+  const lookupKey = `${country}:${postal}`
+  const origin = lookup.key === lookupKey ? lookup.origin : null
+  const postalError = lookup.key === lookupKey ? lookup.error : null
 
   useEffect(() => {
-    if (!shown.lq) return
-    fetchSetChamps('lq').then((rows) => setLoaded((l) => ({ ...l, lq: rows })), (err) => setError(err.message))
-  }, [shown.lq])
+    fetchSetChampTemplates().then(setTemplates, (err) => setError(err.message))
+  }, [])
 
   useEffect(() => {
-    if (!shown.regular) return
-    fetchSetChamps('regular').then((rows) => setLoaded((l) => ({ ...l, regular: rows })), (err) => setError(err.message))
-  }, [shown.regular])
+    if (!shown.lq || !templates) return
+    Promise.all(templates.filter((id) => id === LQ_TEMPLATE).map(fetchSetChamps))
+      .then((lists) => setLoaded((l) => ({ ...l, lq: lists.flat() })), (err) => setError(err.message))
+  }, [shown.lq, templates])
 
   useEffect(() => {
-    if (!ZIP_RE.test(zip)) return
-    lookupZip(zip).then((origin) => setLookup({ zip, origin }), (err) => setLookup({ zip, error: err.message }))
-  }, [zip])
+    if (!shown.regular || !templates) return
+    Promise.all(templates.filter((id) => id !== LQ_TEMPLATE).map(fetchSetChamps))
+      .then((lists) => setLoaded((l) => ({ ...l, regular: lists.flat() })), (err) => setError(err.message))
+  }, [shown.regular, templates])
 
-  const setParam = (key, value) => {
+  // Looked up once typing pauses: postal codes vary in length by country.
+  useEffect(() => {
+    if (country === 'all' || postal.trim().length < 3) return
+    const key = `${country}:${postal}`
+    const timer = setTimeout(() => {
+      lookupPostal(country, postal).then((origin) => setLookup({ key, origin }), (err) => setLookup({ key, error: err.message }))
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [country, postal])
+
+  const setParamValues = (changes) => {
     const next = new URLSearchParams(params)
-    if (value) next.set(key, value)
-    else next.delete(key)
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
     setParams(next, { replace: true })
   }
+  const setParam = (key, value) => setParamValues({ [key]: value })
 
   const kinds = KINDS.map(([kind]) => kind).filter((kind) => shown[kind])
   const events = kinds.every((kind) => loaded[kind]) ? kinds.flatMap((kind) => loaded[kind]) : null
-  const states = events ? [...new Set(events.map((e) => e.state))].sort() : []
-  const rows = events ? filterSetChamps(events, { state, origin, radius, sort }) : []
+  const inCountry = (events ?? []).filter((e) => country === 'all' || e.country === country)
+  const countries = [...new Set([...(events ?? []).map((e) => e.country), ...(country === 'all' ? [] : [country])])]
+    .sort((a, b) => countryName.of(a).localeCompare(countryName.of(b)))
+  const states = [...new Set(inCountry.map((e) => e.state).filter(Boolean))].sort()
+  const radiusMiles = unit === 'km' ? radius / KM_PER_MILE : radius
+  const rows = filterSetChamps(inCountry, { state, origin, radius: radiusMiles, sort })
 
   return (
     <div className="w-full px-6 py-8">
       <PageHeader
         title="Set Championships"
-        description="Upcoming US Set Championships on Ravensburger Play Hub: Local Qualifiers, regular ones, or both. Enter a ZIP code to see the ones near you."
+        description="Upcoming Set Championships on Ravensburger Play Hub, worldwide: Local Qualifiers, regular ones, or both. Pick a country and enter a postal code to see the ones near you."
       />
 
       <div className="flex flex-wrap items-end gap-4 mb-6">
         <label className="text-sm text-gray-600">
-          <span className="block mb-1">ZIP code</span>
+          <span className="block mb-1">Country</span>
+          <Select value={country} onChange={(e) => setParamValues({ country: e.target.value === 'US' ? '' : e.target.value, postal: '', state: '' })}>
+            <option value="all">All countries</option>
+            {countries.map((c) => <option key={c} value={c}>{countryName.of(c)}</option>)}
+          </Select>
+        </label>
+        <label className="text-sm text-gray-600">
+          <span className="block mb-1">{country === 'US' ? 'ZIP code' : 'Postal code'}</span>
           <Input
             className="w-28"
-            inputMode="numeric"
-            maxLength={5}
-            placeholder="94612"
-            value={zip}
-            onChange={(e) => setParam('zip', e.target.value.replace(/\D/g, ''))}
+            maxLength={10}
+            placeholder={country === 'US' ? '94612' : ''}
+            value={postal}
+            onChange={(e) => setParam('postal', e.target.value)}
+            disabled={country === 'all'}
           />
         </label>
         <label className="text-sm text-gray-600">
           <span className="block mb-1">Within</span>
-          <Select value={radius} onChange={(e) => setParam('miles', e.target.value)} disabled={!origin}>
-            {RADII.map((r) => <option key={r} value={r}>{r} miles</option>)}
+          <Select value={radius} onChange={(e) => setParam('within', e.target.value)} disabled={!origin}>
+            {RADII.map((r) => <option key={r} value={r}>{r} {unit}</option>)}
           </Select>
         </label>
         <label className="text-sm text-gray-600">
@@ -112,9 +143,9 @@ export function SetChampionshipsPage() {
           </Select>
         </label>
         <label className="text-sm text-gray-600">
-          <span className="block mb-1">State</span>
+          <span className="block mb-1">{country === 'US' ? 'State' : 'Region'}</span>
           <Select value={state} onChange={(e) => setParam('state', e.target.value)}>
-            <option value="">All states</option>
+            <option value="">{country === 'US' ? 'All states' : 'All regions'}</option>
             {states.map((s) => <option key={s} value={s}>{s}</option>)}
           </Select>
         </label>
@@ -126,7 +157,7 @@ export function SetChampionshipsPage() {
                 type="checkbox"
                 className="accent-gray-900"
                 checked={shown[kind]}
-                onChange={(e) => setParam(kind, kind === 'lq' ? (e.target.checked ? '' : '0') : (e.target.checked ? '1' : ''))}
+                onChange={(e) => setParam(kind, e.target.checked ? '' : '0')}
               />
               {label}
             </label>
@@ -134,16 +165,16 @@ export function SetChampionshipsPage() {
         </fieldset>
         {events && (
           <p className="text-sm text-gray-500 pb-2" aria-live="polite">
-            {rows.length} of {events.length} events{origin && `, within ${radius} miles of ${origin.label}`}
+            {rows.length} of {events.length} events{origin && `, within ${radius} ${unit} of ${origin.label}`}
           </p>
         )}
       </div>
 
-      {zipError && <p className="text-sm text-red-600 mb-4">{zipError}</p>}
+      {postalError && <p className="text-sm text-red-600 mb-4">{postalError}</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
       {!events && !error && <p className="text-sm text-gray-500">Loading events from Play Hub…</p>}
       {kinds.length === 0 && <p className="text-sm text-gray-500">Check at least one event type.</p>}
-      {kinds.length > 0 && events && rows.length === 0 && <p className="text-sm text-gray-500">No events match. Try a wider radius or another state.</p>}
+      {kinds.length > 0 && events && rows.length === 0 && <p className="text-sm text-gray-500">No events match. Try a wider radius or another region.</p>}
 
       {rows.length > 0 && (
         <Card className="overflow-x-auto">
@@ -153,7 +184,7 @@ export function SetChampionshipsPage() {
                 <th className="px-4 py-2 font-semibold">Date</th>
                 <th className="px-4 py-2 font-semibold">Store</th>
                 <th className="px-4 py-2 font-semibold">City</th>
-                {origin && <th className="px-4 py-2 font-semibold text-right">Miles</th>}
+                {origin && <th className="px-4 py-2 font-semibold text-right capitalize">{unit}</th>}
                 <th className="px-4 py-2 font-semibold text-right">Entry</th>
                 <th className="px-4 py-2 font-semibold text-right">Signed up</th>
                 <th className="px-4 py-2 font-semibold">Registration</th>
@@ -169,8 +200,8 @@ export function SetChampionshipsPage() {
                     {e.kind === 'lq' && <Badge className="ml-2">Local Qualifier</Badge>}
                     <div className="text-xs text-gray-500">{e.name}</div>
                   </td>
-                  <td className="px-4 py-2 whitespace-nowrap text-gray-600">{e.city}, {e.state}</td>
-                  {origin && <td className="px-4 py-2 text-right text-gray-900">{Math.round(e.miles)}</td>}
+                  <td className="px-4 py-2 whitespace-nowrap text-gray-600">{[e.city, e.state, country === 'all' && e.country].filter(Boolean).join(', ')}</td>
+                  {origin && <td className="px-4 py-2 text-right text-gray-900">{Math.round(unit === 'km' ? e.miles * KM_PER_MILE : e.miles)}</td>}
                   <td className="px-4 py-2 text-right text-gray-600">{formatFee(e.costCents, e.currency)}</td>
                   <td className="px-4 py-2 text-right text-gray-600">{e.registered} / {e.capacity}</td>
                   <td className={`px-4 py-2 whitespace-nowrap ${e.registrationOpen ? 'text-emerald-700' : 'text-gray-400'}`}>

@@ -100,7 +100,7 @@ Lorcana's per-player deck signal is the **deck descriptor** (its inks, see
 
 ## Events list filters (public)
 
-`GET {HYDRA_BASE}/events/?game_slug=disney-lorcana` also takes `event_configuration_template_id=<uuid>`, `display_statuses=upcoming`, `start_date_after=<ISO>`, and `latitude`/`longitude`/`num_miles` (each row then carries `distance_in_miles`). `page_size` caps at 250. `GET {HYDRA_BASE}/events/quick-filters/?game_slug=disney-lorcana` returns Play Hub's own saved filters; "Drivable Set Championships" lists the two Set Championship template ids (regular and Local Qualifier, `SET_CHAMP_TEMPLATES` in `src/lib/setChampionships.js`; ~2,450 regular and ~225 LQ upcoming in Dec 2026, no country filter). `event-configuration-templates/{id}/` is 401, and the public templates list omits both.
+`GET {HYDRA_BASE}/events/?game_slug=disney-lorcana` also takes `event_configuration_template_id=<uuid>`, `display_statuses=upcoming`, `start_date_after=<ISO>`, and `latitude`/`longitude`/`num_miles` (each row then carries `distance_in_miles`). `page_size` caps at 250. `GET {HYDRA_BASE}/events/quick-filters/?game_slug=disney-lorcana` returns Play Hub's own saved filters; "Drivable Set Championships" lists the two Set Championship template ids (regular and Local Qualifier; the ids change each season, the Jan 2027 ones have no earlier events, so the site reads them from here and only `LQ_TEMPLATE` in `src/lib/setChampionships.js` is set by hand; ~2,450 regular and ~225 LQ upcoming in Dec 2026, no country filter). `event-configuration-templates/{id}/` is 401, and the public templates list omits both.
 
 ## Other public endpoints (200 without a session, Nov 2026)
 

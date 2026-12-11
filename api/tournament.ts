@@ -21,10 +21,7 @@ const NUMERIC_ID_RE = /^[0-9]{1,10}$/
 
 const ISO_INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
 
-const SET_CHAMP_TEMPLATES: Record<string, string> = {
-  lq: '5cefb083-2816-423d-826a-f1657cc7024a',
-  regular: 'b6f02bc3-b546-4672-94e3-d1e7d5d075a3',
-}
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 // Signed Google Storage image URLs (~1 KB each, one per player per row) are
 // over half of a standings or matches payload and nothing on the site shows
@@ -122,18 +119,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       url = `${RAVEN_BASE}/events/?store=${encodeURIComponent(storeNumericId)}&game_slug=disney-lorcana&page=${page}&page_size=${pageSize}`
       break
     case 'setChamps': {
-      // Upcoming Set Championships of one kind: Play Hub marks them by event
-      // template (SET_CHAMP_TEMPLATES in src/lib/setChampionships.js).
+      // Upcoming events made from one event template: Play Hub marks Set
+      // Championships by template (ids from `setChampTemplates` below).
       // `at` narrows the list to events starting at that instant (both
       // upstream date bounds are inclusive).
-      const template = SET_CHAMP_TEMPLATES[str(req.query.kind) ?? '']
-      if (!template) return res.status(400).json({ error: 'Missing or invalid kind' })
+      const template = str(req.query.template)
+      if (!template || !UUID_RE.test(template)) return res.status(400).json({ error: 'Missing or invalid template' })
       const at = str(req.query.at)
       if (at && !ISO_INSTANT_RE.test(at)) return res.status(400).json({ error: 'Invalid at' })
       url = `${HYDRA_BASE}/events/?game_slug=disney-lorcana&display_statuses=upcoming&event_configuration_template_id=${template}&page=${page}&page_size=${pageSize}` +
         (at ? `&start_date_after=${at}&start_date_before=${at}` : '')
       break
     }
+    case 'setChampTemplates':
+      // Play Hub's quick filters; "Drivable Set Championships" lists the
+      // current season's Set Championship template ids.
+      url = `${HYDRA_BASE}/events/quick-filters/?game_slug=disney-lorcana`
+      break
     default:
       return res.status(400).json({ error: 'Missing or invalid type param' })
   }
@@ -171,7 +173,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // their sign-up counts move: ten minutes.
     const cacheControl = type === 'deck'
       ? 'public, max-age=3600, s-maxage=3600'
-      : type === 'setChamps' ? 'public, max-age=600, s-maxage=600'
+      : type === 'setChamps' || type === 'setChampTemplates' ? 'public, max-age=600, s-maxage=600'
       : matchesSettled(type, data) || (await finishedPromise) ? 'public, max-age=86400, s-maxage=604800' : 'max-age=30, s-maxage=30'
     res.status(200)
       .setHeader('Cache-Control', cacheControl)

@@ -1,10 +1,31 @@
 // Set Championships, regular and Local Qualifier (LQ). Play Hub marks them by
 // the event template they were created from, not by name (stores choose
-// names): its "Drivable Set Championships" quick filter lists these two
-// template ids. api/tournament.ts holds the same ids for its upstream query.
-export const SET_CHAMP_TEMPLATES = {
-  lq: '5cefb083-2816-423d-826a-f1657cc7024a',
-  regular: 'b6f02bc3-b546-4672-94e3-d1e7d5d075a3',
+// names), and gives each season new templates. Its "Drivable Set
+// Championships" quick filter lists the current ones, so the list follows a
+// new season by itself; which template is the LQ one is not published, so
+// this id is updated by hand each season (until then LQs show as regular).
+export const LQ_TEMPLATE = '5cefb083-2816-423d-826a-f1657cc7024a'
+
+// The current Set Championship template ids, from Play Hub's quick filters.
+export function setChampTemplateIds(quickFilters) {
+  const filter = quickFilters.find((f) => /set champ/i.test(f.name))
+  const ids = filter?.filter_config.eventConfigurationTemplateIds
+  if (!ids?.length) throw new Error('Play Hub lists no Set Championship templates')
+  return ids
+}
+
+// Countries that measure road distance in miles; the rest see kilometres.
+export const KM_PER_MILE = 1.609344
+export const usesMiles = (country) => country === 'US' || country === 'GB'
+
+// The postal code to look up for a typed one. The lookup service knows only
+// the outward half of UK codes and the first three characters of Canadian ones.
+export function postalLookupCode(country, postal) {
+  const code = postal.trim()
+  const compact = code.replace(/\s/g, '')
+  if (country === 'CA') return compact.slice(0, 3)
+  if (country === 'GB') return compact.length > 4 ? compact.slice(0, -3) : compact
+  return code
 }
 
 export const playHubEventUrl = (id) => `https://tcg.ravensburgerplay.com/events/${id}`
@@ -41,14 +62,14 @@ export function milesBetween(a, b) {
   return 3958.8 * 2 * Math.asin(Math.sqrt(h))
 }
 
-// Events in `state` (when given) and within `radius` miles of `origin` (when
-// given), each with its `miles` from the origin. `sort` is 'distance'
-// (nearest first, needs an origin) or 'date' (soonest first); without an
-// origin the order is always by date.
-export function filterSetChamps(events, { state = '', origin = null, radius = Infinity, sort = 'distance' } = {}) {
+// Events in `country` and `state` (when given) and within `radius` miles of
+// `origin` (when given), each with its `miles` from the origin. `sort` is
+// 'distance' (nearest first, needs an origin) or 'date' (soonest first);
+// without an origin the order is always by date.
+export function filterSetChamps(events, { country = '', state = '', origin = null, radius = Infinity, sort = 'distance' } = {}) {
   if (sort !== 'distance' && sort !== 'date') throw new Error(`Unknown sort: ${sort}`)
   const rows = events
-    .filter((e) => !state || e.state === state)
+    .filter((e) => (!country || e.country === country) && (!state || e.state === state))
     .map((e) => ({ ...e, miles: origin ? milesBetween(origin, e) : null }))
     .filter((e) => e.miles === null || e.miles <= radius)
   return rows.sort((a, b) => (origin && sort === 'distance' ? a.miles - b.miles : 0) || a.start.localeCompare(b.start))

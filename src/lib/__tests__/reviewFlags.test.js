@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { flagKey, historyFrom, resolveFlags, detailsToSave, shareText } from '../reviewFlags'
+import { flagKey, flagsFromLinks, historyFrom, resolveFlags, detailsToSave, shareText } from '../reviewFlags'
 
 // Real ids from one duels.ink game: /game/<game_id> and /replay/<replay_id>.
 const row = {
@@ -73,5 +73,15 @@ describe('reviewFlags', () => {
     expect(detailsToSave(resolveFlags([old], [row]))).toHaveLength(1)
     expect(detailsToSave(resolveFlags([{ ...old, decklist: row.your_decklist }], [row]))).toHaveLength(0)
     expect(detailsToSave(resolveFlags([old], [{ ...row, your_decklist: undefined }]))).toHaveLength(0)
+  })
+
+  it('reads game and replay links out of pasted text, once each', () => {
+    const now = new Date('2026-12-11T10:00:00Z')
+    const text = `${replayLink}?t=3\nhttps://duels.ink/game/${row.game_id.toUpperCase()} and again ${replayLink}`
+    expect(flagsFromLinks(text, now)).toEqual([
+      { kind: 'replay', duels_id: row.replay_id, note: '', created_at: '2026-12-11T10:00:00.000Z' },
+      { kind: 'game', duels_id: row.game_id, note: '', created_at: '2026-12-11T10:00:00.000Z' },
+    ])
+    expect(flagsFromLinks('https://duels.ink/replay/nope')).toEqual([])
   })
 })

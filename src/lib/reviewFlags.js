@@ -13,6 +13,15 @@ export function flagKey(flag) {
   return `${flag.kind}:${flag.duels_id}`
 }
 
+// Flags for the duels.ink /game/<id> and /replay/<id> links in pasted text,
+// the same links the extension popup flags from a tab (review-popup.js).
+export function flagsFromLinks(text, now = new Date()) {
+  const created_at = now.toISOString()
+  const flags = [...text.matchAll(/duels\.ink\/(game|replay)\/([0-9a-f-]{36})/gi)]
+    .map(m => ({ kind: m[1].toLowerCase(), duels_id: m[2].toLowerCase(), note: '', created_at }))
+  return [...new Map(flags.map(f => [flagKey(f), f])).values()]
+}
+
 // Where to start fetching match history: a game is flagged during or after
 // play, so it started at most a few hours before its oldest flag.
 export function historyFrom(flags) {

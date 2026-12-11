@@ -2,15 +2,16 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { getToken, subscribeTokens, fetchAllMatchHistory } from '../lib/duelsApi'
-import { NOTE_MAX, flagKey, historyFrom, resolveFlags, detailsToSave, shareText } from '../lib/reviewFlags'
+import { NOTE_MAX, flagKey, flagsFromLinks, historyFrom, resolveFlags, detailsToSave, shareText } from '../lib/reviewFlags'
 import { loadFlags, addFlags, updateFlag, removeFlag, loadShareToken, createShareToken, deleteShareToken } from '../lib/reviewFlagsStore'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Button } from '../components/ui/Button'
-import { Textarea } from '../components/ui/Field'
+import { Input, Textarea } from '../components/ui/Field'
 import { ReviewFlagList } from '../components/ReviewFlagList'
 import { ShareWithCoach } from '../components/ShareWithCoach'
 
-// Games flagged from the extension popup. The extension queues flags in
+// Games flagged from the extension popup, or pasted here as duels.ink links
+// (flagsFromLinks). The extension queues flags in
 // chrome.storage; bridge.js answers this page's `lorcana_review_request` with
 // `lorcana_review_queue`, and this page saves them to the account, then acks
 // so the extension drops them. A share link shows the same list to a coach
@@ -26,6 +27,7 @@ export function ReviewPage() {
   const [copied, setCopied] = useState(null)
   const [editing, setEditing] = useState(null) // { key, note }
   const [shareToken, setShareToken] = useState(null)
+  const [links, setLinks] = useState('')
 
   const fail = (err) => setError(err.message)
   const reload = useCallback(() => loadFlags().then(setFlags).catch(fail), [])
@@ -70,6 +72,13 @@ export function ReviewPage() {
     Promise.all(pending.map(({ flag, details }) => updateFlag(userId, flag, details))).then(reload).catch(fail)
   }, [resolved, userId, reload])
 
+  const addLinks = (e) => {
+    e.preventDefault()
+    const pasted = flagsFromLinks(links)
+    if (pasted.length === 0) return setError('No duels.ink game or replay link found. A link looks like https://duels.ink/replay/…')
+    setError(null)
+    addFlags(userId, pasted).then(() => { setLinks(''); return reload() }).catch(fail)
+  }
   const copy = (text, key) => navigator.clipboard.writeText(text).then(() => setCopied(key))
   const setArchived = (flag, archived) => updateFlag(userId, flag, { archived_at: archived ? new Date().toISOString() : null })
     .then(reload).catch(fail)
@@ -122,7 +131,7 @@ export function ReviewPage() {
     <div className="w-full px-6 py-8">
       <PageHeader
         title="Review Queue"
-        description="Games you flagged in the InkbornForge extension, with their duels.ink replays, ready to go through with a coach."
+        description="Games you flagged in the InkbornForge extension or pasted as replay links, with their duels.ink replays, ready to go through with a coach."
         actions={active.some(f => f.replayLink) && (
           <Button onClick={() => copy(shareText(active), 'all')}>
             {copied === 'all' ? 'Copied' : 'Copy all replay links'}
@@ -147,9 +156,17 @@ export function ReviewPage() {
         />
       )}
 
+      {flags && (
+        <form onSubmit={addLinks} className="flex flex-wrap items-center gap-2 mb-6">
+          <Input value={links} onChange={e => setLinks(e.target.value)} aria-label="duels.ink replay links"
+            placeholder="Paste duels.ink replay links" className="flex-1 min-w-64 max-w-2xl" />
+          <Button type="submit" variant="primary" disabled={!links.trim()}>Add to queue</Button>
+        </form>
+      )}
+
       {flags && active.length === 0 && (
         <p className="text-gray-600 mb-6">
-          Nothing in your queue. On a duels.ink game or replay, open the <Link to="/extension" className="underline">InkbornForge extension</Link> and press Flag for review.
+          Nothing in your queue. Paste a replay link above, or on a duels.ink game or replay open the <Link to="/extension" className="underline">InkbornForge extension</Link> and press Flag for review.
         </p>
       )}
 

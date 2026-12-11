@@ -1,4 +1,4 @@
-import { normalizeLocalQualifier } from './localQualifiers'
+import { normalizeSetChamp } from './localQualifiers'
 // The numeric event id from a Play Hub event URL, or null.
 export function extractEventId(url) {
   const match = String(url ?? '').match(/\/events\/(\d+)/)
@@ -100,20 +100,38 @@ export async function fetchAllStoreEvents(numericStoreId) {
 }
 
 // Runs `fn` over `items` with at most `limit` calls in flight at once.
-// Every upcoming Local Qualifier Set Championship, as page rows.
-export async function fetchLocalQualifiers() {
-  const rows = []
-  for (let page = 1; page; ) {
-    const response = await fetch(`/api/tournament?type=localQualifiers&page=${page}&pageSize=250`)
+// Every upcoming US Set Championship of `kind` ('lq' or 'regular'), as page
+// rows. The page finds events by US ZIP code and state, so events elsewhere
+// (most regular ones) are left out.
+// ponytail: regular is ~10 pages of full event rows (~1 MB each before gzip);
+// trim them in api/tournament.ts if the load is slow on phones.
+//
+// The upstream list is sorted by start time with ties in no fixed order, so
+// events that share a start time across a page boundary can repeat on one
+// page and be missing from the next (about 1% of ~2,450 in Dec 2026). Each
+// boundary's start time is fetched again on its own and rows merge by id.
+export async function fetchSetChamps(kind) {
+  const PAGE_SIZE = 250
+  const fetchList = async (query) => {
+    const response = await fetch(`/api/tournament?type=setChamps&kind=${kind}&pageSize=${PAGE_SIZE}&${query}`)
     if (!response.ok) {
       const error = await response.json().catch(() => ({}))
-      throw new Error(error.detail || error.error || 'Failed to fetch Local Qualifiers')
+      throw new Error(error.detail || error.error || 'Failed to fetch Set Championships')
     }
-    const data = await response.json()
-    rows.push(...data.results.map(normalizeLocalQualifier))
-    page = data.next_page_number
+    return response.json()
   }
-  return rows
+  const first = await fetchList('page=1')
+  const pageCount = Math.ceil(first.total / PAGE_SIZE)
+  const pages = [first, ...(await Promise.all(Array.from({ length: pageCount - 1 }, (_, i) => fetchList(`page=${i + 2}`))))]
+  const boundaries = new Set(pages.slice(0, -1).map((page) => new Date(page.results.at(-1).start_datetime).toISOString()))
+  const ties = await Promise.all([...boundaries].map((at) => fetchList(`at=${at}`)))
+
+  const byId = new Map()
+  if (ties.some((data) => data.total > PAGE_SIZE)) throw new Error('More Set Championships share one start time than fit on a page')
+  for (const data of [...pages, ...ties]) {
+    for (const raw of data.results) byId.set(raw.id, normalizeSetChamp(raw, kind))
+  }
+  return [...byId.values()].filter((event) => event.country === 'US')
 }
 
 export async function mapWithConcurrency(items, limit, fn) {

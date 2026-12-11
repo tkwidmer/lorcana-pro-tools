@@ -19,6 +19,13 @@ const ID_RE = /^[A-Za-z0-9_-]{1,64}$/
 // from the game-stores UUID used for the `store` type above).
 const NUMERIC_ID_RE = /^[0-9]{1,10}$/
 
+const ISO_INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
+
+const SET_CHAMP_TEMPLATES: Record<string, string> = {
+  lq: '5cefb083-2816-423d-826a-f1657cc7024a',
+  regular: 'b6f02bc3-b546-4672-94e3-d1e7d5d075a3',
+}
+
 // Signed Google Storage image URLs (~1 KB each, one per player per row) are
 // over half of a standings or matches payload and nothing on the site shows
 // them; so are the ink `symbols` (signed icon URLs) on each match's
@@ -114,11 +121,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!NUMERIC_ID_RE.test(storeNumericId)) return res.status(400).json({ error: 'Invalid storeNumericId' })
       url = `${RAVEN_BASE}/events/?store=${encodeURIComponent(storeNumericId)}&game_slug=disney-lorcana&page=${page}&page_size=${pageSize}`
       break
-    case 'localQualifiers':
-      // Upcoming Local Qualifier Set Championships: Play Hub marks them by
-      // event template (LQ_TEMPLATE_ID in src/lib/localQualifiers.js).
-      url = `${HYDRA_BASE}/events/?game_slug=disney-lorcana&display_statuses=upcoming&event_configuration_template_id=5cefb083-2816-423d-826a-f1657cc7024a&page=${page}&page_size=${pageSize}`
+    case 'setChamps': {
+      // Upcoming Set Championships of one kind: Play Hub marks them by event
+      // template (SET_CHAMP_TEMPLATES in src/lib/localQualifiers.js).
+      // `at` narrows the list to events starting at that instant (both
+      // upstream date bounds are inclusive).
+      const template = SET_CHAMP_TEMPLATES[str(req.query.kind) ?? '']
+      if (!template) return res.status(400).json({ error: 'Missing or invalid kind' })
+      const at = str(req.query.at)
+      if (at && !ISO_INSTANT_RE.test(at)) return res.status(400).json({ error: 'Invalid at' })
+      url = `${HYDRA_BASE}/events/?game_slug=disney-lorcana&display_statuses=upcoming&event_configuration_template_id=${template}&page=${page}&page_size=${pageSize}` +
+        (at ? `&start_date_after=${at}&start_date_before=${at}` : '')
       break
+    }
     default:
       return res.status(400).json({ error: 'Missing or invalid type param' })
   }
@@ -152,11 +167,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // A published decklist doesn't change; an hour at the CDN keeps a page of
     // 100+ decks from hitting upstream on every load.
-    // The Local Qualifier list is the same for every visitor and only its
-    // sign-up counts move: ten minutes.
+    // The Set Championship lists are the same for every visitor and only
+    // their sign-up counts move: ten minutes.
     const cacheControl = type === 'deck'
       ? 'public, max-age=3600, s-maxage=3600'
-      : type === 'localQualifiers' ? 'public, max-age=600, s-maxage=600'
+      : type === 'setChamps' ? 'public, max-age=600, s-maxage=600'
       : matchesSettled(type, data) || (await finishedPromise) ? 'public, max-age=86400, s-maxage=604800' : 'max-age=30, s-maxage=30'
     res.status(200)
       .setHeader('Cache-Control', cacheControl)

@@ -266,7 +266,7 @@ A full-screen lore counter for your phone during paper games. Tap the left side 
 ### Local Qualifiers
 `/local-qualifiers` · Free
 
-Every upcoming Local Qualifier Set Championship on Ravensburger Play Hub. Enter a US ZIP code and a radius to see the nearest ones with their distance, or pick a state. Each row shows the date, store, entry fee, sign-ups against capacity and whether registration is open, and links to the event on Play Hub.
+Upcoming US Set Championships on Ravensburger Play Hub. Two checkboxes choose Local Qualifiers (on by default), regular Set Championships, or both. Enter a US ZIP code and a radius to see the nearest ones with their distance, or pick a state. Each row shows the date, store, entry fee, sign-ups against capacity and whether registration is open, and links to the event on Play Hub.
 
 ### Store Lookup
 `/store-lookup` · Free

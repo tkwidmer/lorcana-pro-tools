@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { fetchLocalQualifiers } from '../lib/tournamentApi'
-import { filterLocalQualifiers, playHubEventUrl } from '../lib/localQualifiers'
+import { fetchSetChamps } from '../lib/tournamentApi'
+import { filterSetChamps, playHubEventUrl } from '../lib/localQualifiers'
+import { Badge } from '../components/ui/Badge'
 import { Card } from '../components/ui/Card'
 import { Input, Select } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 
+const KINDS = [['lq', 'Local Qualifiers'], ['regular', 'Regular Set Championships']]
 const RADII = [25, 50, 100, 250]
 const ZIP_RE = /^\d{5}$/
 
@@ -35,7 +37,12 @@ export function LocalQualifiersPage() {
   const state = params.get('state') ?? ''
   const radius = Number(params.get('miles')) || 50
 
-  const [events, setEvents] = useState(null)
+  // Which kinds to show: Local Qualifiers unless switched off (?lq=0),
+  // regular Set Championships when switched on (?regular=1).
+  const shown = { lq: params.get('lq') !== '0', regular: params.get('regular') === '1' }
+
+  // Each kind's rows, fetched the first time its box is checked.
+  const [loaded, setLoaded] = useState({})
   const [error, setError] = useState(null)
   // The last ZIP lookup; it counts only while the field still holds that ZIP.
   const [lookup, setLookup] = useState({})
@@ -43,8 +50,14 @@ export function LocalQualifiersPage() {
   const zipError = lookup.zip === zip ? lookup.error : null
 
   useEffect(() => {
-    fetchLocalQualifiers().then(setEvents, (err) => setError(err.message))
-  }, [])
+    if (!shown.lq) return
+    fetchSetChamps('lq').then((rows) => setLoaded((l) => ({ ...l, lq: rows })), (err) => setError(err.message))
+  }, [shown.lq])
+
+  useEffect(() => {
+    if (!shown.regular) return
+    fetchSetChamps('regular').then((rows) => setLoaded((l) => ({ ...l, regular: rows })), (err) => setError(err.message))
+  }, [shown.regular])
 
   useEffect(() => {
     if (!ZIP_RE.test(zip)) return
@@ -58,14 +71,16 @@ export function LocalQualifiersPage() {
     setParams(next, { replace: true })
   }
 
+  const kinds = KINDS.map(([kind]) => kind).filter((kind) => shown[kind])
+  const events = kinds.every((kind) => loaded[kind]) ? kinds.flatMap((kind) => loaded[kind]) : null
   const states = events ? [...new Set(events.map((e) => e.state))].sort() : []
-  const rows = events ? filterLocalQualifiers(events, { state, origin, radius }) : []
+  const rows = events ? filterSetChamps(events, { state, origin, radius }) : []
 
   return (
     <div className="w-full px-6 py-8">
       <PageHeader
         title="Local Qualifiers"
-        description="Every upcoming Local Qualifier Set Championship on Ravensburger Play Hub. Enter a ZIP code to see the ones near you."
+        description="Upcoming US Set Championships on Ravensburger Play Hub: Local Qualifiers, regular ones, or both. Enter a ZIP code to see the ones near you."
       />
 
       <div className="flex flex-wrap items-end gap-4 mb-6">
@@ -93,6 +108,20 @@ export function LocalQualifiersPage() {
             {states.map((s) => <option key={s} value={s}>{s}</option>)}
           </Select>
         </label>
+        <fieldset className="flex flex-col gap-1 text-sm text-gray-900">
+          <legend className="sr-only">Event types</legend>
+          {KINDS.map(([kind, label]) => (
+            <label key={kind} className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="accent-gray-900"
+                checked={shown[kind]}
+                onChange={(e) => setParam(kind, kind === 'lq' ? (e.target.checked ? '' : '0') : (e.target.checked ? '1' : ''))}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
         {events && (
           <p className="text-sm text-gray-500 pb-2" aria-live="polite">
             {rows.length} of {events.length} events{origin && `, within ${radius} miles of ${origin.label}`}
@@ -103,7 +132,8 @@ export function LocalQualifiersPage() {
       {zipError && <p className="text-sm text-red-600 mb-4">{zipError}</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
       {!events && !error && <p className="text-sm text-gray-500">Loading events from Play Hub…</p>}
-      {events && rows.length === 0 && <p className="text-sm text-gray-500">No Local Qualifiers match. Try a wider radius or another state.</p>}
+      {kinds.length === 0 && <p className="text-sm text-gray-500">Check at least one event type.</p>}
+      {kinds.length > 0 && events && rows.length === 0 && <p className="text-sm text-gray-500">No events match. Try a wider radius or another state.</p>}
 
       {rows.length > 0 && (
         <Card className="overflow-x-auto">
@@ -127,6 +157,7 @@ export function LocalQualifiersPage() {
                     <a href={playHubEventUrl(e.id)} target="_blank" rel="noreferrer" className="font-semibold text-gray-900 underline decoration-gray-300 hover:decoration-gray-900">
                       {e.store}
                     </a>
+                    {e.kind === 'lq' && <Badge className="ml-2">Local Qualifier</Badge>}
                     <div className="text-xs text-gray-500">{e.name}</div>
                   </td>
                   <td className="px-4 py-2 whitespace-nowrap text-gray-600">{e.city}, {e.state}</td>

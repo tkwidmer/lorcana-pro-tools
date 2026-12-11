@@ -14,15 +14,13 @@ const RADII = [25, 50, 100, 250]
 const STORAGE_KEY = 'lorcana_set_championships'
 const countryName = new Intl.DisplayNames('en', { type: 'region' })
 
-// A postal code's coordinates and place name in `country` (ISO code).
-// ponytail: zippopotam.us covers about 60 countries; elsewhere (Singapore,
-// Taiwan) the lookup 404s and the page still filters by country and region.
+// A postal code's coordinates and place name in `country` (ISO code), from
+// GeoNames through /api/postal.
 async function lookupPostal(country, postal) {
-  const response = await fetch(`https://api.zippopotam.us/${country.toLowerCase()}/${encodeURIComponent(postalLookupCode(country, postal))}`)
+  const response = await fetch(`/api/postal?country=${country}&code=${encodeURIComponent(postalLookupCode(country, postal))}`)
   if (response.status === 404) throw new Error(`No postal code ${postal} found in ${countryName.of(country)}`)
   if (!response.ok) throw new Error(`Postal code lookup failed (${response.status})`)
-  const place = (await response.json()).places[0]
-  return { lat: Number(place.latitude), lon: Number(place.longitude), label: [place['place name'], place['state abbreviation']].filter(Boolean).join(', ') }
+  return response.json()
 }
 
 // "Sat, Jan 9, 12:00 PM PST" in the event's own timezone.

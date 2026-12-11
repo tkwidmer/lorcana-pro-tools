@@ -42,6 +42,8 @@ import { DeckDoctorPage } from './pages/DeckDoctorPage'
 import { DeckLabPage } from './pages/DeckLabPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { ReviewSharedPage } from './pages/ReviewSharedPage'
+import { CoachingLogPage } from './pages/CoachingLogPage'
+import { CoachingLogSharedPage } from './pages/CoachingLogSharedPage'
 import { FieldBreakdownPage } from './pages/FieldBreakdownPage'
 import { TournamentLookupPage } from './pages/TournamentLookupPage'
 import { WorldsHubPage } from './pages/WorldsHubPage'
@@ -129,8 +131,12 @@ function RoutedContent() {
         <Route path="/practice-plan" element={<SupporterRoute><PracticePlanPage /></SupporterRoute>} />
         <Route path="/deck-doctor" element={<SupporterRoute><DeckDoctorPage /></SupporterRoute>} />
         <Route path="/deck-lab" element={<SupporterRoute><DeckLabPage /></SupporterRoute>} />
-        <Route path="/review" element={<ReviewPage />} />
+        <Route path="/review" element={<SupporterRoute><ReviewPage /></SupporterRoute>} />
+        {/* Unguarded: a coach opens a share link without an account, and it
+            shows only what its token's owner shared. */}
         <Route path="/review/shared/:token" element={<ReviewSharedPage />} />
+        <Route path="/coaching-log" element={<SupporterRoute><CoachingLogPage /></SupporterRoute>} />
+        <Route path="/coaching-log/shared/:token" element={<CoachingLogSharedPage />} />
         <Route path="/field-breakdown" element={<SupporterRoute><FieldBreakdownPage /></SupporterRoute>} />
         <Route path="/tournament-lookup" element={<TournamentLookupPage />} />
         <Route path="/worlds" element={<WorldsHubPage />} />

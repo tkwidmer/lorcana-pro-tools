@@ -54,6 +54,7 @@ import { TeamsPage } from './pages/TeamsPage'
 import { TeamPage } from './pages/TeamPage'
 import { TeamManagePage } from './pages/TeamManagePage'
 import { StoreLookupPage } from './pages/StoreLookupPage'
+import { LocalQualifiersPage } from './pages/LocalQualifiersPage'
 import { LoreTrackerPage } from './pages/LoreTrackerPage'
 import { LoginPage } from './pages/LoginPage'
 import { AuthCallbackPage } from './pages/AuthCallbackPage'
@@ -142,6 +143,7 @@ function RoutedContent() {
         <Route path="/teams/:slug" element={<TeamPage />} />
         <Route path="/teams/:slug/manage" element={<TeamManagePage />} />
         <Route path="/store-lookup" element={<StoreLookupPage />} />
+        <Route path="/local-qualifiers" element={<LocalQualifiersPage />} />
         <Route path="/lore-tracker" element={<LoreTrackerPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/admin/tournament-import" element={<AdminTournamentImportPage />} />

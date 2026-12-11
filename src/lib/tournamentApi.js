@@ -1,3 +1,4 @@
+import { normalizeLocalQualifier } from './localQualifiers'
 // The numeric event id from a Play Hub event URL, or null.
 export function extractEventId(url) {
   const match = String(url ?? '').match(/\/events\/(\d+)/)
@@ -99,6 +100,22 @@ export async function fetchAllStoreEvents(numericStoreId) {
 }
 
 // Runs `fn` over `items` with at most `limit` calls in flight at once.
+// Every upcoming Local Qualifier Set Championship, as page rows.
+export async function fetchLocalQualifiers() {
+  const rows = []
+  for (let page = 1; page; ) {
+    const response = await fetch(`/api/tournament?type=localQualifiers&page=${page}&pageSize=250`)
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}))
+      throw new Error(error.detail || error.error || 'Failed to fetch Local Qualifiers')
+    }
+    const data = await response.json()
+    rows.push(...data.results.map(normalizeLocalQualifier))
+    page = data.next_page_number
+  }
+  return rows
+}
+
 export async function mapWithConcurrency(items, limit, fn) {
   const results = new Array(items.length)
   let index = 0

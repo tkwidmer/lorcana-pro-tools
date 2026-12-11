@@ -114,6 +114,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!NUMERIC_ID_RE.test(storeNumericId)) return res.status(400).json({ error: 'Invalid storeNumericId' })
       url = `${RAVEN_BASE}/events/?store=${encodeURIComponent(storeNumericId)}&game_slug=disney-lorcana&page=${page}&page_size=${pageSize}`
       break
+    case 'localQualifiers':
+      // Upcoming Local Qualifier Set Championships: Play Hub marks them by
+      // event template (LQ_TEMPLATE_ID in src/lib/localQualifiers.js).
+      url = `${HYDRA_BASE}/events/?game_slug=disney-lorcana&display_statuses=upcoming&event_configuration_template_id=5cefb083-2816-423d-826a-f1657cc7024a&page=${page}&page_size=${pageSize}`
+      break
     default:
       return res.status(400).json({ error: 'Missing or invalid type param' })
   }
@@ -147,8 +152,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // A published decklist doesn't change; an hour at the CDN keeps a page of
     // 100+ decks from hitting upstream on every load.
+    // The Local Qualifier list is the same for every visitor and only its
+    // sign-up counts move: ten minutes.
     const cacheControl = type === 'deck'
       ? 'public, max-age=3600, s-maxage=3600'
+      : type === 'localQualifiers' ? 'public, max-age=600, s-maxage=600'
       : matchesSettled(type, data) || (await finishedPromise) ? 'public, max-age=86400, s-maxage=604800' : 'max-age=30, s-maxage=30'
     res.status(200)
       .setHeader('Cache-Control', cacheControl)

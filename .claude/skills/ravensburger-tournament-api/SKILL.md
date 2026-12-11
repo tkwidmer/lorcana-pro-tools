@@ -98,6 +98,10 @@ Lorcana's per-player deck signal is the **deck descriptor** (its inks, see
   ~2 MB: every player carries a signed profile-picture URL). Registrations
   cap at **250** per page. `api/tournament.ts` clamps `pageSize` at 500.
 
+## Events list filters (public)
+
+`GET {HYDRA_BASE}/events/?game_slug=disney-lorcana` also takes `event_configuration_template_id=<uuid>`, `display_statuses=upcoming`, `start_date_after=<ISO>`, and `latitude`/`longitude`/`num_miles` (each row then carries `distance_in_miles`). `page_size` caps at 250. `GET {HYDRA_BASE}/events/quick-filters/?game_slug=disney-lorcana` returns Play Hub's own saved filters; "Drivable Set Championships" lists the two Set Championship template ids (regular and Local Qualifier, see `src/lib/localQualifiers.js`). `event-configuration-templates/{id}/` is 401, and the public templates list omits both.
+
 ## Other public endpoints (200 without a session, Nov 2026)
 
 Verified against Lorcana event 1233041 (DLC Bangkok) and Riftbound 683264.

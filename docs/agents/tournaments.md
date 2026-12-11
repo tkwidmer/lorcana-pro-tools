@@ -34,6 +34,10 @@ The Worlds Hub's **Teams** tab (`?tab=teams`, `TeamsTab`) is Tournament Lookup's
 
 A standings row mixes two snapshots: `record` and `user_event_status.total_match_points` are live (they move as matches in the round in progress are reported) while `rank`, `match_points`, `match_record` and the tiebreakers are frozen to the round. The page, the analysis and the Discord embeds use the frozen fields so rank, points, record and rounds remaining describe the same moment; `fetchAllStandings` once overwrote `match_points` with the live total, which showed a rank-1 player on 3 points under a rank-2 player on 6.
 
+## Local Qualifiers
+
+`LocalQualifiersPage` (`/local-qualifiers`, free) lists every upcoming Local Qualifier (LQ) Set Championship. Play Hub marks an LQ by the event template it was created from, not by its name: `LQ_TEMPLATE_ID` in `localQualifiers.js` (regular Set Championships use `b6f02bc3-b546-4672-94e3-d1e7d5d075a3`; Play Hub's "Drivable Set Championships" quick filter lists both). Template names need a session, so which of the two is the LQ one came from pfral.github.io/set-champ-finder and the store-chosen event names. `/api/tournament?type=localQualifiers` queries the events list by that template (the id is repeated in `api/tournament.ts`); `fetchLocalQualifiers()` pages it and `filterLocalQualifiers()` filters by state and by miles from an origin. The origin is a US ZIP code looked up in the browser at `api.zippopotam.us` (every LQ so far is in the US). Filters live in the URL (`?zip=&miles=&state=`). A new set's LQs may come with a new template id: check the quick filter.
+
 ## Store Lookup
 
 `StoreLookupPage` extracts every UUID from pasted store IDs/URLs and fetches each store via `/api/tournament?type=store`, plus its events (`storeEvents`) and unique-fan count. `storeTiers.js` models RPH's store-tier program:

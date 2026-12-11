@@ -41,6 +41,7 @@ const TITLES = {
   '/tournament-lookup': 'Tournament Lookup',
   '/results': 'Tournament Results',
   '/store-lookup': 'Store Lookup',
+  '/local-qualifiers': 'Local Qualifiers',
   '/lore-tracker': 'Lore Tracker',
   '/admin': 'Admin',
 }

@@ -50,6 +50,12 @@ export const SECTIONS = [
         icon: 'chat',
         description: 'The current meta in plain language: the most-played and highest-winrate archetypes at your rank, for the latest week.',
       },
+      {
+        path: '/local-qualifiers',
+        name: 'Local Qualifiers',
+        icon: 'pin',
+        description: 'Every upcoming Local Qualifier Set Championship on Play Hub, by state or by distance from your ZIP code, with entry fee and open seats.',
+      },
     ],
   },
   {

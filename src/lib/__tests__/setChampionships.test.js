@@ -41,4 +41,10 @@ describe('filterSetChamps', () => {
     expect(rows.map((e) => e.id)).toEqual([3, 1])
     expect(rows[0].miles).toBeLessThan(6)
   })
+
+  it('sorts events inside the radius soonest first when asked', () => {
+    const rows = filterSetChamps(EVENTS, { origin: OAKLAND, radius: 50, sort: 'date' })
+    expect(rows.map((e) => e.id)).toEqual([1, 3])
+    expect(rows[1].miles).toBeLessThan(6)
+  })
 })

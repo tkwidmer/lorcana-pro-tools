@@ -13,12 +13,13 @@ export function flagKey(flag) {
   return `${flag.kind}:${flag.duels_id}`
 }
 
-// Flags for the duels.ink /game/<id> and /replay/<id> links in pasted text,
-// the same links the extension popup flags from a tab (review-popup.js).
+// Replay flags for the duels.ink replay links (/replay/<id>, or the /r/<id>
+// download form) in pasted text. A /game/ link is not taken: only a replay
+// resolves on its own (detailsFromReplay), a game needs match history.
 export function flagsFromLinks(text, now = new Date()) {
   const created_at = now.toISOString()
-  const flags = [...text.matchAll(/duels\.ink\/(game|replay)\/([0-9a-f-]{36})/gi)]
-    .map(m => ({ kind: m[1].toLowerCase(), duels_id: m[2].toLowerCase(), note: '', created_at }))
+  const flags = [...text.matchAll(/duels\.ink\/(?:replay|r)\/([0-9a-f-]{36})/gi)]
+    .map(m => ({ kind: 'replay', duels_id: m[1].toLowerCase(), note: '', created_at }))
   return [...new Map(flags.map(f => [flagKey(f), f])).values()]
 }
 

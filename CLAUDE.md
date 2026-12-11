@@ -76,7 +76,7 @@ Pages in `src/pages/` are self-contained; shared logic lives in `src/lib/` as pu
 | `/stock-decks`, `/forge-decks` | `StockDecksPage`, `ForgeDecksPage` | duels.ink average builds per archetype; the site's own lists from `content/forge-decks/` |
 | `/practice-plan` | `PracticePlanPage` | Matchup practice allocation and tournament Monte Carlo |
 | `/deck-doctor` | `DeckDoctorPage` | Your list vs the field's build, lift, WAR and matchups |
-| `/review`, `/review/shared/:token` | `ReviewPage`, `ReviewSharedPage` | Review Queue: games flagged from the extension popup on a duels.ink `/game/` or `/replay/` tab, or pasted as duels.ink links, with their replay links and editable notes (supporter-gated); the coach's read-only view from a share link (unguarded) |
+| `/review`, `/review/shared/:token` | `ReviewPage`, `ReviewSharedPage` | Review Queue: games flagged from the extension popup on a duels.ink `/game/` or `/replay/` tab, or pasted as duels.ink replay links, with their replay links and editable notes (supporter-gated); the coach's read-only view from a share link (unguarded) |
 | `/coaching-log`, `/coaching-log/shared/:token` | `CoachingLogPage`, `CoachingLogSharedPage` | Coaching Log: one entry per coaching session with formatted notes, key takeaways, a checklist of action items (open ones collect in one view), the Review Queue games gone through and a search box (supporter-gated); the coach's read-only view from its own share link (unguarded) |
 | `/deck-lab` | `DeckLabPage` | Deck Iteration Lab: each deck's versions from match history, and whether two versions really differ |
 | `/field-breakdown` | `FieldBreakdownPage` | A room's decklists (pasted or carde.io PDF) → ink pairs for the Stream Overlay |

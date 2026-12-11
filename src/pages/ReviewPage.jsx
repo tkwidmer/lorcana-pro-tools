@@ -75,7 +75,7 @@ export function ReviewPage() {
   const addLinks = (e) => {
     e.preventDefault()
     const pasted = flagsFromLinks(links)
-    if (pasted.length === 0) return setError('No duels.ink game or replay link found. A link looks like https://duels.ink/replay/…')
+    if (pasted.length === 0) return setError('No duels.ink replay link found. Paste a replay link (https://duels.ink/replay/…), not a /game/ link.')
     setError(null)
     addFlags(userId, pasted).then(() => { setLinks(''); return reload() }).catch(fail)
   }
@@ -174,7 +174,7 @@ export function ReviewPage() {
 
       {flags && active.length === 0 && (
         <p className="text-gray-600 mb-6">
-          Nothing in your queue. Paste a replay link above, or on a duels.ink game or replay open the <Link to="/extension" className="underline">InkbornForge extension</Link> and press Flag for review.
+          Nothing in your queue. Paste a duels.ink replay link above (not a game link), or on a duels.ink game or replay open the <Link to="/extension" className="underline">InkbornForge extension</Link> and press Flag for review.
         </p>
       )}
 

@@ -75,14 +75,16 @@ describe('reviewFlags', () => {
     expect(detailsToSave(resolveFlags([old], [{ ...row, your_decklist: undefined }]))).toHaveLength(0)
   })
 
-  it('reads game and replay links out of pasted text, once each', () => {
+  it('reads replay links out of pasted text, once each, and no game links', () => {
     const now = new Date('2026-12-11T10:00:00Z')
-    const text = `${replayLink}?t=3\nhttps://duels.ink/game/${row.game_id.toUpperCase()} and again ${replayLink}`
+    const other = '01A251C7-2FFB-76F9-A7F8-000000000000'
+    const text = `${replayLink}?t=3\nhttps://duels.ink/r/${other} and again ${replayLink}`
     expect(flagsFromLinks(text, now)).toEqual([
       { kind: 'replay', duels_id: row.replay_id, note: '', created_at: '2026-12-11T10:00:00.000Z' },
-      { kind: 'game', duels_id: row.game_id, note: '', created_at: '2026-12-11T10:00:00.000Z' },
+      { kind: 'replay', duels_id: other.toLowerCase(), note: '', created_at: '2026-12-11T10:00:00.000Z' },
     ])
     expect(flagsFromLinks('https://duels.ink/replay/nope')).toEqual([])
+    expect(flagsFromLinks(`https://duels.ink/game/${row.game_id}`)).toEqual([])
   })
 
   it('reads the details of a replay flag from the replay file', () => {

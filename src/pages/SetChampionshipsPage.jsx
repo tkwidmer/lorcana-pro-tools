@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { fetchSetChamps } from '../lib/tournamentApi'
 import { KM_PER_MILE, usesMiles, postalLookupCode, filterSetChamps, playHubEventUrl } from '../lib/setChampionships'
@@ -7,6 +7,10 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input, Select } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
+import { Tabs, Tab } from '../components/ui/Tabs'
+
+// Leaflet loads only when the map is opened.
+const SetChampMap = lazy(() => import('../components/SetChampMap'))
 
 const KINDS = [['lq', 'Local Qualifiers'], ['regular', 'Regular Set Championships']]
 const RADII = [25, 50, 100, 250]
@@ -51,6 +55,7 @@ export function SetChampionshipsPage() {
   const unit = usesMiles(country) ? 'miles' : 'km'
   // Nearest first once a postal code gives an origin, unless ?sort=date.
   const sort = params.get('sort') === 'date' ? 'date' : 'distance'
+  const view = params.get('view') === 'map' ? 'map' : 'list'
 
   // Which kinds to show: both unless switched off (?lq=0, ?regular=0).
   const shown = { lq: params.get('lq') !== '0', regular: params.get('regular') !== '0' }
@@ -89,13 +94,14 @@ export function SetChampionshipsPage() {
   const setParam = (key, value) => setParamValues({ [key]: value })
 
   const kinds = KINDS.map(([kind]) => kind).filter((kind) => shown[kind])
-  const events = all && all.filter((e) => shown[e.kind])
-  const inCountry = (events ?? []).filter((e) => country === 'all' || e.country === country)
+  // Memoized so the map redraws when the filters change, not on every render.
+  const events = useMemo(() => all && all.filter((e) => (e.kind === 'lq' ? shown.lq : shown.regular)), [all, shown.lq, shown.regular])
+  const inCountry = useMemo(() => (events ?? []).filter((e) => country === 'all' || e.country === country), [events, country])
   const countries = [...new Set([...(events ?? []).map((e) => e.country), ...(country === 'all' ? [] : [country])])]
     .sort((a, b) => countryName.of(a).localeCompare(countryName.of(b)))
   const states = [...new Set(inCountry.map((e) => e.state).filter(Boolean))].sort()
   const radiusMiles = unit === 'km' ? radius / KM_PER_MILE : radius
-  const rows = filterSetChamps(inCountry, { state, origin, radius: radiusMiles, sort })
+  const rows = useMemo(() => filterSetChamps(inCountry, { state, origin, radius: radiusMiles, sort }), [inCountry, state, origin, radiusMiles, sort])
 
   return (
     <div className="w-full px-6 py-8">
@@ -171,6 +177,20 @@ export function SetChampionshipsPage() {
       {kinds.length > 0 && events && rows.length === 0 && <p className="text-sm text-gray-500">No events match. Try a wider radius or another region.</p>}
 
       {rows.length > 0 && (
+        <Tabs className="mb-4">
+          <Tab active={view === 'list'} onClick={() => setParam('view', '')}>List</Tab>
+          <Tab active={view === 'map'} onClick={() => setParam('view', 'map')}>Map</Tab>
+        </Tabs>
+      )}
+
+      {rows.length > 0 && view === 'map' && (
+        <Suspense fallback={<p className="text-sm text-gray-500">Loading map…</p>}>
+          <SetChampMap rows={rows} origin={origin} formatStart={formatStart} />
+          <p className="mt-2 text-xs text-gray-500">Gold dots are Local Qualifiers, dark dots regular Set Championships{origin && ', the red ring is your postal code'}. Select a dot for the event.</p>
+        </Suspense>
+      )}
+
+      {rows.length > 0 && view === 'list' && (
         <Card className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

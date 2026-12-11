@@ -19,6 +19,13 @@ describe('routeTitle', () => {
     expect(routeTitle('/cards/1/42')).toBe('Card Search · InkbornForge')
   })
 
+  it('titles the Coaching Log, the Review Queue and their coach links', () => {
+    expect(routeTitle('/coaching-log')).toBe('Coaching Log · InkbornForge')
+    expect(routeTitle('/coaching-log/shared/abc')).toBe('Coaching Log · InkbornForge')
+    expect(routeTitle('/review')).toBe('Review Queue · InkbornForge')
+    expect(routeTitle('/review/shared/abc')).toBe('Review Queue · InkbornForge')
+  })
+
   it('resolves blog routes, including a post by its slug', () => {
     expect(routeTitle('/blog')).toBe('Blog · InkbornForge')
     expect(routeTitle('/blog/welcome-to-the-blog')).toBe('Welcome to the InkbornForge blog · InkbornForge')

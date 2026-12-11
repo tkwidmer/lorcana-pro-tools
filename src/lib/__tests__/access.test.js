@@ -22,6 +22,14 @@ describe('access', () => {
     expect(isSupporterPath('/librar')).toBe(false)
   })
 
+  // A coach opens a share link without an account or a membership.
+  it('gates the Coaching Log and the Review Queue but not their coach links', () => {
+    expect(isSupporterPath('/coaching-log')).toBe(true)
+    expect(isSupporterPath('/review')).toBe(true)
+    expect(isSupporterPath('/coaching-log/shared/abc')).toBe(false)
+    expect(isSupporterPath('/review/shared/abc')).toBe(false)
+  })
+
   // SupporterRoute's gate shows public/previews/<path>.jpg for the locked tool.
   it('every gated path is a catalog tool with a preview screenshot', () => {
     for (const path of SUPPORTER_PATHS) {

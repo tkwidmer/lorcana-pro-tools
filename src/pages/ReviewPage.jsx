@@ -6,8 +6,9 @@ import { NOTE_MAX, flagKey, historyFrom, resolveFlags, detailsToSave, shareText 
 import { loadFlags, addFlags, updateFlag, removeFlag, loadShareToken, createShareToken, deleteShareToken } from '../lib/reviewFlagsStore'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Button } from '../components/ui/Button'
-import { Input, Textarea } from '../components/ui/Field'
+import { Textarea } from '../components/ui/Field'
 import { ReviewFlagList } from '../components/ReviewFlagList'
+import { ShareWithCoach } from '../components/ShareWithCoach'
 
 // Games flagged from the extension popup. The extension queues flags in
 // chrome.storage; bridge.js answers this page's `lorcana_review_request` with
@@ -16,7 +17,7 @@ import { ReviewFlagList } from '../components/ReviewFlagList'
 // (ReviewSharedPage). Archive takes a game out of the queue without deleting
 // it; the coach still sees it under Archived.
 export function ReviewPage() {
-  const { user, isLoading } = useAuth()
+  const { user } = useAuth()
   const userId = user?.id
   const hasToken = !!useSyncExternalStore(subscribeTokens, getToken)
   const [flags, setFlags] = useState(null)
@@ -129,35 +130,21 @@ export function ReviewPage() {
         )}
       />
 
-      {!isLoading && !user && (
-        <p className="text-gray-600"><Link to="/login" className="underline">Sign in</Link> to save and see your flagged games.</p>
-      )}
       {error && <p className="text-red-700 mb-4">{error}</p>}
-      {user && !hasToken && flags?.length > 0 && (
+      {!hasToken && flags?.length > 0 && (
         <p className="text-gray-600 mb-4">
           Add your duels.ink API token in <Link to="/settings" className="underline">Settings</Link> to see each game's opponent and the replay of games flagged while playing.
         </p>
       )}
 
-      {user && flags && (
-        <div className="mb-6 border border-gray-200 rounded bg-white px-4 py-3">
-          <h2 className="font-display uppercase tracking-wide text-gray-900">Share with your coach</h2>
-          {shareUrl ? (
-            <>
-              <p className="text-sm text-gray-600 mb-2">Anyone with this link sees your queue as it is now, notes and archived games included, without signing in.</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <Input readOnly value={shareUrl} onFocus={e => e.target.select()} className="flex-1 min-w-64" />
-                <Button variant="primary" onClick={() => copy(shareUrl, 'share')}>{copied === 'share' ? 'Copied' : 'Copy link'}</Button>
-                <Button variant="danger" onClick={stopSharing}>Stop sharing</Button>
-              </div>
-            </>
-          ) : (
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="text-sm text-gray-600 flex-1">Make a private link your coach can open without an account. Stop sharing any time and the link stops working.</p>
-              <Button variant="primary" onClick={share}>Create share link</Button>
-            </div>
-          )}
-        </div>
+      {flags && (
+        <ShareWithCoach
+          className="mb-6"
+          url={shareUrl}
+          sharedText="Anyone with this link sees your queue as it is now, notes and archived games included, without signing in."
+          onCreate={share}
+          onStop={stopSharing}
+        />
       )}
 
       {flags && active.length === 0 && (

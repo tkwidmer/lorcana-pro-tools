@@ -117,6 +117,12 @@ export const SECTIONS = [
         description: 'Games you flagged mid-session with the InkbornForge extension, each with its duels.ink replay link, ready to go through with a coach.',
       },
       {
+        path: '/coaching-log',
+        name: 'Coaching Log',
+        icon: 'notebook',
+        description: 'Write up each coaching session: formatted notes, key takeaways, the games you went through and a checklist of action items that stays open until you tick it off. Share it read-only with your coach.',
+      },
+      {
         path: '/practice-plan',
         name: 'Practice Plan',
         icon: 'target',

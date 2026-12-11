@@ -38,6 +38,8 @@ const TITLES = {
   '/practice-plan': 'Practice Plan',
   '/deck-doctor': 'Deck Doctor',
   '/deck-lab': 'Deck Iteration Lab',
+  '/review': 'Review Queue',
+  '/coaching-log': 'Coaching Log',
   '/tournament-lookup': 'Tournament Lookup',
   '/results': 'Tournament Results',
   '/store-lookup': 'Store Lookup',
@@ -49,6 +51,8 @@ const TITLES = {
 // Dynamic routes matched by prefix.
 const PREFIXES = [
   ['/players/', 'Player Profile'],
+  ['/review/', 'Review Queue'],
+  ['/coaching-log/', 'Coaching Log'],
   ['/cards/', 'Card Search'],
   ['/scouting/game/', 'Scouted Game'],
   ['/rules/', 'Rules'],

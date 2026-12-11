@@ -266,7 +266,7 @@ A full-screen lore counter for your phone during paper games. Tap the left side 
 ### Set Championships
 `/set-championships` · Free
 
-Upcoming Set Championships on Ravensburger Play Hub, worldwide. Two checkboxes choose Local Qualifiers, regular Set Championships, or both. Pick a country (the US to start with), then enter a postal code and a radius to see the nearest ones with their distance (miles in the US and UK, km elsewhere), or pick a state or region. With a postal code the list sorts by distance or by date, soonest first. Each row shows the date, store, entry fee, sign-ups against capacity and whether registration is open, and links to the event on Play Hub.
+Upcoming Set Championships on Ravensburger Play Hub, worldwide. Two checkboxes choose Local Qualifiers, regular Set Championships, or both. Pick a country (the US to start with), then enter a postal code and a radius to see the nearest ones with their distance (miles in the US and UK, km elsewhere), or pick a state or region. With a postal code the list sorts by distance or by date, soonest first. The page remembers your last filters in this browser. Each row shows the date, store, entry fee, sign-ups against capacity and whether registration is open, and links to the event on Play Hub.
 
 ### Store Lookup
 `/store-lookup` · Free

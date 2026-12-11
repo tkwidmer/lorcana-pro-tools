@@ -10,6 +10,8 @@ import { PageHeader } from '../components/ui/PageHeader'
 
 const KINDS = [['lq', 'Local Qualifiers'], ['regular', 'Regular Set Championships']]
 const RADII = [25, 50, 100, 250]
+// The visitor's last filters, as a query string.
+const STORAGE_KEY = 'lorcana_set_championships'
 const countryName = new Intl.DisplayNames('en', { type: 'region' })
 
 // A postal code's coordinates and place name in `country` (ISO code).
@@ -34,7 +36,15 @@ const formatFee = (cents, currency) =>
   (cents / 100).toLocaleString('en-US', { style: 'currency', currency, minimumFractionDigits: cents % 100 ? 2 : 0 })
 
 export function SetChampionshipsPage() {
-  const [params, setParams] = useSearchParams()
+  // Filters live in the URL; a visit with a bare URL starts from the ones
+  // this browser used last, so a link's own filters always win.
+  const [urlParams, setParams] = useSearchParams()
+  const [stored] = useState(() => localStorage.getItem(STORAGE_KEY) ?? '')
+  const params = urlParams.size ? urlParams : new URLSearchParams(stored)
+  useEffect(() => {
+    if (!urlParams.size && stored) setParams(stored, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, [])
   // ?country= is an ISO code, 'all' for every country; the US by default.
   const country = params.get('country') ?? 'US'
   const postal = params.get('postal') ?? ''
@@ -75,6 +85,7 @@ export function SetChampionshipsPage() {
       if (value) next.set(key, value)
       else next.delete(key)
     }
+    localStorage.setItem(STORAGE_KEY, next.toString())
     setParams(next, { replace: true })
   }
   const setParam = (key, value) => setParamValues({ [key]: value })

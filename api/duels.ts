@@ -49,9 +49,9 @@ async function proxyJson(res: VercelResponse, url: string, init: RequestInit, ca
   }
 }
 
-async function proxyBinary(res: VercelResponse, url: string, auth: string, errorLabel: string) {
+async function proxyBinary(res: VercelResponse, url: string, auth: string | null, errorLabel: string) {
   try {
-    const upstreamRes = await fetch(url, { headers: { Authorization: auth }, redirect: 'follow' })
+    const upstreamRes = await fetch(url, { headers: auth ? { Authorization: auth } : {}, redirect: 'follow' })
     if (!upstreamRes.ok) {
       return res.status(upstreamRes.status).json({ error: `duels.ink returned ${upstreamRes.status}` })
     }
@@ -89,6 +89,13 @@ async function handleGamelog(req: VercelRequest, res: VercelResponse) {
   const id = param(req, 'id')
   if (!id) { res.status(400).json({ error: 'Missing game id' }); return }
   await proxyBinary(res, `https://duels.ink/g/${id}`, auth, 'gamelog')
+}
+
+// A replay file is public on duels.ink (its link is the share link), so no token.
+async function handleReplay(req: VercelRequest, res: VercelResponse) {
+  const id = param(req, 'id')
+  if (!id || !/^[0-9a-f-]{36}$/i.test(id)) { res.status(400).json({ error: 'Missing or invalid replay id' }); return }
+  await proxyBinary(res, `https://duels.ink/r/${id}`, null, 'replay')
 }
 
 async function handleDeck(req: VercelRequest, res: VercelResponse) {
@@ -149,6 +156,7 @@ async function handlePrices(_req: VercelRequest, res: VercelResponse) {
 const HANDLERS: Record<string, (req: VercelRequest, res: VercelResponse) => Promise<void>> = {
   'match-history': handleMatchHistory,
   'gamelog': handleGamelog,
+  'replay': handleReplay,
   'deck': handleDeck,
   'stats': handleStats,
   'prices': handlePrices,

@@ -13,6 +13,16 @@ export function flagKey(flag) {
   return `${flag.kind}:${flag.duels_id}`
 }
 
+// Replay flags for the duels.ink replay links (/replay/<id>, or the /r/<id>
+// download form) in pasted text. A /game/ link is not taken: only a replay
+// resolves on its own (detailsFromReplay), a game needs match history.
+export function flagsFromLinks(text, now = new Date()) {
+  const created_at = now.toISOString()
+  const flags = [...text.matchAll(/duels\.ink\/(?:replay|r)\/([0-9a-f-]{36})/gi)]
+    .map(m => ({ kind: 'replay', duels_id: m[1].toLowerCase(), note: '', created_at }))
+  return [...new Map(flags.map(f => [flagKey(f), f])).values()]
+}
+
 // Where to start fetching match history: a game is flagged during or after
 // play, so it started at most a few hours before its oldest flag.
 export function historyFrom(flags) {
@@ -58,6 +68,23 @@ export function detailsToSave(resolved) {
         decklist: f.row.your_decklist,
       },
     }))
+}
+
+// The columns to save on a replay flag from its duels.ink replay file, which
+// alone names the players, the winner and the deck of whoever saved it (the
+// file's `perspective`), so a pasted replay of any age, or someone else's,
+// resolves without match history.
+export function detailsFromReplay(replay) {
+  const me = replay.perspective
+  const counts = new Map()
+  for (const cardId of replay.decklist) counts.set(cardId, (counts.get(cardId) ?? 0) + 1)
+  return {
+    replay_id: replay.baseSnapshot.replayId,
+    result: replay.winner == null ? null : replay.winner === me ? 'win' : 'loss',
+    opp_name: replay.playerNames[me === 1 ? 2 : 1],
+    opp_colors: replay.baseSnapshot.coinTossInks.opponentInks.map(i => i[0].toUpperCase() + i.slice(1)).join('/'),
+    decklist: [...counts].map(([cardId, count]) => ({ cardId, count })),
+  }
 }
 
 // Plain text for a coach: one line per flag with a replay link.

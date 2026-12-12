@@ -114,7 +114,7 @@ export const SECTIONS = [
         path: '/review',
         name: 'Review Queue',
         icon: 'flag',
-        description: 'Games you flagged mid-session with the InkbornForge extension, each with its duels.ink replay link, ready to go through with a coach.',
+        description: 'Games you flagged mid-session with the InkbornForge extension or pasted as replay links, each with its duels.ink replay link, ready to go through with a coach.',
       },
       {
         path: '/coaching-log',

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { flagKey, historyFrom, resolveFlags, detailsToSave, shareText } from '../reviewFlags'
+import { flagKey, flagsFromLinks, detailsFromReplay, historyFrom, resolveFlags, detailsToSave, shareText } from '../reviewFlags'
 
 // Real ids from one duels.ink game: /game/<game_id> and /replay/<replay_id>.
 const row = {
@@ -73,5 +73,31 @@ describe('reviewFlags', () => {
     expect(detailsToSave(resolveFlags([old], [row]))).toHaveLength(1)
     expect(detailsToSave(resolveFlags([{ ...old, decklist: row.your_decklist }], [row]))).toHaveLength(0)
     expect(detailsToSave(resolveFlags([old], [{ ...row, your_decklist: undefined }]))).toHaveLength(0)
+  })
+
+  it('reads replay links out of pasted text, once each, and no game links', () => {
+    const now = new Date('2026-12-11T10:00:00Z')
+    const other = '01A251C7-2FFB-76F9-A7F8-000000000000'
+    const text = `${replayLink}?t=3\nhttps://duels.ink/r/${other} and again ${replayLink}`
+    expect(flagsFromLinks(text, now)).toEqual([
+      { kind: 'replay', duels_id: row.replay_id, note: '', created_at: '2026-12-11T10:00:00.000Z' },
+      { kind: 'replay', duels_id: other.toLowerCase(), note: '', created_at: '2026-12-11T10:00:00.000Z' },
+    ])
+    expect(flagsFromLinks('https://duels.ink/replay/nope')).toEqual([])
+    expect(flagsFromLinks(`https://duels.ink/game/${row.game_id}`)).toEqual([])
+  })
+
+  it('reads the details of a replay flag from the replay file', () => {
+    // The fields of the real replay file of the game above (/r/<replay_id>).
+    const replay = {
+      perspective: 1, winner: 2, playerNames: { 1: 'Teagan', 2: 'IvyGoesRawr' },
+      decklist: ['10-231', '12-P3-49', '10-231'],
+      baseSnapshot: { replayId: row.replay_id, coinTossInks: { myInks: ['amethyst', 'emerald'], opponentInks: ['amber', 'emerald'] } },
+    }
+    expect(detailsFromReplay(replay)).toEqual({
+      replay_id: row.replay_id, result: 'loss', opp_name: 'IvyGoesRawr', opp_colors: 'Amber/Emerald',
+      decklist: [{ cardId: '10-231', count: 2 }, { cardId: '12-P3-49', count: 1 }],
+    })
+    expect(detailsFromReplay({ ...replay, perspective: 2 })).toMatchObject({ result: 'win', opp_name: 'Teagan' })
   })
 })

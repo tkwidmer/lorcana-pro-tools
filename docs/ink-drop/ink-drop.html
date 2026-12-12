@@ -39,21 +39,13 @@
   .rule p { font-size: 2.8mm; font-weight: 500; letter-spacing: .03em; line-height: 1.3; white-space: nowrap; }
   .rule span { display: block; margin-top: 1.6mm; font-size: 2.1mm; font-weight: 400; letter-spacing: .2em; color: var(--accent); }
 
-  /* The back: the banner's ink splashes in two opposite corners, the logo between them. */
-  .splash { position: absolute; width: 58mm; height: 52mm;
-    background: url(../../public/inkborn_forge_youtube_banner.png) no-repeat; background-size: 110mm auto; }
-  .splash.tr { top: 0; right: 0; background-position: right top;
-    -webkit-mask-image: radial-gradient(ellipse 100% 100% at 100% 0, #000 25%, transparent 76%);
-            mask-image: radial-gradient(ellipse 100% 100% at 100% 0, #000 25%, transparent 76%); }
-  .splash.bl { bottom: 0; left: 0; background-position: left bottom;
-    -webkit-mask-image: radial-gradient(ellipse 100% 100% at 0 100%, #000 25%, transparent 76%);
-            mask-image: radial-gradient(ellipse 100% 100% at 0 100%, #000 25%, transparent 76%); }
-  .card.paper .splash { mix-blend-mode: multiply; }
-  .card.ink   .splash { filter: invert(1); mix-blend-mode: screen; }
-  .back .mark { top: 16mm; left: 13.5mm; width: 36mm; height: 36mm; }
-  .word { position: absolute; top: 51mm; left: 0; right: 0; text-align: center; text-transform: uppercase; }
+  /* The back: the logo, with the site address at the foot. */
+  .back .mark { top: 13mm; left: 10.5mm; width: 42mm; height: 42mm; }
+  .word { position: absolute; top: 54mm; left: 0; right: 0; text-align: center; text-transform: uppercase; }
   .word b { display: block; font-size: 5.4mm; font-weight: 600; letter-spacing: .2em; padding-left: .2em; line-height: 1; }
   .word span { display: block; margin-top: 2mm; font-size: 1.9mm; font-weight: 500; letter-spacing: .22em; padding-left: .22em; color: var(--accent); }
+  .site { position: absolute; bottom: 8.5mm; left: 0; right: 0; text-align: center; font-size: 3mm; font-weight: 500; letter-spacing: .2em; padding-left: .2em; }
+  .site hr { width: 10mm; margin: 0 auto 2.4mm; border: 0; border-top: 0.3mm solid var(--accent); }
 
   /* Print sheet: nine tokens, 3 x 3, edge to edge so one cut separates two cards. */
   @page { size: letter; margin: 0; }
@@ -71,11 +63,10 @@
     <div class="rule"><hr /><p>You may remove this counter to pay 1 Ink.</p><span>inkbornforge.com</span></div>
   </div>
   <div class="card ink back">
-    <div class="splash tr"></div>
-    <div class="splash bl"></div>
     <div class="frame"></div>
     <img class="mark" src="../../public/inkborn_forge_mark.png" alt="InkbornForge" />
     <div class="word"><b>Inkborn Forge</b><span>Hone your approach · Sharpen your play</span></div>
+    <div class="site"><hr />inkbornforge.com</div>
   </div>
   <script>
     // Each paper card is its ink card with the other class.

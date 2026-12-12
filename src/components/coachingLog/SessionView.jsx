@@ -43,16 +43,16 @@ export function SessionView({ session, onToggle, actions }) {
       )}
 
       {games.length > 0 && (
-        <section>
-          <h3 className={LABEL}>Games reviewed · {games.length}</h3>
+        <details>
+          <summary className={`${LABEL} cursor-pointer`}>Games reviewed · {games.length}</summary>
           <ReviewFlagList flags={games} />
-        </section>
+        </details>
       )}
 
       {session.notes && (
         <section>
           <h3 className={LABEL}>Notes</h3>
-          <NoteText text={session.notes} className="max-w-prose" />
+          <NoteText text={session.notes} />
         </section>
       )}
     </article>

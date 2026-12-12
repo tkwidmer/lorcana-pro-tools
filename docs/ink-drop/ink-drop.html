@@ -25,19 +25,18 @@
   .title b { display: block; font-size: 7mm; font-weight: 600; letter-spacing: .12em; line-height: 1; }
   .title span { display: block; margin-top: 1.5mm; font-size: 2.4mm; font-weight: 500; letter-spacing: .5em; color: var(--accent); }
 
-  .mark { position: absolute; top: 17mm; left: 5.5mm; width: 52mm; height: 52mm; }
+  .mark { position: absolute; top: 20mm; left: 5.5mm; width: 52mm; height: 52mm; }
   .card.paper .mark { mix-blend-mode: multiply; }
   .card.ink   .mark { filter: invert(1); mix-blend-mode: screen; }
 
   .drop { position: absolute; width: 11mm; height: 12.4mm; }
   .drop svg { width: 100%; height: 100%; fill: var(--accent); display: block; }
   .drop i { position: absolute; inset: 3.6mm 0 0 0; text-align: center; font-style: normal; font-size: 6.4mm; font-weight: 700; line-height: 1; color: var(--ink); }
-  .drop.tl { top: 6.5mm; left: 6.5mm; }
-  .drop.br { bottom: 6.5mm; right: 6.5mm; transform: rotate(180deg); }
+  .drop { top: 6.5mm; left: 6.5mm; }
 
-  .rule { position: absolute; bottom: 7.4mm; left: 7mm; width: 37mm; }
+  .rule { position: absolute; bottom: 7.4mm; left: 7mm; right: 7mm; }
   .rule hr { width: 10mm; margin: 0 0 2mm; border: 0; border-top: 0.3mm solid var(--accent); }
-  .rule p { font-size: 3.1mm; font-weight: 500; letter-spacing: .03em; line-height: 1.3; }
+  .rule p { font-size: 2.8mm; font-weight: 500; letter-spacing: .03em; line-height: 1.3; white-space: nowrap; }
   .rule span { display: block; margin-top: 1.6mm; font-size: 2.1mm; font-weight: 400; letter-spacing: .2em; color: var(--accent); }
 
   /* Print sheet: nine tokens, 3 x 3, edge to edge so one cut separates two cards. */
@@ -50,11 +49,10 @@
 <body>
   <div class="card ink">
     <div class="frame"></div>
-    <div class="drop tl"><svg viewBox="0 0 24 27"><path d="M12 1C12 1 3 11.5 3 17a9 9 0 0 0 18 0C21 11.5 12 1 12 1Z"/></svg><i>1</i></div>
+    <div class="drop"><svg viewBox="0 0 24 27"><path d="M12 1C12 1 3 11.5 3 17a9 9 0 0 0 18 0C21 11.5 12 1 12 1Z"/></svg><i>1</i></div>
     <div class="title"><b>Ink Drop</b><span>Token</span></div>
     <img class="mark" src="../../public/inkborn_forge_mark.png" alt="InkbornForge" />
     <div class="rule"><hr /><p>You may remove this counter to pay 1 Ink.</p><span>inkbornforge.com</span></div>
-    <div class="drop br"><svg viewBox="0 0 24 27"><path d="M12 1C12 1 3 11.5 3 17a9 9 0 0 0 18 0C21 11.5 12 1 12 1Z"/></svg><i>1</i></div>
   </div>
   <script>
     // The paper card is the ink card with the other class.

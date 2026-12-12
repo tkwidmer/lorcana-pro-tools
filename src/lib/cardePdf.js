@@ -8,7 +8,11 @@ import { toSimpleName } from './cardAnalysis'
 // it is completed from the card database.
 // ponytail: reads this one layout, not PDFs in general; pdfjs-dist if carde.io
 // changes its generator.
-const winAnsi = new TextDecoder('windows-1252')
+// WinAnsi is Latin-1 except 0x80-0x9F, spelled out here: Node 20's
+// TextDecoder('windows-1252') leaves that range as control characters.
+const HIGH = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ'
+const winAnsiChar = (b) => (b >= 0x80 && b <= 0x9f ? HIGH[b - 0x80] : String.fromCharCode(b))
+const winAnsi = (bytes) => Array.from(new Uint8Array(bytes), winAnsiChar).join('')
 
 function ascii85(text) {
   const src = text.replace(/\s/g, '').replace(/~>$/, '').replace(/z/g, '!!!!!')
@@ -25,14 +29,14 @@ function ascii85(text) {
 const inflate = (bytes) => new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()
 
 // A PDF string literal's escapes: \ddd is a WinAnsi byte, \( \) \\ themselves.
-const unescape = (s) => s.replace(/\\(\d{1,3}|.)/g, (_, e) => (/\d/.test(e) ? winAnsi.decode(Uint8Array.of(parseInt(e, 8))) : e))
+const unescape = (s) => s.replace(/\\(\d{1,3}|.)/g, (_, e) => (/\d/.test(e) ? winAnsiChar(parseInt(e, 8)) : e))
 
 // The file's bytes → each page's card lines, the text under the header rule.
 async function pdfDecks(bytes) {
-  const file = winAnsi.decode(bytes)
+  const file = winAnsi(bytes)
   const decks = []
   for (const [, stream] of file.matchAll(/\/ASCII85Decode \/FlateDecode[^>]*>>\s*stream\r?\n([\s\S]*?)endstream/g)) {
-    const page = winAnsi.decode(await inflate(ascii85(stream)))
+    const page = winAnsi(await inflate(ascii85(stream)))
     const list = page.slice(page.lastIndexOf(' l S'))
     decks.push([...list.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map((m) => unescape(m[1])).filter((line) => /^\d+ /.test(line)))
   }

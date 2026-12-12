@@ -1,8 +1,8 @@
 import { supabase } from './supabaseClient'
 
-// The signed-in user's review flags in `review_flags` (migrations 036–041),
-// their coach share link in `review_shares`, and a coach's read through
-// get_shared_review(). Every call throws on error.
+// The signed-in user's review flags in `review_flags` (migrations 036–043),
+// their coach share link in `review_shares`, and a coach's read and comment through
+// get_shared_review() and set_shared_review_comment(). Every call throws on error.
 
 function unwrap({ data, error }) {
   if (error) throw error
@@ -12,7 +12,7 @@ function unwrap({ data, error }) {
 const byFlag = (query, userId, flag) => query.eq('user_id', userId).eq('kind', flag.kind).eq('duels_id', flag.duels_id)
 
 export async function loadFlags() {
-  return unwrap(await supabase.from('review_flags').select('kind, duels_id, note, created_at, replay_id, result, opp_name, opp_colors, decklist, archived_at'))
+  return unwrap(await supabase.from('review_flags').select('kind, duels_id, note, created_at, replay_id, result, opp_name, opp_colors, decklist, archived_at, coach_comment'))
 }
 
 // Flags queued by the extension; one flagged twice keeps its first note.
@@ -44,4 +44,9 @@ export async function deleteShareToken(userId) {
 // A coach's view: the owner's flags, or null when the link was stopped.
 export async function loadSharedFlags(token) {
   return unwrap(await supabase.rpc('get_shared_review', { p_token: token }))
+}
+
+// The coach's comment on one of those flags; throws once the link is stopped.
+export async function saveSharedComment(token, flag, comment) {
+  unwrap(await supabase.rpc('set_shared_review_comment', { p_token: token, p_kind: flag.kind, p_duels_id: flag.duels_id, p_comment: comment }))
 }

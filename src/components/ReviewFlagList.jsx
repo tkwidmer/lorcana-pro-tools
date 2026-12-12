@@ -9,8 +9,9 @@ import { InkIcons } from './InkIcons'
 
 // Resolved review flags (reviewFlags.js resolveFlags), shared by the owner's
 // Review Queue and a coach's shared view. `renderNote` and `renderActions`
-// let the owner edit and remove; `noReplay` says why a flag has no link.
-export function ReviewFlagList({ flags, noReplay, renderNote, renderActions }) {
+// let the owner edit and remove, `renderComment` lets the coach write theirs;
+// `noReplay` says why a flag has no link.
+export function ReviewFlagList({ flags, noReplay, renderNote, renderComment, renderActions }) {
   const [copied, setCopied] = useState(null)
   const { cards } = useCards()
   const cardById = useMemo(() => buildCardIdToCard(cards), [cards])
@@ -37,6 +38,7 @@ export function ReviewFlagList({ flags, noReplay, renderNote, renderActions }) {
               )}
             </div>
             {renderNote ? renderNote(f) : f.note && <p className="text-sm text-gray-700 whitespace-pre-line">{f.note}</p>}
+            {renderComment ? renderComment(f) : <CoachComment flag={f} />}
             <p className="text-xs text-gray-500">Flagged {new Date(f.created_at).toLocaleString()}</p>
           </div>
           {f.replayLink ? (
@@ -58,6 +60,15 @@ export function ReviewFlagList({ flags, noReplay, renderNote, renderActions }) {
         )
       })}
     </ul>
+  )
+}
+
+export function CoachComment({ flag }) {
+  if (!flag.coach_comment) return null
+  return (
+    <p className="my-1 border-l-2 border-forge pl-2 text-sm text-gray-700 whitespace-pre-line">
+      <span className="font-semibold text-gray-900">Coach: </span>{flag.coach_comment}
+    </p>
   )
 }
 

@@ -158,7 +158,7 @@ export function ReviewPage() {
         <ShareWithCoach
           className="mb-6"
           url={shareUrl}
-          sharedText="Anyone with this link sees your queue as it is now, notes and archived games included, without signing in."
+          sharedText="Anyone with this link sees your queue as it is now, notes and archived games included, and can leave a comment on each game, without signing in."
           onCreate={share}
           onStop={stopSharing}
         />

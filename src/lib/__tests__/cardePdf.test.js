@@ -28,3 +28,12 @@ describe('decklistsFromPdf', () => {
     await expect(decklistsFromPdf(new TextEncoder().encode('%PDF-1.3\n%%EOF'), CARDS)).rejects.toThrow('No decklists found in this file')
   })
 })
+
+// The entry both upload points call (Field Breakdown, the Stream Overlay panel).
+describe('decklistsFromFile', () => {
+  it('reads a .pdf upload as the PDF', async () => {
+    const { decklistsFromFile } = await import('../cardeExport')
+    const file = new File([pdf], 'Event - decklists.PDF')
+    expect((await decklistsFromFile(file, CARDS)).split('\n\n')).toHaveLength(2)
+  })
+})

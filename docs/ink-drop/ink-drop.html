@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Ink Drop token · InkbornForge</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap" />
+<style>
+  /* Standard Lorcana card: 63 x 88 mm. Colors are the site's brand tokens (src/index.css). */
+  :root { --paper: #f2f1ee; --ink: #17171a; --forge: #b5832a; }
+  * { box-sizing: border-box; margin: 0; }
+  body { display: flex; gap: 10mm; padding: 10mm; background: #888; font-family: Oswald, "Arial Narrow", sans-serif; }
+
+  .card {
+    position: relative; width: 63mm; height: 88mm; border-radius: 3mm; overflow: hidden;
+    background: var(--bg); color: var(--fg);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .card.ink   { --bg: var(--ink);   --fg: var(--paper); --accent: #d6a24a; }
+  .card.paper { --bg: var(--paper); --fg: var(--ink);   --accent: var(--forge); }
+
+  .frame { position: absolute; inset: 3mm; border: 0.4mm solid var(--accent); }
+  .frame::after { content: ""; position: absolute; inset: 0.7mm; border: 0.15mm solid var(--accent); opacity: .6; }
+
+  .title { position: absolute; top: 7.4mm; left: 20mm; text-transform: uppercase; }
+  .title b { display: block; font-size: 7mm; font-weight: 600; letter-spacing: .12em; line-height: 1; }
+  .title span { display: block; margin-top: 1.5mm; font-size: 2.4mm; font-weight: 500; letter-spacing: .5em; color: var(--accent); }
+
+  .mark { position: absolute; top: 19mm; left: 5.5mm; width: 52mm; height: 52mm; }
+  .card.paper .mark { mix-blend-mode: multiply; }
+  .card.ink   .mark { filter: invert(1); mix-blend-mode: screen; }
+
+  .drop { position: absolute; width: 11mm; height: 12.4mm; }
+  .drop svg { width: 100%; height: 100%; fill: var(--accent); display: block; }
+  .drop i { position: absolute; inset: 3.6mm 0 0 0; text-align: center; font-style: normal; font-size: 6.4mm; font-weight: 700; line-height: 1; color: var(--ink); }
+  .drop.tl { top: 6.5mm; left: 6.5mm; }
+  .drop.br { bottom: 6.5mm; right: 6.5mm; transform: rotate(180deg); }
+
+  .brand { position: absolute; bottom: 7.4mm; left: 7mm; text-transform: uppercase; }
+  .brand hr { width: 10mm; margin: 0 0 2mm; border: 0; border-top: 0.3mm solid var(--accent); }
+  .brand b { font-size: 3.4mm; font-weight: 600; letter-spacing: .3em; }
+  .brand span { display: block; margin-top: 1mm; font-size: 2.1mm; font-weight: 400; letter-spacing: .3em; opacity: .7; }
+
+  /* Print sheet: nine tokens, 3 x 3, edge to edge so one cut separates two cards. */
+  @page { size: letter; margin: 0; }
+  body.sheet { display: grid; grid-template-columns: repeat(3, 63mm); gap: 0; padding: 0; background: #fff;
+    width: 215.9mm; height: 279.4mm; place-content: center; }
+  body.sheet .card { border-radius: 0; outline: 0.1mm solid #999; }
+</style>
+</head>
+<body>
+  <div class="card ink">
+    <div class="frame"></div>
+    <div class="drop tl"><svg viewBox="0 0 24 27"><path d="M12 1C12 1 3 11.5 3 17a9 9 0 0 0 18 0C21 11.5 12 1 12 1Z"/></svg><i>1</i></div>
+    <div class="title"><b>Ink Drop</b><span>Token</span></div>
+    <img class="mark" src="../../public/inkborn_forge_mark.png" alt="InkbornForge" />
+    <div class="brand"><hr /><b>Inkborn Forge</b><span>Counts as 1 ink</span></div>
+    <div class="drop br"><svg viewBox="0 0 24 27"><path d="M12 1C12 1 3 11.5 3 17a9 9 0 0 0 18 0C21 11.5 12 1 12 1Z"/></svg><i>1</i></div>
+  </div>
+  <script>
+    // The paper card is the ink card with the other class.
+    const ink = document.querySelector('.card')
+    const paper = ink.cloneNode(true)
+    paper.className = 'card paper'
+    document.body.append(paper)
+    // ?sheet=ink or ?sheet=paper lays nine of that card on a Letter page for printing.
+    const sheet = new URLSearchParams(location.search).get('sheet')
+    if (sheet) {
+      const card = sheet === 'paper' ? paper : ink
+      document.body.className = 'sheet'
+      document.body.replaceChildren(...Array.from({ length: 9 }, () => card.cloneNode(true)))
+    }
+  </script>
+</body>
+</html>

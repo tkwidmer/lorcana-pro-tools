@@ -1,6 +1,7 @@
 import { resolveColors } from './inkColors'
+import { decklistsFromPdf } from './cardePdf'
 
-// carde.io's decklists export (the admin's "Download decklists", JSON or CSV)
+// carde.io's decklists export (the admin's "Download decklists", JSON or CSV; the PDF is `cardePdf.js`)
 // read into Field Breakdown's input: one `4 Card Name - Version` list per deck,
 // a blank line between. The export names a card without its version ("Tod"),
 // and the JSON carries no set code, so each card is resolved to a printing
@@ -76,4 +77,9 @@ export function decklistsFromExport(text, cards) {
   const decks = decksFromExport(text).filter((d) => d.length)
   if (!decks.length) throw new Error('No decklists found in this file')
   return decks.map((d) => resolveDeck(d, byName)).join('\n\n')
+}
+
+// The one entry for an uploaded carde.io decklists file: PDF, JSON or CSV.
+export async function decklistsFromFile(file, cards) {
+  return file.name.toLowerCase().endsWith('.pdf') ? decklistsFromPdf(await file.arrayBuffer(), cards) : decklistsFromExport(await file.text(), cards)
 }

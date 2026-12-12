@@ -25,7 +25,7 @@
   .title b { display: block; font-size: 7mm; font-weight: 600; letter-spacing: .12em; line-height: 1; }
   .title span { display: block; margin-top: 1.5mm; font-size: 2.4mm; font-weight: 500; letter-spacing: .5em; color: var(--accent); }
 
-  .mark { position: absolute; top: 19mm; left: 5.5mm; width: 52mm; height: 52mm; }
+  .mark { position: absolute; top: 17mm; left: 5.5mm; width: 52mm; height: 52mm; }
   .card.paper .mark { mix-blend-mode: multiply; }
   .card.ink   .mark { filter: invert(1); mix-blend-mode: screen; }
 
@@ -35,10 +35,10 @@
   .drop.tl { top: 6.5mm; left: 6.5mm; }
   .drop.br { bottom: 6.5mm; right: 6.5mm; transform: rotate(180deg); }
 
-  .brand { position: absolute; bottom: 7.4mm; left: 7mm; text-transform: uppercase; }
-  .brand hr { width: 10mm; margin: 0 0 2mm; border: 0; border-top: 0.3mm solid var(--accent); }
-  .brand b { font-size: 3.4mm; font-weight: 600; letter-spacing: .3em; }
-  .brand span { display: block; margin-top: 1mm; font-size: 2.1mm; font-weight: 400; letter-spacing: .3em; opacity: .7; }
+  .rule { position: absolute; bottom: 7.4mm; left: 7mm; width: 37mm; }
+  .rule hr { width: 10mm; margin: 0 0 2mm; border: 0; border-top: 0.3mm solid var(--accent); }
+  .rule p { font-size: 3.1mm; font-weight: 500; letter-spacing: .03em; line-height: 1.3; }
+  .rule span { display: block; margin-top: 1.6mm; font-size: 2.1mm; font-weight: 400; letter-spacing: .2em; color: var(--accent); }
 
   /* Print sheet: nine tokens, 3 x 3, edge to edge so one cut separates two cards. */
   @page { size: letter; margin: 0; }
@@ -53,7 +53,7 @@
     <div class="drop tl"><svg viewBox="0 0 24 27"><path d="M12 1C12 1 3 11.5 3 17a9 9 0 0 0 18 0C21 11.5 12 1 12 1Z"/></svg><i>1</i></div>
     <div class="title"><b>Ink Drop</b><span>Token</span></div>
     <img class="mark" src="../../public/inkborn_forge_mark.png" alt="InkbornForge" />
-    <div class="brand"><hr /><b>Inkborn Forge</b><span>Counts as 1 ink</span></div>
+    <div class="rule"><hr /><p>You may remove this counter to pay 1 Ink.</p><span>inkbornforge.com</span></div>
     <div class="drop br"><svg viewBox="0 0 24 27"><path d="M12 1C12 1 3 11.5 3 17a9 9 0 0 0 18 0C21 11.5 12 1 12 1Z"/></svg><i>1</i></div>
   </div>
   <script>

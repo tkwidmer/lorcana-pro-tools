@@ -109,6 +109,18 @@ export function subscribeToTable(id, surface, onRow, onPresence) {
 
 // Which of the owner's tables the panel shows; also set by the Tournament
 // Lookup hand-off so the panel opens on the table that was just sent to.
+// The room from the last uploaded decklists PDF ({ event, decks: [{ player,
+// list }] }), kept in this browser only so a picked pairing can fill both
+// players' decklists.
+const ROOM_KEY = 'lorcana_stream_room'
+export function readUploadedRoom() {
+  try { return JSON.parse(localStorage.getItem(ROOM_KEY)) } catch { return null }
+}
+export function storeUploadedRoom(room) {
+  if (room) localStorage.setItem(ROOM_KEY, JSON.stringify(room))
+  else localStorage.removeItem(ROOM_KEY)
+}
+
 const SELECTED_KEY = 'lorcana_stream_table'
 
 export function readSelectedTableId() {

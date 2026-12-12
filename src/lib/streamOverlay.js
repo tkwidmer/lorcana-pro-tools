@@ -10,6 +10,7 @@ import { resolveInkName } from './inkColors'
 import { ordinal, seriesCounts } from './resultsArchive'
 import { inksOfRelationship, inkPairMeta, inkPairMatrix } from './tournamentInks'
 import { matchResultForPlayer } from './tournamentApi'
+import { pdfName } from './cardePdf'
 
 export const OVERLAY_WIDTH = 1920
 export const OVERLAY_HEIGHT = 1080
@@ -291,6 +292,16 @@ export function featureMatchPatch({ eventName, round, players, timer, rphEventId
     p2_name: players[1].name, p2_record: players[1].record, p2_inks: players[1].inks ?? [], p2_lore: 0, p2_game_wins: 0, p2_decklist: decklists[1], p2_featured: '', p2_featured_at: null,
     deck_shown: 0,
   }
+}
+
+// A picked player's list from the room the operator uploaded (carde.io's
+// decklists PDF, `roomFromPdf()`): the one deck under that player's name, and
+// only at the event the PDF names (a long name is cut short with "…" there),
+// so an earlier event's upload never lands on stream. Else ''.
+export function uploadedDecklist(room, eventName, playerName) {
+  if (!room?.event || !(eventName ?? '').startsWith(room.event.replace(/…$/, ''))) return ''
+  const decks = room.decks.filter(d => d.player === pdfName(playerName))
+  return decks.length === 1 ? decks[0].list : ''
 }
 
 // A Play Hub deck's cards (deckSummary().cards) as the "4 Name" lines a

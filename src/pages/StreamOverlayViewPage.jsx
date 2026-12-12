@@ -365,7 +365,7 @@ function TopBanner({ state, now, winner }) {
         {state.sponsorLogoUrl && <img src={state.sponsorLogoUrl} alt="" className="h-16 object-contain -ml-4" />}
         {state.sponsor2LogoUrl && <img src={state.sponsor2LogoUrl} alt="" className="h-16 object-contain -ml-4" />}
         {result ? <Stat label="Winner" value={result} /> : <Stat label="Round" value={state.round || '—'} />}
-        <Stat label="Time" value={formatClock(remaining)} warn={state.timerEndsAt !== null && remaining < 5 * 60 * 1000} />
+        <Stat label="Time" value={<Clock ms={remaining} />} warn={state.timerEndsAt !== null && remaining < 5 * 60 * 1000} />
       </div>
       {state.note && <div className="mt-2 text-xl uppercase tracking-[0.3em] text-(--on-fill)/70 max-w-[1100px] truncate">{state.note}</div>}
     </div>
@@ -455,7 +455,7 @@ function BreakScreen({ state, now }) {
       {remaining > 0 && (
         <div className="text-center">
           <div className="text-2xl uppercase tracking-[0.4em] text-(--on-fill)/60">Time left in round</div>
-          <div className="text-7xl leading-tight tabular-nums">{formatClock(remaining)}</div>
+          <div className="text-7xl leading-tight"><Clock ms={remaining} /></div>
         </div>
       )}
 
@@ -683,6 +683,14 @@ function BreakPlayer({ player, isWinner }) {
       </div>
     </div>
   )
+}
+
+// Oswald has no tabular figures (`tabular-nums` does nothing to it), so each
+// digit gets a cell as wide as its widest, the 0: a ticking clock keeps its width.
+function Clock({ ms }) {
+  return [...formatClock(ms)].map((ch, i) => (
+    ch === ':' ? ch : <span key={i} className="inline-block w-[1ch] text-center">{ch}</span>
+  ))
 }
 
 function Stat({ label, value, warn = false }) {

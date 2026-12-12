@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useCards } from '../hooks/useCards'
 import { buildCardIndex } from '../lib/cardAnalysis'
 import { splitDeckLists, inkPairField } from '../lib/fieldBreakdown'
-import { decklistsFromFile } from '../lib/cardeExport'
+import { roomFromFile } from '../lib/cardeExport'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
@@ -33,7 +33,7 @@ export function FieldBreakdownPage() {
     const file = e.target.files[0]
     e.target.value = ''
     if (!file) return
-    try { setText(await decklistsFromFile(file, cards)); setFileError(null) } catch (err) { setFileError(err.message) }
+    try { setText((await roomFromFile(file, cards)).decks.map((d) => d.list).join('\n\n')); setFileError(null) } catch (err) { setFileError(err.message) }
   }
   async function copyForOverlay() {
     try {

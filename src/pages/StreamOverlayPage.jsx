@@ -9,19 +9,19 @@ import { inkPairCountLines } from '../lib/tournamentInks'
 import { fetchPlayerTournamentHistory, fetchHeadToHead } from '../lib/tournamentHistoryApi'
 import {
   listMyTables, createTable, updateTable, updateWhileLinked, deleteTable, adjustTable, subscribeToTable, uploadLogo, resetLore,
-  readSelectedTableId, storeSelectedTableId, logStreamEvent, failureTracker,
+  readSelectedTableId, storeSelectedTableId, logStreamEvent, failureTracker, readUploadedRoom, storeUploadedRoom,
 } from '../lib/streamTables'
 import {
   MAX_GAME_WINS, DEFAULT_THEME, rowToState, swapSidesPatch, rphClockPatch, rphRoundPatch,
   startTimer, pauseTimer, resetTimer, timerRemainingMs, formatClock, hotkeyAction, deckInks, clearTablePatch,
   activeRoundLabel, timerFromRph, featureMatchPatch, buildPlayerCard, buildStandingsSnapshot, buildBracketSnapshot, buildResultsSnapshot, metaSlices,
-  featuredPhase, CLEAR_FEATURED_PATCH, FEATURED_SECONDS, SLOT_OFF, deckText, buildMatchupsSnapshot, MATCHUP_PAIRS,
+  featuredPhase, CLEAR_FEATURED_PATCH, FEATURED_SECONDS, SLOT_OFF, deckText, uploadedDecklist, buildMatchupsSnapshot, MATCHUP_PAIRS,
 } from '../lib/streamOverlay'
 import { BUCKET_ORDER, buildBuckets, matchDeckList } from '../lib/decklistShared'
 import { InkIcon } from '../components/InkIcons'
 import { StreamPairingPicker } from '../components/StreamPairingPicker'
 import cardeFieldExport from '../../scripts/carde-field-export.js?raw'
-import { decklistsFromFile } from '../lib/cardeExport'
+import { roomFromFile } from '../lib/cardeExport'
 import { splitDeckLists, inkPairLines } from '../lib/fieldBreakdown'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -69,6 +69,7 @@ export function StreamOverlayPage() {
   const [rphStructure, setRphStructure] = useState(null)
   const [eventUrl, setEventUrl] = useState('')
   const [picker, setPicker] = useState(false)
+  const [room, setRoom] = useState(readUploadedRoom)
   const [sending, setSending] = useState(null)
   const [present, setPresent] = useState([])
   const { cards } = useCards()
@@ -226,12 +227,16 @@ export function StreamOverlayPage() {
     updateTable(id, patch).catch(failure(setError, id, 'write_failed'))
   }
   const setField = (key, value) => write(row.id, { [key]: value })
+  const keepRoom = (value) => { storeUploadedRoom(value); setRoom(value) }
   async function importDecklists(e) {
     const file = e.target.files[0]
     e.target.value = ''
     if (!file) return
     try {
-      setField('meta_text', inkPairLines(splitDeckLists(await decklistsFromFile(file, cards)), cardIndex).join('\n'))
+      const uploaded = await roomFromFile(file, cards)
+      setField('meta_text', inkPairLines(splitDeckLists(uploaded.decks.map(d => d.list).join('\n\n')), cardIndex).join('\n'))
+      // Only the PDF names its players: its room stays in this browser for Pick pairing.
+      if (uploaded.event) keepRoom(uploaded)
     } catch (err) { setError(err.message) }
   }
   const setPlayer = (side, key, value) => write(row.id, { [`p${side}_${key}`]: value })
@@ -256,6 +261,7 @@ export function StreamOverlayPage() {
     // Once the event publishes its decklists, each registration carries a
     // public deck_id: both decks land in the Player cards' decklists, so the
     // deck panel, featured cards and caster notes read them like pasted lists.
+    // Until then, the lists come from the operator's uploaded decklists PDF.
     // ponytail: pages through every registration per send; cache per link if a big event's send feels slow.
     const decklists = rphStructure.decklistsPublished
       ? await fetchAllRegistrations(rphEventId)
@@ -264,7 +270,7 @@ export function StreamOverlayPage() {
           return deckId ? fetchDeck(deckId).then(d => deckText(deckSummary(d).cards)) : ''
         })))
         .catch(e => { logStreamEvent(row.id, 'panel', 'decklists_failed', e.message); return undefined })
-      : undefined
+      : [a, b].map(p => uploadedDecklist(room, rphStructure.eventName, p.name))
     write(row.id, featureMatchPatch({
       // The operator's own event name wins; RPH's only fills a blank one.
       eventName: row.event_name || (rphStructure.eventName ?? ''),
@@ -518,7 +524,13 @@ export function StreamOverlayPage() {
               <span>In the carde.io admin, download the event's decklists (PDF, JSON or CSV) and drop the file here:</span>
               <input type="file" accept=".pdf,.json,.csv,application/pdf,application/json,text/csv" onChange={importDecklists} disabled={!cards?.length} aria-label="Decklists file" className={FILE_INPUT} />
             </div>
-            <p className="mt-1 text-xs text-gray-500">Each deck's two most-played inks make the lines below; the file is read in your browser and the player names in it are never kept. Or use the bookmarklet:</p>
+            {room && (
+              <p className="mt-2 flex flex-wrap items-center gap-3">
+                <span>{room.decks.length} decklists from {room.event} are kept in this browser: Pick pairing… at that event fills both players' decklists.</span>
+                <Button size="sm" onClick={() => keepRoom(null)}>Forget them</Button>
+              </p>
+            )}
+            <p className="mt-1 text-xs text-gray-500">Each deck's two most-played inks make the lines below; the file is read in your browser and never sent to InkbornForge. Or use the bookmarklet:</p>
             <ol className="mt-1 list-decimal pl-5 space-y-1">
               <li>
                 Drag this to your bookmarks bar once:{' '}

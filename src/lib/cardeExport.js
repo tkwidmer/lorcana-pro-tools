@@ -1,5 +1,5 @@
 import { resolveColors } from './inkColors'
-import { decklistsFromPdf } from './cardePdf'
+import { roomFromPdf } from './cardePdf'
 
 // carde.io's decklists export (the admin's "Download decklists", JSON or CSV; the PDF is `cardePdf.js`)
 // read into Field Breakdown's input: one `4 Card Name - Version` list per deck,
@@ -79,7 +79,9 @@ export function decklistsFromExport(text, cards) {
   return decks.map((d) => resolveDeck(d, byName)).join('\n\n')
 }
 
-// The one entry for an uploaded carde.io decklists file: PDF, JSON or CSV.
-export async function decklistsFromFile(file, cards) {
-  return file.name.toLowerCase().endsWith('.pdf') ? decklistsFromPdf(await file.arrayBuffer(), cards) : decklistsFromExport(await file.text(), cards)
+// The one entry for an uploaded carde.io decklists file, PDF, JSON or CSV:
+// { event, decks: [{ player, list }] }. Only the PDF names its event and players.
+export async function roomFromFile(file, cards) {
+  if (file.name.toLowerCase().endsWith('.pdf')) return roomFromPdf(await file.arrayBuffer(), cards)
+  return { event: '', decks: decklistsFromExport(await file.text(), cards).split('\n\n').map((list) => ({ player: '', list })) }
 }

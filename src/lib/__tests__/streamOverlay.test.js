@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   rowToState, startTimer, pauseTimer, resetTimer, timerRemainingMs, timerPatch, formatClock,
   timerFromRph, rphClockPatch, rphRoundPatch, featureMatchPatch, swapSidesPatch, winnerIndex, breakHeadline, themeTextColor, DEFAULT_THEME, nameSizeClass, hotkeyAction, deckInks, buildPlayerCard, shortEventName, clearTablePatch, buildStandingsSnapshot, buildBracketSnapshot, buildResultsSnapshot, latestResult, resultLine, parseMeta, metaSlices, metaInks, roundLabel, activeRoundLabel, currentRoundPairings, casterPoints, casterNotesPath, playerRounds, deckCardWidth,
-  featuredPhase, FEATURED_SECONDS, FEATURED_FADE_MS, CLEAR_FEATURED_PATCH, deckText, buildMatchupsSnapshot, SLOT_OFF,
+  featuredPhase, FEATURED_SECONDS, FEATURED_FADE_MS, CLEAR_FEATURED_PATCH, deckText, buildMatchupsSnapshot, SLOT_OFF, uploadedDecklist,
 } from '../streamOverlay'
 
 const row = (overrides = {}) => ({
@@ -453,5 +453,29 @@ describe('streamOverlay caster notes link', () => {
       { round: 3, result: 'WIN', score: '2-0', opponent: 'Finn', inks: ['amber'] },
       { round: 4, result: 'IN PROGRESS', score: '—', opponent: 'Gus', inks: [] },
     ])
+  })
+})
+
+describe('uploadedDecklist', () => {
+  const room = { event: 'Collector Store CCQ', decks: [
+    { player: 'Patriofelis', list: '4 Tod - All Alone' },
+    { player: 'TSD_\uFFFD\uFFFDBigDaddy\uFFFD\uFFFD', list: '4 Rafiki - Mystical Fighter' },
+    { player: 'Twin', list: '1 A' }, { player: 'Twin', list: '1 B' },
+  ] }
+
+  it("gives the picked player's list, an emoji name matched through the PDF's placeholders", () => {
+    expect(uploadedDecklist(room, 'Collector Store CCQ', 'Patriofelis')).toBe('4 Tod - All Alone')
+    expect(uploadedDecklist(room, 'Collector Store CCQ', 'TSD_✨️BigDaddy✨️')).toBe('4 Rafiki - Mystical Fighter')
+  })
+
+  it('gives nothing for a player without a deck, a name two decks share, another event or no upload', () => {
+    expect(uploadedDecklist(room, 'Collector Store CCQ', 'Nobody')).toBe('')
+    expect(uploadedDecklist(room, 'Collector Store CCQ', 'Twin')).toBe('')
+    expect(uploadedDecklist(room, 'Another Store CCQ', 'Patriofelis')).toBe('')
+    expect(uploadedDecklist(null, 'Collector Store CCQ', 'Patriofelis')).toBe('')
+  })
+
+  it('matches an event name the PDF cut short', () => {
+    expect(uploadedDecklist({ ...room, event: 'Collector Sto…' }, 'Collector Store CCQ', 'Patriofelis')).toBe('4 Tod - All Alone')
   })
 })

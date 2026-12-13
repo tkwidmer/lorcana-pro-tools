@@ -86,6 +86,7 @@ export function StreamOverlayViewPage() {
           {state.cardShown && !state.metaShown && !state.matchupsShown && state.playerCard && <PlayerCardPanel state={state} card={state.playerCard} edge={edge} />}
           {state.metaShown && !state.matchupsShown && <MetaPanel state={state} framed edge={edge} />}
           {state.matchupsShown && state.matchups && <MatchupsPanel matchups={state.matchups} framed edge={edge} />}
+          {state.standingsShown && state.standings && <StandingsPanel standings={state.standings} framed edge={edge} />}
           <TopBanner state={state} now={now} winner={winner} />
           <ResultTicker results={state.results} now={now} />
         </>
@@ -595,12 +596,30 @@ function MatchupsPanel({ matchups, note, framed, edge }) {
   )
 }
 
-// Standings snapshot on the break screen: the top of the field in two
-// columns, rank / name / record / points.
-function StandingsPanel({ standings, note }) {
+// Standings snapshot: the top of the field in two columns, rank / name /
+// record / points. Framed over the gameplay cam like the metagame, or bare
+// on the break screen.
+function StandingsPanel({ standings, note, framed, edge }) {
   const rows = standings.rows.slice(0, STANDINGS_ROWS)
   const half = Math.ceil(rows.length / 2)
   const columns = [rows.slice(0, half), rows.slice(half)].filter(c => c.length)
+  if (framed) {
+    return (
+      <div className="absolute flex flex-col bg-(--fill)/95 border-4 border-(--accent) rounded-lg overflow-hidden" style={{ left: edge, right: edge, top: 170, bottom: 40 }}>
+        <div className="pt-6 text-center">
+          <span className="text-2xl uppercase tracking-[0.4em] text-(--on-fill)/60">Standings</span>
+          <span className="ml-6 text-2xl uppercase tracking-wide text-(--accent)">After {standings.round} · {standings.players} players</span>
+        </div>
+        <div className="flex-1 min-h-0 flex items-center gap-12 px-12">
+          {columns.map((rows, c) => (
+            <div key={c} className="flex-1 min-w-0 space-y-8">
+              {rows.map(r => <StandingsRow key={r.rank} r={r} />)}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
   return (
     <>
       <div className="text-center">
@@ -611,18 +630,22 @@ function StandingsPanel({ standings, note }) {
       <div className="flex gap-16">
         {columns.map((rows, c) => (
           <div key={c} className="w-[620px] space-y-1.5">
-            {rows.map(r => (
-              <div key={r.rank} className="flex items-baseline gap-4 border-b border-(--on-fill)/10 pb-1">
-                <span className="w-12 text-3xl text-(--accent) tabular-nums text-right">{r.rank}</span>
-                <span className="flex-1 min-w-0 text-3xl uppercase tracking-wide truncate">{r.name}</span>
-                <span className="text-2xl text-(--on-fill)/70 tabular-nums tracking-widest">{r.record}</span>
-                <span className="w-14 text-2xl tabular-nums text-right">{r.points ?? ''}</span>
-              </div>
-            ))}
+            {rows.map(r => <StandingsRow key={r.rank} r={r} />)}
           </div>
         ))}
       </div>
     </>
+  )
+}
+
+function StandingsRow({ r }) {
+  return (
+    <div className="flex items-baseline gap-4 border-b border-(--on-fill)/10 pb-1">
+      <span className="w-12 text-3xl text-(--accent) tabular-nums text-right">{r.rank}</span>
+      <span className="flex-1 min-w-0 text-3xl uppercase tracking-wide truncate">{r.name}</span>
+      <span className="text-2xl text-(--on-fill)/70 tabular-nums tracking-widest">{r.record}</span>
+      <span className="w-14 text-2xl tabular-nums text-right">{r.points ?? ''}</span>
+    </div>
   )
 }
 

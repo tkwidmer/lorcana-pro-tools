@@ -15,7 +15,7 @@ import {
   MAX_GAME_WINS, DEFAULT_THEME, rowToState, swapSidesPatch, rphClockPatch, rphRoundPatch,
   startTimer, pauseTimer, resetTimer, timerRemainingMs, formatClock, hotkeyAction, deckInks, clearTablePatch,
   activeRoundLabel, timerFromRph, featureMatchPatch, buildPlayerCard, buildStandingsSnapshot, buildBracketSnapshot, buildResultsSnapshot, metaSlices,
-  featuredPhase, CLEAR_FEATURED_PATCH, FEATURED_SECONDS, SLOT_OFF, deckText, uploadedDecklist, buildMatchupsSnapshot, MATCHUP_PAIRS,
+  featuredPhase, CLEAR_FEATURED_PATCH, FEATURED_SECONDS, SLOT_OFF, deckText, uploadedDecklist, buildMatchupsSnapshot, MATCHUP_PAIRS, STANDINGS_ROWS,
 } from '../lib/streamOverlay'
 import { BUCKET_ORDER, buildBuckets, matchDeckList } from '../lib/decklistShared'
 import { InkIcon } from '../components/InkIcons'
@@ -181,6 +181,8 @@ export function StreamOverlayPage() {
   const hasMeta = Boolean(row && metaSlices(row.meta_text, row.meta_players))
   const matchupsShown = row?.matchups_shown ?? false
   const hasMatchups = Boolean(row?.matchups)
+  const standingsShown = row?.standings_shown ?? false
+  const hasStandings = Boolean(row?.standings)
   useEffect(() => {
     if (!rowId) return
     const onKey = e => {
@@ -196,11 +198,12 @@ export function StreamOverlayPage() {
         updateTable(rowId, CLEAR_FEATURED_PATCH).catch(failure(setError, rowId, 'write_failed'))
         return
       }
-      if (action.toggleMode || action.toggleDeck || action.toggleCard || action.toggleMeta || action.toggleMatchups) {
+      if (action.toggleMode || action.toggleDeck || action.toggleCard || action.toggleMeta || action.toggleMatchups || action.toggleStandings) {
         if (action.toggleCard && !hasCard) return
         if (action.toggleMeta && !hasMeta) return
         if (action.toggleMatchups && !hasMatchups) return
-        // The deck, the player card, the metagame and the matchups share the
+        if (action.toggleStandings && !hasStandings) return
+        // The deck, the player card, the metagame, the matchups and the standings share the
         // slot over the cam: showing one hides the others.
         const patch = action.toggleMode
           ? { mode: mode === 'break' ? 'live' : 'break' }
@@ -210,7 +213,9 @@ export function StreamOverlayPage() {
               ? { ...SLOT_OFF, meta_shown: !metaShown }
               : action.toggleMatchups
                 ? { ...SLOT_OFF, matchups_shown: !matchupsShown }
-                : { ...SLOT_OFF, deck_shown: deckShown === action.toggleDeck ? 0 : action.toggleDeck }
+                : action.toggleStandings
+                  ? { ...SLOT_OFF, standings_shown: !standingsShown }
+                  : { ...SLOT_OFF, deck_shown: deckShown === action.toggleDeck ? 0 : action.toggleDeck }
         setTables(ts => ts.map(t => (t.id === rowId ? { ...t, ...patch } : t)))
         updateTable(rowId, patch).catch(failure(setError, rowId, 'write_failed'))
       } else {
@@ -219,7 +224,7 @@ export function StreamOverlayPage() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [rowId, controllerKey, mode, deckShown, cardShown, hasCard, metaShown, hasMeta, matchupsShown, hasMatchups])
+  }, [rowId, controllerKey, mode, deckShown, cardShown, hasCard, metaShown, hasMeta, matchupsShown, hasMatchups, standingsShown, hasStandings])
 
   // Optimistic local update, then the column write; a failed write surfaces.
   function write(id, patch) {
@@ -577,9 +582,25 @@ export function StreamOverlayPage() {
           </div>
         </Card>
 
+        <Card title="Standings" description={`The top ${STANDINGS_ROWS} of the linked event's standings, over the gameplay cam or on the break screen. Send standings in the Event card; re-send after each round.`} className="p-5 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm text-gray-600">
+              {row.standings ? `After ${row.standings.round}: ${row.standings.players} players` : 'None sent yet.'}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant={row.standings_shown ? 'primary' : 'secondary'} aria-pressed={row.standings_shown} disabled={!row.standings} onClick={() => write(row.id, { ...SLOT_OFF, standings_shown: !row.standings_shown })}>
+                {row.standings_shown ? 'Hide from stream' : 'Show on stream'}
+              </Button>
+              <Button size="sm" variant={row.break_panel === 'standings' ? 'primary' : 'secondary'} aria-pressed={row.break_panel === 'standings'} disabled={!row.standings} onClick={() => setField('break_panel', row.break_panel === 'standings' ? '' : 'standings')}>
+                {row.break_panel === 'standings' ? 'On the break screen' : 'Put on break screen'}
+              </Button>
+            </div>
+          </div>
+        </Card>
+
         <div className="lg:col-span-2 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-gray-500">
-            Hotkeys: left player <Kbd>Q</Kbd>/<Kbd>A</Kbd> lore, <Kbd>W</Kbd>/<Kbd>S</Kbd> game wins · right player <Kbd>I</Kbd>/<Kbd>K</Kbd> lore, <Kbd>O</Kbd>/<Kbd>L</Kbd> game wins · <Kbd>B</Kbd> Live / Break · <Kbd>1</Kbd>/<Kbd>2</Kbd> show that player's deck · <Kbd>3</Kbd> player card · <Kbd>4</Kbd> metagame · <Kbd>5</Kbd> matchups · <Kbd>N</Kbd> next game (lore to 0) · <Kbd>X</Kbd> takes the featured cards off. Click outside any field first.
+            Hotkeys: left player <Kbd>Q</Kbd>/<Kbd>A</Kbd> lore, <Kbd>W</Kbd>/<Kbd>S</Kbd> game wins · right player <Kbd>I</Kbd>/<Kbd>K</Kbd> lore, <Kbd>O</Kbd>/<Kbd>L</Kbd> game wins · <Kbd>B</Kbd> Live / Break · <Kbd>1</Kbd>/<Kbd>2</Kbd> show that player's deck · <Kbd>3</Kbd> player card · <Kbd>4</Kbd> metagame · <Kbd>5</Kbd> matchups · <Kbd>6</Kbd> standings · <Kbd>N</Kbd> next game (lore to 0) · <Kbd>X</Kbd> takes the featured cards off. Click outside any field first.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="primary" onClick={() => resetLore(row.id, row.controller_key).catch(failure(setError, row.id, 'next_game_failed'))}>Next game: lore to 0</Button>

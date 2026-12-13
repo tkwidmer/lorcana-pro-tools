@@ -121,6 +121,7 @@ export function rowToState(row) {
     // buildBracketSnapshot), and which of them the break screen shows: '' is
     // the pairing, else 'standings' or 'bracket'.
     standings: row.standings,
+    standingsShown: row.standings_shown,
     bracket: row.bracket,
     // The linked event's active-round results (buildResultsSnapshot), for
     // the caster notes.
@@ -312,7 +313,7 @@ export function deckText(cards) {
 
 // The slot over the gameplay cam holds one thing at a time: a patch that
 // shows one spreads this first.
-export const SLOT_OFF = { deck_shown: 0, card_shown: false, meta_shown: false, matchups_shown: false }
+export const SLOT_OFF = { deck_shown: 0, card_shown: false, meta_shown: false, matchups_shown: false, standings_shown: false }
 
 const SIDE_FIELDS = ['name', 'record', 'inks', 'lore', 'game_wins', 'decklist', 'featured', 'featured_at']
 
@@ -651,6 +652,7 @@ export const HOTKEYS = {
   3: { toggleCard: true },
   4: { toggleMeta: true },
   5: { toggleMatchups: true },
+  6: { toggleStandings: true },
   n: { nextGame: true },
   x: { clearFeatured: true },
 }

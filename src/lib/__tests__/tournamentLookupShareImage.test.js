@@ -14,7 +14,7 @@ describe('tournamentLookupShareImage helpers', () => {
   it('builds the event line: format, players, how far the data runs', () => {
     expect(eventLine({ gameplayFormat: 'Core Constructed', startingPlayerCount: 1633, activePhaseType: 'SWISS', activeRoundNumber: 6 }))
       .toBe('Core Constructed · 1,633 players · Through Round 6')
-    expect(eventLine({ gameplayFormat: null, startingPlayerCount: 64, activePhaseType: 'RANKED_SINGLE_ELIMINATION', activePhaseName: 'Top 8' }))
+    expect(eventLine({ gameplayFormat: null, startingPlayerCount: 64, activePhaseType: 'RANKED_SINGLE_ELIMINATION', activePhaseName: 'Phase 2', activeRoundPlayers: 8 }))
       .toBe('64 players · Through Top 8')
     expect(eventLine({ gameplayFormat: 'Core Constructed', startingPlayerCount: 1633, activePhaseType: 'SWISS', activeRoundNumber: 7 }, 'Standings after Round 6'))
       .toBe('Core Constructed · 1,633 players · Standings after Round 6')

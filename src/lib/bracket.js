@@ -12,6 +12,11 @@ export function bracketRoundLabel(matchCount, roundNum, phaseName) {
   }
 }
 
+// A top-cut round by the players in it: Top 16, Top 8, Top 4, Finals.
+export function topCutLabel(players) {
+  return players === 2 ? 'Finals' : `Top ${players}`
+}
+
 // The event's champion, once the Final is in: the one match of the last
 // elimination round, reported. { winnerId, loserId, score } or null.
 export function finalResult(matches, eliminationPhaseNames) {

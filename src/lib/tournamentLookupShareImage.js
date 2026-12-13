@@ -3,6 +3,7 @@
 // Sans 3) with the InkbornForge mark and URL. Data comes from
 // tournamentInks.js and teams.js; the pure helpers are exported for tests,
 // the draw functions need a browser canvas.
+import { topCutLabel } from './bracket'
 import { inkPairMeta, inkPairMatrix, winRate, playerInks, bestOfLeaders, bestRankByPair } from './tournamentInks'
 import { ordinal } from './resultsArchive'
 import { teamInitials } from './teams'
@@ -28,7 +29,7 @@ export function shareFilename(structure, name) {
 // standings, passes its own `progress` ("Standings after Round 6").
 export function eventLine(structure, progress) {
   const round = structure.activePhaseType === 'RANKED_SINGLE_ELIMINATION'
-    ? structure.activePhaseName
+    ? topCutLabel(structure.activeRoundPlayers)
     : structure.activeRoundNumber ? `Round ${structure.activeRoundNumber}` : null
   return [
     structure.gameplayFormat,

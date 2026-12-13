@@ -275,7 +275,11 @@ export function StreamOverlayPage() {
       // The operator's own event name wins; RPH's only fills a blank one.
       eventName: row.event_name || (rphStructure.eventName ?? ''),
       round: activeRoundLabel(rphStructure),
-      players: pairing.players.map(p => ({ name: p.name, record: p.record, inks: p.inks })),
+      // A decklist sets its player's inks, as a pasted one does; Play Hub's only without one.
+      players: pairing.players.map((p, i) => {
+        const inks = deckInks(matchDeckList(decklists?.[i] ?? '', cardIndex))
+        return { name: p.name, record: p.record, inks: inks.length ? inks : p.inks }
+      }),
       timer: timerFromRph(rphStructure),
       rphEventId,
       playerCard,

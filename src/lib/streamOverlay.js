@@ -5,7 +5,7 @@
 // column patches. Data access lives in streamTables.js.
 
 import { resolveColors } from './inkColors'
-import { bracketRoundLabel } from './bracket'
+import { bracketRoundLabel, topCutLabel } from './bracket'
 import { resolveInkName } from './inkColors'
 import { ordinal, seriesCounts } from './resultsArchive'
 import { inksOfRelationship, inkPairMeta, inkPairMatrix } from './tournamentInks'
@@ -247,16 +247,16 @@ export function rphRoundPatch(structure) {
   return structure.activeRoundId ? { round: activeRoundLabel(structure) } : null
 }
 
-// The round as the overlay captions it: the elimination phase's name in top
-// cut, else "Round N".
+// The round as the overlay captions it: the players left in top cut ("Top 16",
+// "Finals"), else "Round N". RPH's phase names ("Phase 2") say nothing.
 export function roundLabel(structure) {
-  return structure.isElimination && structure.eliminationPhaseNames[0] ? structure.eliminationPhaseNames[0] : `Round ${structure.currentRoundNumber}`
+  return structure.isElimination ? topCutLabel(structure.currentRoundPlayers) : `Round ${structure.currentRoundNumber}`
 }
 
 // The active round (the latest that has started, standings or not) as the
 // overlay captions it — what a pairing picked from it is sent with.
 export function activeRoundLabel(structure) {
-  return structure.activePhaseType === 'RANKED_SINGLE_ELIMINATION' ? structure.activePhaseName : `Round ${structure.activeRoundNumber}`
+  return structure.activePhaseType === 'RANKED_SINGLE_ELIMINATION' ? topCutLabel(structure.activeRoundPlayers) : `Round ${structure.activeRoundNumber}`
 }
 
 // The active round's pairings as the panel's picker lists them, from the

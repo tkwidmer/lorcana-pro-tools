@@ -112,6 +112,24 @@ describe('getTournamentStructure', () => {
     expect(structure.isElimination).toBe(true)
   })
 
+  it('counts the players in a bracket round from the cut, null in Swiss', () => {
+    const r = (id, n, status) => ({ id, round_number: n, status, standings_status: status === 'COMPLETE' ? 'GENERATED' : 'NOT_GENERATED' })
+    const details = makeEventDetails({
+      top_cut_size: null,
+      tournament_phases: [
+        { round_type: 'SWISS', phase_name: 'Phase 1', number_of_rounds: 8, rounds: [r('s8', 8, 'COMPLETE')] },
+        {
+          round_type: 'RANKED_SINGLE_ELIMINATION', phase_name: 'Phase 2', number_of_rounds: null, rank_required_to_enter_phase: 16,
+          rounds: [r('e9', 9, 'COMPLETE'), r('e10', 10, 'IN_PROGRESS'), r('e11', 11, 'UPCOMING'), r('e12', 12, 'UPCOMING')],
+        },
+      ],
+    })
+    const structure = getTournamentStructure(details)
+    expect(structure.currentRoundPlayers).toBe(16)
+    expect(structure.activeRoundPlayers).toBe(8)
+    expect(getTournamentStructure(makeEventDetails()).activeRoundPlayers).toBeNull()
+  })
+
   it('parses advancementRequirement from next phase name with points', () => {
     const details = makeEventDetails({
       tournament_phases: [

@@ -144,9 +144,9 @@ describe('streamOverlay row mapping', () => {
 
   it('captions the round: the elimination phase in top cut, else Round N', () => {
     expect(roundLabel({ isElimination: false, currentRoundNumber: 4, eliminationPhaseNames: ['Top 8'] })).toBe('Round 4')
-    expect(roundLabel({ isElimination: true, currentRoundNumber: 9, eliminationPhaseNames: ['Top 8'] })).toBe('Top 8')
+    expect(roundLabel({ isElimination: true, currentRoundNumber: 9, currentRoundPlayers: 16 })).toBe('Top 16')
     expect(activeRoundLabel({ activePhaseType: 'SWISS', activePhaseName: 'Swiss', activeRoundNumber: 7 })).toBe('Round 7')
-    expect(activeRoundLabel({ activePhaseType: 'RANKED_SINGLE_ELIMINATION', activePhaseName: 'Top 8', activeRoundNumber: 9 })).toBe('Top 8')
+    expect(activeRoundLabel({ activePhaseType: 'RANKED_SINGLE_ELIMINATION', activePhaseName: 'Phase 2', activeRoundNumber: 12, activeRoundPlayers: 2 })).toBe('Finals')
   })
 
   it('lists the current round\'s pairings in table order with records and inks, byes left out', () => {
@@ -170,7 +170,7 @@ describe('streamOverlay row mapping', () => {
     expect(snap.round).toBe('Round 3')
     expect(snap.players).toBe(4)
     expect(snap.rows.map(r => [r.rank, r.name, r.record, r.points])).toEqual([[1, 'Ann', '3-0-0', 9], [2, 'Bo', '2-0-1', 7], [3, 'Cy', '2-1-0', 6]])
-    expect(buildStandingsSnapshot([], { isElimination: true, eliminationPhaseNames: ['Top 8'], currentRoundNumber: 9 }).round).toBe('Top 8')
+    expect(buildStandingsSnapshot([], { isElimination: true, currentRoundPlayers: 8, currentRoundNumber: 9 }).round).toBe('Top 8')
   })
 
   it('snapshots the top-cut bracket in table order with winners and scores', () => {
@@ -371,7 +371,7 @@ describe('streamOverlay RPH', () => {
 
   it('follows the linked event\'s active round on each poll, and leaves the round alone before the event starts', () => {
     expect(rphRoundPatch({ activeRoundId: 'r2', activePhaseType: 'SWISS', activePhaseName: 'Phase 1', activeRoundNumber: 2 })).toEqual({ round: 'Round 2' })
-    expect(rphRoundPatch({ activeRoundId: 'r9', activePhaseType: 'RANKED_SINGLE_ELIMINATION', activePhaseName: 'Top 8', activeRoundNumber: 1 })).toEqual({ round: 'Top 8' })
+    expect(rphRoundPatch({ activeRoundId: 'r9', activePhaseType: 'RANKED_SINGLE_ELIMINATION', activePhaseName: 'Phase 2', activeRoundNumber: 1, activeRoundPlayers: 4 })).toEqual({ round: 'Top 4' })
     expect(rphRoundPatch({ activeRoundId: null, activePhaseType: null, activePhaseName: null, activeRoundNumber: null })).toBeNull()
   })
 

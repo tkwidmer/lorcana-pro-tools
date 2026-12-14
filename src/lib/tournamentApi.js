@@ -245,6 +245,13 @@ export function getTournamentStructure(eventDetails) {
   }
 
   const isElimination = currentPhaseType === 'RANKED_SINGLE_ELIMINATION'
+  // Players in a bracket round: the cut, halved each round since the bracket
+  // began (16, 8, 4, 2). Null for a Swiss round.
+  const eliminationRoundIds = eliminationPhases.flatMap((p) => (p.rounds ?? []).map((r) => r.id))
+  const bracketPlayers = (roundId) => {
+    const i = eliminationRoundIds.indexOf(roundId)
+    return i < 0 ? null : topCutSize >> i
+  }
   const swissRoundsRemaining =
     currentPhaseType === 'SWISS' ? totalSwissRounds - currentRoundNumber : 0
   // Rounds left in the current phase: its cut (a DLC's Day 2) comes before
@@ -297,6 +304,8 @@ export function getTournamentStructure(eventDetails) {
     activeRoundNumber,
     activePhaseType,
     activePhaseName,
+    currentRoundPlayers: bracketPlayers(currentRoundId),
+    activeRoundPlayers: bracketPlayers(activeRoundId),
     // Every elimination phase's phase_name, in order, present whenever the
     // event has a top-cut bracket at all, whether Swiss or the bracket is the
     // current phase. Picks the bracket matches out of the flat `allMatches`

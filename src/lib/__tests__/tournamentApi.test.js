@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { getTournamentStructure, withPhasePoints, formatTiebreakers, analyzeAdvancement, analyzeId, projectCut, extractEventId, fetchRoundMatches, liveStandings } from '../tournamentApi'
+import { getTournamentStructure, withPhasePoints, formatTiebreakers, analyzeAdvancement, analyzeId, projectCut, extractEventId, fetchRoundMatches, liveStandings, registrationsToRosterEntries } from '../tournamentApi'
 
 const roundComplete = (id, n) => ({ id, round_number: n, status: 'COMPLETE', standings_status: 'GENERATED' })
 const roundInProgress = (id, n) => ({ id, round_number: n, status: 'IN_PROGRESS', standings_status: 'GENERATED' })
@@ -393,6 +393,19 @@ describe('liveStandings', () => {
     expect(by[3].game_win_percentage).toBe(0.66666667) // Play Hub's 8 decimals, so float noise can't break a tie
     expect(by[2].game_win_percentage).toBe(0.33)
     expect(by[1].opponent_match_win_percentage).toBe(0.33)
+  })
+
+  it('runs over the registered players before Play Hub publishes any standings', () => {
+    const reg = (id, name) => ({ id: id * 10, user: { id, best_identifier: `Real ${id}` }, best_identifier: name, registration_status: 'COMPLETE', matches_won: 0, matches_lost: 0, matches_drawn: 0, total_match_points: 0 })
+    const roster = registrationsToRosterEntries([reg(2, 'Zed'), reg(1, 'Amy'), reg(3, 'Bo')])
+    expect(roster.map((e) => [e.player.id, e.user_event_status.best_identifier, e.rank, e.match_record])).toEqual([
+      [1, 'Amy', null, '0-0-0'], [3, 'Bo', null, '0-0-0'], [2, 'Zed', null, '0-0-0'],
+    ])
+    const rows = liveStandings(roster, [match(2, 1)])
+    expect(rows.map((r) => [r.user_event_status.best_identifier, r.rank, r.match_record])).toEqual([
+      // Amy has played (OMW from Zed), so she ranks above Bo, who hasn't.
+      ['Zed', 1, '1-0-0'], ['Amy', 2, '0-1-0'], ['Bo', 3, '0-0-0'],
+    ])
   })
 
   it('counts a rematched opponent once in OMW', () => {

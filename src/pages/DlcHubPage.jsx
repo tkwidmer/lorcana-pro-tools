@@ -10,7 +10,7 @@ import { MatchesTab } from '../components/MatchesTab'
 import { EliminationBracket } from '../components/EliminationBracket'
 import { ProjectedBracket } from '../components/ProjectedBracket'
 import { ChampionBanner } from '../components/ChampionBanner'
-import { InkMetaTab, InkMatrixTab, ConversionTab } from '../components/InkPairStats'
+import { InkMetaTab, InkMatrixTab, ConversionTab, BestOfTab } from '../components/InkPairStats'
 import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
 import { usePairingBadges } from '../hooks/usePairingBadges'
 import { fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches, liveStandings, formatTiebreakers } from '../lib/tournamentApi'
@@ -19,7 +19,7 @@ import { finalResult, withTopCut } from '../lib/bracket'
 import { casterNotesPath } from '../lib/streamOverlay'
 import { CURRENT_DLC } from '../lib/dlcHub'
 
-const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['bracket', 'Bracket'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion']]
+const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['bracket', 'Bracket'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['bestof', 'Best Of']]
 const TIEBREAKER_ABBR = { opponent_match_win_percentage: 'OMW', game_win_percentage: 'GW', opponent_game_win_percentage: 'OGW' }
 const rphUrl = (eventId) => `https://tcg.ravensburgerplay.com/events/${eventId}`
 
@@ -194,6 +194,9 @@ export function DlcHubPage() {
           {tab === 'conversion' && (!inksById.size ? noInks
             : live.structure.cuts.some((c) => c.fromRoundId) ? <ConversionTab allMatches={live.matches} structure={live.structure} />
               : <p className="text-sm text-gray-500">Conversion shows once the first cut is decided.</p>)}
+          {tab === 'bestof' && (!rows.length ? <p className="text-sm text-gray-500">Best Of shows once round 1 is reported.</p>
+            : inksById.size ? <BestOfTab standings={rows} inksById={inksById} allMatches={live.matches} structure={live.structure} standingsLabel={champion || live.structure.finished ? 'Final standings' : 'Live standings'} />
+              : noInks)}
         </>
       )}
     </div>

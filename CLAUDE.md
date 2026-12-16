@@ -82,7 +82,7 @@ Pages in `src/pages/` are self-contained; shared logic lives in `src/lib/` as pu
 | `/field-breakdown` | `FieldBreakdownPage` | A room's decklists (pasted or carde.io PDF) → ink pairs for the Stream Overlay |
 | `/tournament-lookup` | `TournamentLookupPage` | Ravensburger live standings, ID analysis, pairing history, ink-pair metagame and matchup matrix |
 | `/worlds` | `WorldsHubPage` | Worlds 2026: standings, every player's three decklists, meta, matchups and conversion by format |
-| `/dlc` | `DlcHubPage` | The current DLC's major events (`CURRENT_DLC` in `dlcHub.js`): standings with the top cut, pairings, bracket, ink meta; home page banner until a week after its last day |
+| `/dlc` | `DlcHubPage` | The current DLC's major events (`CURRENT_DLC` in `dlcHub.js`): standings with the top cut, pairings, bracket, ink meta, Best Of; home page banner until a week after its last day |
 | `/results`, `/results/events/:id`, `/results/players/:id` | `Results*Page` | Public Tournament History archive |
 | `/results/ratings` | `ResultsRatingsPage` | Glicko player ratings over the archive, top 100 established players, and a name search over every rated player |
 | `/teams`, `/teams/:slug`, `/teams/:slug/manage` | `TeamsPage`, `TeamPage`, `TeamManagePage` | Team Tracker: directory, a team's roster and archive results and the live majors its players are in, and the roster editor (admin or the team's manager) |

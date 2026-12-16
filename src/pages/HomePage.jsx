@@ -2,15 +2,13 @@ import { Link } from 'react-router-dom'
 import { isSupporterPath, METAFY_URL } from '../lib/access'
 import { SECTIONS } from '../lib/siteSections'
 import { ToolIcon } from '../components/ToolIcon'
-import { CURRENT_DLC, dlcActive } from '../lib/dlcHub'
+import { CURRENT_DLC, dlcStatus } from '../lib/dlcHub'
 import { Badge } from '../components/ui/Badge'
 
 const SUBSTACK_URL = 'https://inkbornforge.substack.com'
-// The Worlds 2026 Hub banner shows for the championship week only (checked
-// when the app loads).
-const SHOW_WORLDS_BANNER = Date.now() < Date.parse('2026-12-11T18:00:00Z')
-// The DLC Hub banner shows on the DLC's days (CURRENT_DLC), checked when the app loads.
-const SHOW_DLC_BANNER = dlcActive(CURRENT_DLC, new Date())
+// The DLC Hub banner shows until a week after the DLC's last day (CURRENT_DLC), checked when the app loads.
+const DLC_STATUS = dlcStatus(CURRENT_DLC, new Date())
+const DLC_STARTS = new Date(`${CURRENT_DLC.start}T00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
 
 const CARD = 'group flex flex-col gap-3 bg-white border border-gray-200 border-b-[3px] rounded-lg p-5 hover:border-gray-900 transition-colors'
 
@@ -82,24 +80,7 @@ export function HomePage() {
   return (
     <div className="w-full px-6 py-8 flex flex-col gap-12">
       <div>
-        {SHOW_WORLDS_BANNER && (
-          <Link
-            to="/worlds"
-            className="group mb-4 flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg bg-ink text-on-ink px-6 py-4"
-          >
-            <span className="h-9 w-9 shrink-0 grid place-items-center rounded bg-forge text-on-forge">
-              <ToolIcon name="globe" />
-            </span>
-            <span className="min-w-0">
-              <span className="block font-display text-lg uppercase tracking-wide">Worlds 2026 is this weekend</span>
-              <span className="block text-sm opacity-80">Live standings, all 38 players' Core, Infinity and Super Sealed decklists, and the meta by format.</span>
-            </span>
-            <span className="sm:ml-auto shrink-0 font-display text-sm uppercase tracking-wider text-forge group-hover:underline">
-              Open the Worlds Hub →
-            </span>
-          </Link>
-        )}
-        {SHOW_DLC_BANNER && (
+        {DLC_STATUS !== 'over' && (
           <Link
             to="/dlc"
             className="group mb-4 flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg bg-ink text-on-ink px-6 py-4"
@@ -108,7 +89,7 @@ export function HomePage() {
               <ToolIcon name="trophy" />
             </span>
             <span className="min-w-0">
-              <span className="block font-display text-lg uppercase tracking-wide">{CURRENT_DLC.name} is live</span>
+              <span className="block font-display text-lg uppercase tracking-wide">{CURRENT_DLC.name} {{ upcoming: `starts ${DLC_STARTS}`, live: 'is live', finished: 'results' }[DLC_STATUS]}</span>
               <span className="block text-sm opacity-80">Standings, pairings, brackets and the meta for {CURRENT_DLC.events.map((e) => e.label).join(', ')}.</span>
             </span>
             <span className="sm:ml-auto shrink-0 font-display text-sm uppercase tracking-wider text-forge group-hover:underline">

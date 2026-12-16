@@ -1,19 +1,27 @@
 // The DLC the /dlc hub shows: its major events (Play Hub event ids, labelled
-// as the hub's event picker shows them) and the dates the home page banner
-// runs, local time, inclusive. Swap in the next DLC's events when it's announced.
+// as the hub's event picker shows them) and its days, local time, inclusive.
+// The home page banner runs from the swap until a week after the last day.
+// Swap in the next DLC's events when it's announced.
 export const CURRENT_DLC = {
-  name: 'DLC London',
-  start: '2026-11-13',
-  end: '2026-11-15',
+  name: 'DLC Tampa',
+  start: '2026-12-18',
+  end: '2026-12-20',
   events: [
-    { eventId: '1254364', label: 'Main Event 1' },
-    { eventId: '1254365', label: 'Main Event 2' },
-    { eventId: '1256351', label: 'Infinity CCQ' },
+    { eventId: '1323660', label: 'Main Event 1' },
+    { eventId: '1325863', label: 'Main Event 2' },
+    { eventId: '1325866', label: 'Infinity CCQ' },
   ],
 }
 
-// Whether `now` falls on one of the DLC's days, in the visitor's time zone.
-export function dlcActive(dlc, now) {
-  const today = now.toLocaleDateString('en-CA')
-  return dlc.start <= today && today <= dlc.end
+// Where `now` falls against the DLC's days, in the visitor's time zone:
+// 'upcoming', 'live' (first day through the last), 'finished' (the week
+// after, through the following weekend) or 'over'.
+export function dlcStatus(dlc, now) {
+  const day = (d) => d.toLocaleDateString('en-CA')
+  const today = day(now)
+  if (today < dlc.start) return 'upcoming'
+  if (today <= dlc.end) return 'live'
+  const weekAfter = new Date(`${dlc.end}T00:00`)
+  weekAfter.setDate(weekAfter.getDate() + 7)
+  return today <= day(weekAfter) ? 'finished' : 'over'
 }

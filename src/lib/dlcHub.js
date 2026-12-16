@@ -1,5 +1,6 @@
 // The DLC the /dlc hub shows: its major events (Play Hub event ids, labelled
-// as the hub's event picker shows them) and its days, local time, inclusive.
+// as the hub's event picker shows them, `bestOf` on the ones that pay Best Of
+// promos: the main events, not the CCQ) and its days, local time, inclusive.
 // The home page banner runs from the swap until a week after the last day.
 // Swap in the next DLC's events when it's announced.
 export const CURRENT_DLC = {
@@ -7,8 +8,8 @@ export const CURRENT_DLC = {
   start: '2026-12-18',
   end: '2026-12-20',
   events: [
-    { eventId: '1323660', label: 'Main Event 1' },
-    { eventId: '1325863', label: 'Main Event 2' },
+    { eventId: '1323660', label: 'Main Event 1', bestOf: true },
+    { eventId: '1325863', label: 'Main Event 2', bestOf: true },
     { eventId: '1325866', label: 'Infinity CCQ' },
   ],
 }

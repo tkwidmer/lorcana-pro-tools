@@ -113,7 +113,8 @@ export function DlcHubPage() {
     else next.set(key, value)
     return next
   }, { replace: true })
-  const label = CURRENT_DLC.events.find((e) => e.eventId === eventId)?.label
+  const event = CURRENT_DLC.events.find((e) => e.eventId === eventId)
+  const label = event?.label
 
   // Every event's structure for the picker; the chosen event in full.
   const [structures, setStructures] = useState({})
@@ -169,7 +170,7 @@ export function DlcHubPage() {
           shareUrl="inkbornforge.com/dlc" shareFilename={`${CURRENT_DLC.name}-${label}-champion.png`.toLowerCase().replace(/ /g, '-')} />
       )}
       <Tabs className="mb-4">
-        {TABS.map(([key, name]) => <Tab key={key} active={tab === key} onClick={() => setParam('tab', key, 'standings')}>{name}</Tab>)}
+        {TABS.filter(([key]) => key !== 'bestof' || event?.bestOf).map(([key, name]) => <Tab key={key} active={tab === key} onClick={() => setParam('tab', key, 'standings')}>{name}</Tab>)}
       </Tabs>
 
       {!live ? (
@@ -194,7 +195,7 @@ export function DlcHubPage() {
           {tab === 'conversion' && (!inksById.size ? noInks
             : live.structure.cuts.some((c) => c.fromRoundId) ? <ConversionTab allMatches={live.matches} structure={live.structure} />
               : <p className="text-sm text-gray-500">Conversion shows once the first cut is decided.</p>)}
-          {tab === 'bestof' && (!rows.length ? <p className="text-sm text-gray-500">Best Of shows once round 1 is reported.</p>
+          {tab === 'bestof' && event?.bestOf && (!rows.length ? <p className="text-sm text-gray-500">Best Of shows once round 1 is reported.</p>
             : inksById.size ? <BestOfTab standings={rows} inksById={inksById} allMatches={live.matches} structure={live.structure} standingsLabel={champion || live.structure.finished ? 'Final standings' : 'Live standings'} />
               : noInks)}
         </>

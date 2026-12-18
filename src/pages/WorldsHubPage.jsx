@@ -4,7 +4,8 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Tabs, Tab } from '../components/ui/Tabs'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Field'
-import { InkIcon, InkIcons } from '../components/InkIcons'
+import { InkIcons } from '../components/InkIcons'
+import { InkToggles } from '../components/InkToggles'
 import { winrateCellColor } from '../lib/statColors'
 import { DeckListCard, DeckActions } from '../components/DeckListCard'
 import { CardGrid } from '../components/CardGrid'
@@ -499,25 +500,6 @@ function GroupBySwitch({ value, onChange, className = '' }) {
     <div className={`flex gap-1 ${className}`}>
       <Button size="sm" variant={value === 'inks' ? 'primary' : 'secondary'} onClick={() => onChange('inks')}>Ink pairs</Button>
       <Button size="sm" variant={value === 'archetype' ? 'primary' : 'secondary'} onClick={() => onChange('archetype')}>Archetypes</Button>
-    </div>
-  )
-}
-
-// One toggle per ink; `inks` is the selection, deep-linked as ?ink=.
-function InkToggles({ inks, onChange }) {
-  return (
-    <div className="flex gap-1">
-      {VALID_INKS.map((ink) => (
-        <button
-          key={ink}
-          type="button"
-          aria-pressed={inks.includes(ink)}
-          onClick={() => onChange(inks.includes(ink) ? inks.filter((i) => i !== ink) : [...inks, ink])}
-          className={`p-1 rounded border-2 transition-opacity ${inks.includes(ink) ? 'border-forge bg-forge-soft' : 'border-transparent opacity-40 hover:opacity-80'}`}
-        >
-          <InkIcon color={ink} size={24} label={ink.charAt(0).toUpperCase() + ink.slice(1)} />
-        </button>
-      ))}
     </div>
   )
 }

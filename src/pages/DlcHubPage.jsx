@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Tabs, Tab } from '../components/ui/Tabs'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Field'
 import { InkIcons } from '../components/InkIcons'
-import { WorldsBadge } from '../components/PlayerTags'
+import { InkToggles } from '../components/InkToggles'
+import { FavoriteStar, WorldsBadge } from '../components/PlayerTags'
+import { PlayerMatchHistory } from '../components/PlayerMatchHistory'
 import { MatchesTab } from '../components/MatchesTab'
 import { EliminationBracket } from '../components/EliminationBracket'
 import { ProjectedBracket } from '../components/ProjectedBracket'
@@ -14,6 +16,9 @@ import { InkMetaTab, InkMatrixTab, ConversionTab, BestOfTab } from '../component
 import { TeamsTab } from '../components/TeamsTab'
 import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
 import { usePairingBadges } from '../hooks/usePairingBadges'
+import { useAuth } from '../hooks/useAuth'
+import { loadFavorites, toggleFavorite as saveFavoriteToggle } from '../lib/tournamentFavorites'
+import { VALID_INKS } from '../lib/inkColors'
 import { fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches, fetchAllRegistrations, registrationsToRosterEntries, matchResultForPlayer, liveStandings, formatTiebreakers } from '../lib/tournamentApi'
 import { playerInks } from '../lib/tournamentInks'
 import { finalResult, withTopCut } from '../lib/bracket'
@@ -25,7 +30,7 @@ const TIEBREAKER_ABBR = { opponent_match_win_percentage: 'OMW', game_win_percent
 const rphUrl = (eventId) => `https://tcg.ravensburgerplay.com/events/${eventId}`
 
 // The structure, and whether Play Hub calls the event finished.
-const structureOf = (details) => ({ ...getTournamentStructure(details), finished: details.display_status === 'complete' })
+const structureOf = (details) => ({ ...getTournamentStructure(details), finished: details.display_status === 'complete', shareUrl: 'inkbornforge.com/dlc' })
 
 // Until a round has published standings, the registered players stand in
 // for them (`roster`, in the standings row shape).
@@ -68,17 +73,40 @@ function EventPicker({ eventId, onChange, structures }) {
   )
 }
 
-function StandingsTable({ rows, inksById, tiebreakers, search, onSearchChange, note }) {
+// The round clock, while Play Hub's timer runs.
+function RoundTimer({ end }) {
+  const [left, setLeft] = useState(null)
+  useEffect(() => {
+    const tick = () => setLeft(Math.max(0, Math.floor((new Date(end) - Date.now()) / 1000)))
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
+  }, [end])
+  if (left === null) return null
+  return <span className={`font-mono ${left < 300 ? 'text-red-600' : 'text-gray-700'}`}>{left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left in the round` : 'Round time expired'}</span>
+}
+
+function StandingsTable({ rows, inksById, structure, matches, search, onSearchChange, inks, onInksChange, favorites, toggleFavorite, open, setOpen, note }) {
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const { tiebreakers, topCutSize } = structure
   const term = search.trim().toLowerCase()
-  const shown = term ? rows.filter((e) => [e.user_event_status.best_identifier, e.player.best_identifier].some((n) => n?.toLowerCase().includes(term))) : rows
+  const shown = rows.filter((e) =>
+    (!term || [e.user_event_status.best_identifier, e.player.best_identifier].some((n) => n?.toLowerCase().includes(term))) &&
+    (!inks.length || inks.every((i) => inksById.get(String(e.player.id))?.includes(i))) &&
+    (!favoritesOnly || favorites[String(e.player.id)]))
   return (
     <div className="space-y-4">
-      <Input value={search} onChange={(ev) => onSearchChange(ev.target.value)} placeholder="Search players" className="max-w-xs" />
+      <div className="flex flex-wrap items-center gap-3">
+        <Input value={search} onChange={(ev) => onSearchChange(ev.target.value)} placeholder="Search players" className="max-w-xs" />
+        {inksById.size > 0 && <InkToggles inks={inks} onChange={onInksChange} />}
+        <Button size="sm" variant={favoritesOnly ? 'primary' : 'secondary'} onClick={() => setFavoritesOnly(!favoritesOnly)}>★ Favorites</Button>
+      </div>
       {note && <p className="text-sm text-forge-ink">{note}</p>}
       <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
             <tr>
+              <th className="px-2 py-2 w-8"></th>
               <th className="text-left px-4 py-2">#</th>
               <th className="text-left px-4 py-2">Player</th>
               <th className="text-left px-4 py-2">Deck</th>
@@ -88,19 +116,40 @@ function StandingsTable({ rows, inksById, tiebreakers, search, onSearchChange, n
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {shown.map((e) => (
-              <tr key={e.player.id}>
-                <td className="px-4 py-2 font-mono text-gray-500">{e.rank ?? '—'}</td>
-                <td className="px-4 py-2">
-                  <div className="flex items-center gap-2 font-medium text-gray-900">{e.user_event_status.best_identifier}<WorldsBadge playerId={e.player.id} /></div>
-                  <div className="text-xs text-gray-400">{e.player.best_identifier}</div>
-                </td>
-                <td className="px-4 py-2"><InkIcons colors={inksById.get(String(e.player.id)) ?? []} size={18} /></td>
-                <td className="px-4 py-2 font-mono text-gray-700">{e.match_record}</td>
-                <td className="px-4 py-2 text-right font-mono text-gray-700">{e.match_points}</td>
-                <td className="px-4 py-2 text-right font-mono text-gray-500">{e.rank == null ? '—' : formatTiebreakers(e, tiebreakers).ordered.map((t) => t.value).join(' / ')}</td>
-              </tr>
-            ))}
+            {shown.map((e) => {
+              const id = String(e.player.id)
+              return (
+                <Fragment key={id}>
+                  <tr className={`cursor-pointer hover:bg-gray-50${favorites[id] ? ' bg-yellow-50' : ''}`} onClick={() => setOpen(open === id ? null : id)}>
+                    <td className="px-2 py-2 text-center"><FavoriteStar active={Boolean(favorites[id])} onToggle={() => toggleFavorite(e.player.id, e.user_event_status.best_identifier)} /></td>
+                    <td className="px-4 py-2 font-mono text-gray-500">{e.rank ?? '—'}</td>
+                    <td className="px-4 py-2">
+                      <div className="flex items-center gap-2 font-medium text-gray-900">
+                        {e.user_event_status.best_identifier}<WorldsBadge playerId={e.player.id} />
+                        {e.user_event_status.registration_status === 'DROPPED' && <span className="text-xs font-normal text-gray-400">dropped</span>}
+                      </div>
+                      <div className="text-xs text-gray-400">{e.player.best_identifier}</div>
+                    </td>
+                    <td className="px-4 py-2"><InkIcons colors={inksById.get(id) ?? []} size={18} /></td>
+                    <td className="px-4 py-2 font-mono text-gray-700">{e.match_record}</td>
+                    <td className="px-4 py-2 text-right font-mono text-gray-700">{e.match_points}</td>
+                    <td className="px-4 py-2 text-right font-mono text-gray-500">{e.rank == null ? '—' : formatTiebreakers(e, tiebreakers).ordered.map((t) => t.value).join(' / ')}</td>
+                  </tr>
+                  {open === id && (
+                    <tr className="bg-gray-50">
+                      <td colSpan={7} className="px-4 py-4 space-y-3">
+                        <PlayerMatchHistory player={e} allMatches={matches} matchesLoading={false} structure={structure} />
+                        <Link to={`/results/players/${id}`} className="inline-block text-sm text-forge-ink hover:underline">Tournament history ↗</Link>
+                      </td>
+                    </tr>
+                  )}
+                  {topCutSize && e.rank === topCutSize && (
+                    <tr><td colSpan={7} className="border-t-2 border-forge px-4 py-1.5 text-xs font-display uppercase tracking-wide text-forge-ink">Top {topCutSize} cut</td></tr>
+                  )}
+                </Fragment>
+              )
+            })}
+            {!shown.length && <tr><td colSpan={7} className="px-4 py-6 text-center text-gray-500">No player matches.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -111,8 +160,9 @@ function StandingsTable({ rows, inksById, tiebreakers, search, onSearchChange, n
 export function DlcHubPage() {
   const [params, setParams] = useSearchParams()
   const eventId = params.get('event') ?? CURRENT_DLC.events[0].eventId
-  const tab = params.get('tab') ?? 'standings'
   const search = params.get('q') ?? ''
+  const openPlayer = params.get('player')
+  const inkFilter = params.get('ink')?.split(',').filter((i) => VALID_INKS.includes(i)) ?? []
   // Defaults are left out of the URL; every change replaces the history entry.
   const setParam = (key, value, fallback) => setParams((p) => {
     const next = new URLSearchParams(p)
@@ -122,6 +172,18 @@ export function DlcHubPage() {
   }, { replace: true })
   const event = CURRENT_DLC.events.find((e) => e.eventId === eventId)
   const label = event?.label
+  const tabs = TABS.filter(([key]) => key !== 'bestof' || event?.bestOf)
+  const tab = tabs.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'standings'
+
+  const [error, setError] = useState(null)
+  // Favorites follow the signed-in account (Supabase) or, signed out, this browser.
+  const { user, isLoading: authLoading } = useAuth()
+  const userId = user?.id ?? null
+  const [favorites, setFavorites] = useState({})
+  useEffect(() => {
+    if (!authLoading) loadFavorites(userId).then(setFavorites).catch((e) => setError(e.message))
+  }, [authLoading, userId])
+  const toggleFavorite = (playerId, name) => saveFavoriteToggle(userId, favorites, playerId, name).then(setFavorites).catch((e) => setError(e.message))
 
   // Every event's structure for the picker; the chosen event in full.
   const [structures, setStructures] = useState({})
@@ -130,7 +192,6 @@ export function DlcHubPage() {
       .then((d) => setStructures((s) => ({ ...s, [e.eventId]: structureOf(d) }))))
   }, [])
   const [data, setData] = useState(null)
-  const [error, setError] = useState(null)
   const refresh = useCallback(() => loadEvent(eventId).then((d) => setData({ eventId, ...d })).catch((e) => setError(e.message)), [eventId])
   useEffect(() => { refresh() }, [refresh])
   const liveStatus = useTournamentLiveUpdates(eventId, refresh)
@@ -177,7 +238,7 @@ export function DlcHubPage() {
     <div className="w-full px-6 py-8">
       <PageHeader
         title={`${CURRENT_DLC.name} Hub`}
-        description={<>Every major event at {CURRENT_DLC.name}: live standings with the top cut, pairings, the bracket and the meta by ink pair.{live && <> {label}: {progressOf(live.structure, champion)}{liveStatus === 'connected' && ' · Live'}.</>}</>}
+        description={<>Every major event at {CURRENT_DLC.name}: live standings with the top cut, pairings, the bracket and the meta by ink pair.{live && <> {label}: {progressOf(live.structure, champion)}{liveStatus === 'connected' && ' · Live'} · {players.length} players{live.structure.timerIsRunning && live.structure.timerEndDatetime && <> · <RoundTimer end={live.structure.timerEndDatetime} /></>}.</>}</>}
         actions={<Button href={rphUrl(eventId)}>Play Hub ↗</Button>}
       />
       <EventPicker eventId={eventId} onChange={(id) => setParam('event', id, CURRENT_DLC.events[0].eventId)} structures={structures} />
@@ -189,7 +250,7 @@ export function DlcHubPage() {
           shareUrl="inkbornforge.com/dlc" shareFilename={`${CURRENT_DLC.name}-${label}-champion.png`.toLowerCase().replace(/ /g, '-')} />
       )}
       <Tabs className="mb-4">
-        {TABS.filter(([key]) => key !== 'bestof' || event?.bestOf).map(([key, name]) => <Tab key={key} active={tab === key} onClick={() => setParam('tab', key, 'standings')}>{name}</Tab>)}
+        {tabs.map(([key, name]) => <Tab key={key} active={tab === key} onClick={() => setParam('tab', key, 'standings')}>{name}</Tab>)}
       </Tabs>
 
       {!live ? (
@@ -197,20 +258,22 @@ export function DlcHubPage() {
       ) : (
         <>
           {tab === 'standings' && (
-            <StandingsTable rows={players} inksById={inksById} tiebreakers={live.structure.tiebreakers} search={search} onSearchChange={(v) => setParam('q', v, '')}
+            <StandingsTable rows={players} inksById={inksById} structure={live.structure} matches={live.matches} search={search} onSearchChange={(v) => setParam('q', v, '')}
+              inks={inkFilter} onInksChange={(v) => setParam('ink', v.join(','), '')} favorites={favorites} toggleFavorite={toggleFavorite}
+              open={openPlayer} setOpen={(id) => setParam('player', id, null)}
               note={!rows.length ? `${players.length} registered players. Standings start with round 1's first result.`
                 : liveRound && `Live: ${liveRound.reported} of ${liveRound.total} round ${liveRound.round} results in. Points, tiebreakers and ranks are recalculated from them; Play Hub publishes its standings when the round ends.`} />
           )}
           {tab === 'pairings' && (
-            <MatchesTab allMatches={live.matches} matchesLoading={false} favorites={{}} team={{}} badges={badges}
+            <MatchesTab allMatches={live.matches} matchesLoading={false} favorites={favorites} toggleFavorite={toggleFavorite} team={{}} badges={badges}
               searchTerm={search} onSearchChange={(v) => setParam('q', v, '')} currentEventId={eventId} notesPathFor={notesPathFor} />
           )}
           {tab === 'bracket' && (bracketMatches.length
-            ? <EliminationBracket allMatches={live.matches} phaseNames={live.structure.eliminationPhaseNames} notesPathFor={notesPathFor} badges={badges} favorites={{}} team={{}} currentEventId={eventId} />
-            : live.structure.eliminationPhaseNames.length
-              // ponytail: projects a Top 8; every DLC top cut so far has been 8.
+            ? <EliminationBracket allMatches={live.matches} phaseNames={live.structure.eliminationPhaseNames} notesPathFor={notesPathFor} badges={badges} favorites={favorites} toggleFavorite={toggleFavorite} team={{}} currentEventId={eventId} />
+            : live.structure.topCutSize === 8
+              // ponytail: only a Top 8 is projected; a Top 16 (the CCQ) shows once it is paired.
               ? <ProjectedBracket rows={rows} inksOf={(id) => inksById.get(String(id)) ?? []} hrefOf={(id) => `/dlc?${new URLSearchParams({ event: eventId, q: names.get(String(id)) ?? '' })}`} />
-              : <p className="text-sm text-gray-500">This event has no top cut.</p>)}
+              : <p className="text-sm text-gray-500">{live.structure.topCutSize ? `The bracket shows once the Top ${live.structure.topCutSize} is paired.` : 'This event has no top cut.'}</p>)}
           {tab === 'meta' && (inksById.size ? <InkMetaTab allMatches={live.matches} structure={live.structure} standings={rows} /> : noInks)}
           {tab === 'matrix' && (inksById.size ? <InkMatrixTab allMatches={live.matches} structure={live.structure} standings={rows} /> : noInks)}
           {tab === 'conversion' && (!inksById.size ? noInks
@@ -223,7 +286,7 @@ export function DlcHubPage() {
             <TeamsTab standings={players} topCut={live.structure.topCutSize} where={`in ${label}`}
               playerHref={(e) => `/dlc?${new URLSearchParams({ event: eventId, q: e.user_event_status.best_identifier })}`}
               deckColumns={[{ key: 'deck', label: 'Deck', inksOf: (id) => inksById.get(id) ?? [] }]}
-              structure={{ ...live.structure, shareUrl: 'inkbornforge.com/dlc' }} />
+              structure={live.structure} />
           )}
         </>
       )}

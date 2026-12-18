@@ -8,6 +8,7 @@ import { InkIcons } from '../components/InkIcons'
 import { InkToggles } from '../components/InkToggles'
 import { FavoriteStar, WorldsBadge } from '../components/PlayerTags'
 import { PlayerMatchHistory } from '../components/PlayerMatchHistory'
+import { TrackedActivity } from '../components/TrackedActivity'
 import { MatchesTab } from '../components/MatchesTab'
 import { EliminationBracket } from '../components/EliminationBracket'
 import { ProjectedBracket } from '../components/ProjectedBracket'
@@ -27,6 +28,7 @@ import { CURRENT_DLC } from '../lib/dlcHub'
 
 const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['bracket', 'Bracket'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['bestof', 'Best Of'], ['teams', 'Teams']]
 const TIEBREAKER_ABBR = { opponent_match_win_percentage: 'OMW', game_win_percentage: 'GW', opponent_game_win_percentage: 'OGW' }
+const NO_TEAM = {}
 const rphUrl = (eventId) => `https://tcg.ravensburgerplay.com/events/${eventId}`
 
 // The structure, and whether Play Hub calls the event finished.
@@ -249,6 +251,7 @@ export function DlcHubPage() {
           score={champion.score} opponent={names.get(champion.loserId)} decks={[{ label: 'Deck', inks: inksById.get(champion.winnerId) ?? [] }]}
           shareUrl="inkbornforge.com/dlc" shareFilename={`${CURRENT_DLC.name}-${label}-champion.png`.toLowerCase().replace(/ /g, '-')} />
       )}
+      <TrackedActivity key={eventId} allMatches={live?.matches} favorites={favorites} team={NO_TEAM} />
       <Tabs className="mb-4">
         {tabs.map(([key, name]) => <Tab key={key} active={tab === key} onClick={() => setParam('tab', key, 'standings')}>{name}</Tab>)}
       </Tabs>

@@ -268,7 +268,7 @@ export function DlcHubPage() {
                 : liveRound && `Live: ${liveRound.reported} of ${liveRound.total} round ${liveRound.round} results in. Points, tiebreakers and ranks are recalculated from them; Play Hub publishes its standings when the round ends.`} />
           )}
           {tab === 'pairings' && (
-            <MatchesTab allMatches={live.matches} matchesLoading={false} favorites={favorites} toggleFavorite={toggleFavorite} team={{}} badges={badges}
+            <MatchesTab allMatches={live.matches} matchesLoading={false} favorites={favorites} toggleFavorite={toggleFavorite} badges={badges}
               searchTerm={search} onSearchChange={(v) => setParam('q', v, '')} currentEventId={eventId} notesPathFor={notesPathFor} />
           )}
           {tab === 'bracket' && (bracketMatches.length

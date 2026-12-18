@@ -11,30 +11,36 @@ import { EliminationBracket } from '../components/EliminationBracket'
 import { ProjectedBracket } from '../components/ProjectedBracket'
 import { ChampionBanner } from '../components/ChampionBanner'
 import { InkMetaTab, InkMatrixTab, ConversionTab, BestOfTab } from '../components/InkPairStats'
+import { TeamsTab } from '../components/TeamsTab'
 import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
 import { usePairingBadges } from '../hooks/usePairingBadges'
-import { fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches, liveStandings, formatTiebreakers } from '../lib/tournamentApi'
+import { fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches, fetchAllRegistrations, registrationsToRosterEntries, matchResultForPlayer, liveStandings, formatTiebreakers } from '../lib/tournamentApi'
 import { playerInks } from '../lib/tournamentInks'
 import { finalResult, withTopCut } from '../lib/bracket'
 import { casterNotesPath } from '../lib/streamOverlay'
 import { CURRENT_DLC } from '../lib/dlcHub'
 
-const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['bracket', 'Bracket'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['bestof', 'Best Of']]
+const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['bracket', 'Bracket'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['bestof', 'Best Of'], ['teams', 'Teams']]
 const TIEBREAKER_ABBR = { opponent_match_win_percentage: 'OMW', game_win_percentage: 'GW', opponent_game_win_percentage: 'OGW' }
 const rphUrl = (eventId) => `https://tcg.ravensburgerplay.com/events/${eventId}`
 
 // The structure, and whether Play Hub calls the event finished.
 const structureOf = (details) => ({ ...getTournamentStructure(details), finished: details.display_status === 'complete' })
 
+// Until a round has published standings, the registered players stand in
+// for them (`roster`, in the standings row shape).
 async function loadEvent(eventId) {
   const details = await fetchEventDetails(eventId)
   const structure = structureOf(details)
-  const [standings, matches] = await Promise.all([
+  const [standings, roster, matches] = await Promise.all([
     structure.currentRoundId ? fetchAllStandings(structure.currentRoundId, eventId) : null,
+    structure.currentRoundId ? null : fetchAllRegistrations(eventId).then(registrationsToRosterEntries),
     fetchAllRoundMatches(eventId, details),
   ])
-  return { structure, standings, matches }
+  return { structure, standings, roster, matches }
 }
+
+const reported = (m) => matchResultForPlayer(m, m.player_match_relationships[0].player.id).result !== 'IN PROGRESS'
 
 // Where an event is: its final, its top cut, its Swiss round, or not started.
 function progressOf(structure, champion) {
@@ -62,12 +68,13 @@ function EventPicker({ eventId, onChange, structures }) {
   )
 }
 
-function StandingsTable({ rows, inksById, tiebreakers, search, onSearchChange }) {
+function StandingsTable({ rows, inksById, tiebreakers, search, onSearchChange, note }) {
   const term = search.trim().toLowerCase()
   const shown = term ? rows.filter((e) => [e.user_event_status.best_identifier, e.player.best_identifier].some((n) => n?.toLowerCase().includes(term))) : rows
   return (
     <div className="space-y-4">
       <Input value={search} onChange={(ev) => onSearchChange(ev.target.value)} placeholder="Search players" className="max-w-xs" />
+      {note && <p className="text-sm text-forge-ink">{note}</p>}
       <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
@@ -83,7 +90,7 @@ function StandingsTable({ rows, inksById, tiebreakers, search, onSearchChange })
           <tbody className="divide-y divide-gray-100">
             {shown.map((e) => (
               <tr key={e.player.id}>
-                <td className="px-4 py-2 font-mono text-gray-500">{e.rank}</td>
+                <td className="px-4 py-2 font-mono text-gray-500">{e.rank ?? '—'}</td>
                 <td className="px-4 py-2">
                   <div className="flex items-center gap-2 font-medium text-gray-900">{e.user_event_status.best_identifier}<WorldsBadge playerId={e.player.id} /></div>
                   <div className="text-xs text-gray-400">{e.player.best_identifier}</div>
@@ -91,7 +98,7 @@ function StandingsTable({ rows, inksById, tiebreakers, search, onSearchChange })
                 <td className="px-4 py-2"><InkIcons colors={inksById.get(String(e.player.id)) ?? []} size={18} /></td>
                 <td className="px-4 py-2 font-mono text-gray-700">{e.match_record}</td>
                 <td className="px-4 py-2 text-right font-mono text-gray-700">{e.match_points}</td>
-                <td className="px-4 py-2 text-right font-mono text-gray-500">{formatTiebreakers(e, tiebreakers).ordered.map((t) => t.value).join(' / ')}</td>
+                <td className="px-4 py-2 text-right font-mono text-gray-500">{e.rank == null ? '—' : formatTiebreakers(e, tiebreakers).ordered.map((t) => t.value).join(' / ')}</td>
               </tr>
             ))}
           </tbody>
@@ -141,12 +148,24 @@ export function DlcHubPage() {
 
   const live = data?.eventId === eventId ? data : null
   const bracketMatches = useMemo(() => live?.matches.filter((m) => live.structure.eliminationPhaseNames.includes(m.phase_name)) ?? [], [live])
-  // Standings rebuilt from every reported Swiss match, then the top cut by how far each player got.
+  const swiss = useMemo(() => live?.matches.filter((m) => !live.structure.eliminationPhaseNames.includes(m.phase_name)) ?? [], [live])
+  // Standings rebuilt from every reported Swiss match, so a round in progress
+  // shows as its results come in: over the published standings, or over the
+  // registrations from round 1's first played result until Play Hub publishes
+  // one. Then the top cut by how far each player got.
   const rows = useMemo(() => {
-    if (!live?.standings) return []
-    const swiss = live.matches.filter((m) => !live.structure.eliminationPhaseNames.includes(m.phase_name))
-    return withTopCut(liveStandings(live.standings, swiss), bracketMatches)
-  }, [live, bracketMatches])
+    const base = live?.standings ?? (swiss.some((m) => m.player_match_relationships.length > 1 && reported(m)) ? live.roster : null)
+    return base ? withTopCut(liveStandings(base, swiss), bracketMatches) : []
+  }, [live, swiss, bracketMatches])
+  // How much of the round Play Hub hasn't published yet is in.
+  const liveRound = useMemo(() => {
+    const round = Math.max(0, ...swiss.map((m) => m.round_number))
+    if (!rows.length || round <= (live.structure.currentRoundNumber ?? 0)) return null
+    const inRound = swiss.filter((m) => m.round_number === round)
+    return { round, reported: inRound.filter(reported).length, total: inRound.length }
+  }, [swiss, rows, live])
+  // Standings, or the registered players until there are any (the Teams tab too).
+  const players = rows.length ? rows : live?.roster ?? []
   const inksById = useMemo(() => playerInks(live?.matches), [live])
   const champion = useMemo(() => live && finalResult(live.matches, live.structure.eliminationPhaseNames), [live])
   const names = useMemo(() => new Map(rows.map((e) => [String(e.player.id), e.user_event_status.best_identifier])), [rows])
@@ -177,9 +196,11 @@ export function DlcHubPage() {
         <p className="text-sm text-gray-500">Loading standings and every round&apos;s matches…</p>
       ) : (
         <>
-          {tab === 'standings' && (rows.length
-            ? <StandingsTable rows={rows} inksById={inksById} tiebreakers={live.structure.tiebreakers} search={search} onSearchChange={(v) => setParam('q', v, '')} />
-            : <p className="text-sm text-gray-500">Standings show once round 1 is reported.</p>)}
+          {tab === 'standings' && (
+            <StandingsTable rows={players} inksById={inksById} tiebreakers={live.structure.tiebreakers} search={search} onSearchChange={(v) => setParam('q', v, '')}
+              note={!rows.length ? `${players.length} registered players. Standings start with round 1's first result.`
+                : liveRound && `Live: ${liveRound.reported} of ${liveRound.total} round ${liveRound.round} results in. Points, tiebreakers and ranks are recalculated from them; Play Hub publishes its standings when the round ends.`} />
+          )}
           {tab === 'pairings' && (
             <MatchesTab allMatches={live.matches} matchesLoading={false} favorites={{}} team={{}} badges={badges}
               searchTerm={search} onSearchChange={(v) => setParam('q', v, '')} currentEventId={eventId} notesPathFor={notesPathFor} />
@@ -198,6 +219,12 @@ export function DlcHubPage() {
           {tab === 'bestof' && event?.bestOf && (!rows.length ? <p className="text-sm text-gray-500">Best Of shows once round 1 is reported.</p>
             : inksById.size ? <BestOfTab standings={rows} inksById={inksById} allMatches={live.matches} structure={live.structure} standingsLabel={champion || live.structure.finished ? 'Final standings' : 'Live standings'} />
               : noInks)}
+          {tab === 'teams' && (
+            <TeamsTab standings={players} topCut={live.structure.topCutSize} where={`in ${label}`}
+              playerHref={(e) => `/dlc?${new URLSearchParams({ event: eventId, q: e.user_event_status.best_identifier })}`}
+              deckColumns={[{ key: 'deck', label: 'Deck', inksOf: (id) => inksById.get(id) ?? [] }]}
+              structure={{ ...live.structure, shareUrl: 'inkbornforge.com/dlc' }} />
+          )}
         </>
       )}
     </div>

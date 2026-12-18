@@ -523,6 +523,22 @@ export async function fetchAllRegistrations(eventId) {
   return allResults
 }
 
+// Normalizes /registrations/ entries (available pre-tournament, before any
+// round has generated standings) into the same entry shape standings rows
+// use, so the standings tables, team rows and liveStandings() read them as-is.
+export function registrationsToRosterEntries(regs) {
+  return regs
+    .map((r) => ({
+      id: r.id,
+      player: { id: r.user.id, best_identifier: r.user.best_identifier },
+      user_event_status: { best_identifier: r.best_identifier, registration_status: r.registration_status },
+      rank: null,
+      match_record: `${r.matches_won ?? 0}-${r.matches_lost ?? 0}-${r.matches_drawn ?? 0}`,
+      match_points: r.total_match_points ?? 0,
+    }))
+    .sort((a, b) => a.user_event_status.best_identifier.localeCompare(b.user_event_status.best_identifier))
+}
+
 // One submitted decklist by the deck_id a registration carries (public once
 // the event publishes decklists; see the ravensburger-tournament-api skill).
 export async function fetchDeck(deckId) {

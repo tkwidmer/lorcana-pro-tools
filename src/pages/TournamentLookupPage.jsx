@@ -6,6 +6,7 @@ import {
   fetchAllStandings,
   extractEventId,
   fetchAllRegistrations,
+  registrationsToRosterEntries,
   fetchAllRoundMatches,
   formatTiebreakers,
   analyzeId,
@@ -55,22 +56,6 @@ function removeRecent(eventId) {
   const next = getRecents().filter((t) => t.eventId !== eventId)
   localStorage.setItem(RECENTS_KEY, JSON.stringify(next))
   return next
-}
-
-// Normalizes /registrations/ entries (available pre-tournament, before any
-// round has generated standings) into the same entry shape standings rows
-// use, so RosterTable/FavoriteStar/TeamBadge can be reused as-is.
-function registrationsToRosterEntries(regs) {
-  return regs
-    .map((r) => ({
-      id: r.id,
-      player: { id: r.user.id, best_identifier: r.user.best_identifier },
-      user_event_status: { best_identifier: r.best_identifier },
-      rank: null,
-      match_record: `${r.matches_won ?? 0}-${r.matches_lost ?? 0}-${r.matches_drawn ?? 0}`,
-      match_points: r.total_match_points ?? 0,
-    }))
-    .sort((a, b) => a.user_event_status.best_identifier.localeCompare(b.user_event_status.best_identifier))
 }
 
 function formatTime(seconds) {

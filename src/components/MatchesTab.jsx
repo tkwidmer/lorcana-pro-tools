@@ -1,7 +1,8 @@
 // One event's pairings, round by round (latest expanded), with search, a
 // reported/unreported filter, the favorites/team filter, pedigree and rivalry badges and a caster notes link
 // per match. Used by Tournament Lookup and the Worlds Hub; the favorites and
-// team filter shows only with `toggleFavorite` (Worlds has neither). With
+// team filter shows only with `toggleFavorite` (Worlds has neither), its Team
+// option only with a `team` (the DLC Hub has none). With
 // `renderMatchDetail(match, p1, p2)` each paired match gets a Decks toggle
 // that opens the returned content in a row beneath it (the Worlds Hub's decks).
 import { Fragment, useEffect, useState } from 'react'
@@ -61,6 +62,8 @@ const MATCH_FILTER_OPTIONS = [
   { key: 'team', label: 'Team' },
 ]
 
+const NO_TEAM = {}
+
 function FilterButtons({ options, value, onChange }) {
   return (
     <div className="flex gap-1">
@@ -83,7 +86,7 @@ function FilterButtons({ options, value, onChange }) {
   )
 }
 
-export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites, team, badges, toggleFavorite, searchTerm, onSearchChange, currentEventId, renderMatchDetail }) {
+export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites, team = NO_TEAM, badges, toggleFavorite, searchTerm, onSearchChange, currentEventId, renderMatchDetail }) {
   const [filterMode, setFilterMode] = useState('all') // 'all' | 'favorites' | 'team'
   const [reportMode, setReportMode] = useState('all') // 'all' | 'reported' | 'unreported'
   const [openMatch, setOpenMatch] = useState(null)
@@ -172,7 +175,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
           className="flex-1"
         />
         <FilterButtons options={REPORT_FILTER_OPTIONS} value={reportMode} onChange={setReportMode} />
-        {toggleFavorite && <FilterButtons options={MATCH_FILTER_OPTIONS} value={filterMode} onChange={setFilterMode} />}
+        {toggleFavorite && <FilterButtons options={team === NO_TEAM ? MATCH_FILTER_OPTIONS.filter((o) => o.key !== 'team') : MATCH_FILTER_OPTIONS} value={filterMode} onChange={setFilterMode} />}
       </div>
 
       {searchActive && totalFiltered === 0 ? (

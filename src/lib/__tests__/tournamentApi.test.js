@@ -413,4 +413,14 @@ describe('liveStandings', () => {
     const rows = liveStandings(published, [match(1, 2), match(1, 2), match(3, 1)])
     expect(rows.find((r) => r.player.id === 1).opponent_match_win_percentage).toBeCloseTo(0.665)
   })
+
+  it('counts an opponent Play Hub left out of the standings in OMW without listing them', () => {
+    // DLC Tampa Main Event 1: a player with a CANCELED registration played
+    // every round but wasn't in the published standings. 9 beat 2 and lost
+    // to 1, so 9 is 1-1: the only opponent of both 1 and 2, OMW 0.5.
+    const rows = liveStandings(published, [match(9, 2), match(1, 9)])
+    expect(rows.map((r) => r.player.id)).toEqual([1, 2, 3, 4])
+    expect(rows[0].opponent_match_win_percentage).toBe(0.5)
+    expect(rows[1].opponent_match_win_percentage).toBe(0.5)
+  })
 })

@@ -456,15 +456,20 @@ export function matchResultForPlayer(match, playerId) {
 // ponytail: a draw's games split evenly is unverified (Worlds has had none).
 const TIEBREAK_FLOOR = 0.33
 export function liveStandings(published, matches) {
-  const stats = new Map(published.map((e) => [e.player.id, { points: 0, w: 0, l: 0, d: 0, gamePoints: 0, games: 0, opponents: new Set() }]))
+  // Every player in a match gets a record, listed or not: Play Hub leaves a
+  // canceled registration out of its standings but counts that player's
+  // results in their opponents' tiebreakers.
+  const blank = () => ({ points: 0, w: 0, l: 0, d: 0, gamePoints: 0, games: 0, opponents: new Set() })
+  const stats = new Map(published.map((e) => [e.player.id, blank()]))
   for (const m of matches) {
     const won = m.games_won_by_winner ?? 0
     const lost = m.games_won_by_loser ?? 0
     const drawn = m.games_drawn ?? 0
     for (const r of m.player_match_relationships) {
-      const s = stats.get(r.player.id)
       const { result } = matchResultForPlayer(m, r.player.id)
-      if (!s || result === 'IN PROGRESS') continue
+      if (result === 'IN PROGRESS') continue
+      if (!stats.has(r.player.id)) stats.set(r.player.id, blank())
+      const s = stats.get(r.player.id)
       const opp = m.player_match_relationships.find((o) => o.player.id !== r.player.id)
       if (opp && result !== 'BYE') s.opponents.add(opp.player.id)
       if (result === 'BYE') { s.points += 3; s.w += 1; s.gamePoints += 6; s.games += 2 }

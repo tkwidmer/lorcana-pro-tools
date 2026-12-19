@@ -172,12 +172,12 @@ export function InkMetaTab({ allMatches, structure, standings, stages: givenStag
     <div className="space-y-2">
       <div className="border border-gray-200 rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2 min-w-[480px]">
+          <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2 sm:min-w-[480px]">
             <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
               <tr>
                 <th className="text-left px-4 py-2">Ink pair</th>
                 <th className="text-right px-4 py-2">Players</th>
-                <th className="text-left px-4 py-2 w-1/3">Share</th>
+                <th className="text-left px-4 py-2 sm:w-1/3">Share</th>
                 <th className="text-right px-4 py-2" title="Matches against other pairs; mirrors excluded">Record</th>
                 <th className="text-right px-4 py-2">Win %</th>
                 {firstCut && <th className="text-right px-4 py-2" title={`Share of the pair's players who made ${firstCut.label}; the field converted ${pct(firstCut.field)}`}>{firstCut.label} %</th>}
@@ -196,17 +196,17 @@ export function InkMetaTab({ allMatches, structure, standings, stages: givenStag
                   <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.players}</td>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 h-2 bg-gray-100 rounded">
+                      <div className="max-sm:hidden flex-1 h-2 bg-gray-100 rounded">
                         <div className="h-2 bg-forge rounded" style={{ width: `${r.share}%` }} />
                       </div>
-                      <span className="text-xs font-mono text-gray-600 w-12 text-right">{pct(r.share)}</span>
+                      <span className="text-xs font-mono text-gray-600 sm:w-12 text-right">{pct(r.share)}</span>
                     </div>
                   </td>
                   <td className="px-4 py-2.5 text-right font-mono text-gray-600 whitespace-nowrap">{record(r)}</td>
                   <td className={`px-4 py-2.5 text-right font-mono ${winrateTextColor(r.winRate)}`}>{pct(r.winRate)}</td>
                   {firstCut && (
                     <td className={`px-4 py-2.5 text-right font-mono ${liftColor(firstCut.byKey.get(r.key)?.lift)}`} title={`${firstCut.byKey.get(r.key)?.count ?? 0} of ${r.players} made ${firstCut.label}`}>
-                      {pct(firstCut.byKey.get(r.key)?.conversion)} <span className="text-xs">({liftText(firstCut.byKey.get(r.key)?.lift)})</span>
+                      {pct(firstCut.byKey.get(r.key)?.conversion)} <span className="text-xs whitespace-nowrap">({liftText(firstCut.byKey.get(r.key)?.lift)})</span>
                     </td>
                   )}
                   {standings && <td className="px-4 py-2.5 text-right font-mono text-gray-700">{bestRank.has(r.key) ? `#${bestRank.get(r.key)}` : '—'}</td>}
@@ -236,10 +236,10 @@ export function InkMatrixTab({ allMatches, structure, standings }) {
         <table className="text-xs border-separate border-spacing-0.5">
           <thead>
             <tr>
-              <th className="px-2 py-1 text-left text-gray-500 font-normal">Deck</th>
+              <th className="sticky left-0 bg-paper px-2 py-1 text-left text-gray-500 font-normal">Deck</th>
               <th className="px-2 py-1 text-right text-gray-500 font-normal">Win %</th>
-              <th className="px-2 py-1 text-right text-gray-500 font-normal">Record</th>
-              {standings && <th className="px-2 py-1 pr-4 text-right text-gray-500 font-normal">Best</th>}
+              <th className="max-sm:hidden px-2 py-1 text-right text-gray-500 font-normal">Record</th>
+              {standings && <th className="max-sm:hidden px-2 py-1 pr-4 text-right text-gray-500 font-normal">Best</th>}
               {pairs.map((p) => (
                 <th key={p.key} className="px-1 py-1" title={p.inks.join(' / ')}>
                   <InkIcons colors={p.inks} size={16} className="justify-center" />
@@ -250,15 +250,15 @@ export function InkMatrixTab({ allMatches, structure, standings }) {
           <tbody>
             {pairs.map((row) => (
               <tr key={row.key}>
-                <th className="px-2 py-1 text-left whitespace-nowrap" title={row.inks.join(' / ')}>
+                <th className="sticky left-0 bg-paper px-2 py-1 text-left whitespace-nowrap" title={row.inks.join(' / ')}>
                   <span className="inline-flex items-center gap-1">
                     <InkIcons colors={row.inks} size={16} />
                     <span className="font-mono text-gray-400 font-normal">{row.players}</span>
                   </span>
                 </th>
                 <td className={`px-2 py-1 text-right font-mono font-semibold ${winrateTextColor(row.winRate)}`}>{pct(row.winRate)}</td>
-                <td className="px-2 py-1 text-right font-mono text-gray-600 whitespace-nowrap">{record(row)}</td>
-                {standings && <td className="px-2 py-1 pr-4 text-right font-mono text-gray-700">{bestRank.has(row.key) ? `#${bestRank.get(row.key)}` : '—'}</td>}
+                <td className="max-sm:hidden px-2 py-1 text-right font-mono text-gray-600 whitespace-nowrap">{record(row)}</td>
+                {standings && <td className="max-sm:hidden px-2 py-1 pr-4 text-right font-mono text-gray-700">{bestRank.has(row.key) ? `#${bestRank.get(row.key)}` : '—'}</td>}
                 {pairs.map((col) => {
                   const rec = cells.get(`${row.key}|${col.key}`)
                   const mirror = row.key === col.key

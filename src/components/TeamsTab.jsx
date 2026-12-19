@@ -33,7 +33,7 @@ export function TeamsTab({ standings, structure, topCut, where, playerHref, deck
         <p className="text-sm text-gray-500 py-10 text-center border border-dashed border-gray-300 rounded-lg bg-white">No Team Tracker team has a player {where}.</p>
       ) : (
         <div className="border border-gray-200 rounded-lg overflow-x-auto bg-white">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
             <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
               <tr>
                 <th className="text-left px-4 py-2 w-12">#</th>
@@ -65,7 +65,7 @@ export function TeamsTab({ standings, structure, topCut, where, playerHref, deck
                   {open === row.slug && (
                     <tr className="bg-gray-50">
                       <td colSpan={topCut ? 7 : 6} className="px-4 py-3">
-                        <table className="w-full text-sm">
+                        <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
                           <thead className="text-xs uppercase tracking-wide text-gray-500">
                             <tr>
                               <th className="text-left px-2 py-1">#</th>

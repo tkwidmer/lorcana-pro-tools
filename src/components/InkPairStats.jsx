@@ -88,7 +88,7 @@ export function ConversionTable({ allMatches, structure, stages, cutNote }) {
     <div className="space-y-2">
       <div className="border border-gray-200 rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[560px]">
+          <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2 sm:min-w-[560px]">
             <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
               <tr>
                 <th className="px-4 pt-2" colSpan={2} />
@@ -114,7 +114,7 @@ export function ConversionTable({ allMatches, structure, stages, cutNote }) {
                   <td className="px-4 py-2.5">
                     <span className="inline-flex items-center gap-2">
                       <InkIcons colors={r.inks} size={18} />
-                      <span className="capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
+                      <span className="max-sm:hidden capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
                     </span>
                   </td>
                   <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.players}</td>
@@ -172,7 +172,7 @@ export function InkMetaTab({ allMatches, structure, standings, stages: givenStag
     <div className="space-y-2">
       <div className="border border-gray-200 rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[480px]">
+          <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2 min-w-[480px]">
             <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
               <tr>
                 <th className="text-left px-4 py-2">Ink pair</th>
@@ -190,7 +190,7 @@ export function InkMetaTab({ allMatches, structure, standings, stages: givenStag
                   <td className="px-4 py-2.5">
                     <span className="inline-flex items-center gap-2">
                       <InkIcons colors={r.inks} size={18} />
-                      <span className="capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
+                      <span className="max-sm:hidden capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
                     </span>
                   </td>
                   <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.players}</td>
@@ -202,7 +202,7 @@ export function InkMetaTab({ allMatches, structure, standings, stages: givenStag
                       <span className="text-xs font-mono text-gray-600 w-12 text-right">{pct(r.share)}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-gray-600">{record(r)}</td>
+                  <td className="px-4 py-2.5 text-right font-mono text-gray-600 whitespace-nowrap">{record(r)}</td>
                   <td className={`px-4 py-2.5 text-right font-mono ${winrateTextColor(r.winRate)}`}>{pct(r.winRate)}</td>
                   {firstCut && (
                     <td className={`px-4 py-2.5 text-right font-mono ${liftColor(firstCut.byKey.get(r.key)?.lift)}`} title={`${firstCut.byKey.get(r.key)?.count ?? 0} of ${r.players} made ${firstCut.label}`}>
@@ -308,7 +308,7 @@ export function BestOfTab({ standings, inksById, allMatches, structure, standing
     <div className="space-y-2">
       <div className="border border-gray-200 rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[420px]">
+          <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2 sm:min-w-[420px]">
             <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
               <tr>
                 <th className="text-left px-4 py-2">Inks</th>

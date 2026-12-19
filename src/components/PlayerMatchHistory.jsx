@@ -128,7 +128,7 @@ export function PlayerMatchHistory({ player, allMatches, matchesLoading, structu
         )}
       </div>
       <div className="overflow-x-auto">
-        <table className={`w-full text-sm ${compact ? '' : 'min-w-[600px]'}`}>
+        <table className={`w-full text-sm max-sm:[&_:is(th,td)]:px-2 ${compact ? '' : 'min-w-[600px]'}`}>
           <thead className="text-xs uppercase tracking-wide text-gray-400 border-b border-gray-100 bg-gray-50">
             <tr>
               <th className="text-left px-4 py-2 w-16">Round</th>

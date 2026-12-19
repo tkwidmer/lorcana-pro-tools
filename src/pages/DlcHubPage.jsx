@@ -105,7 +105,7 @@ function StandingsTable({ rows, inksById, structure, matches, search, onSearchCh
       </div>
       {note && <p className="text-sm text-forge-ink">{note}</p>}
       <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
             <tr>
               <th className="px-2 py-2 w-8"></th>
@@ -114,7 +114,7 @@ function StandingsTable({ rows, inksById, structure, matches, search, onSearchCh
               <th className="text-left px-4 py-2">Deck</th>
               <th className="text-left px-4 py-2">Record</th>
               <th className="text-right px-4 py-2">Pts</th>
-              <th className="text-right px-4 py-2">{formatTiebreakers({}, tiebreakers).ordered.map((t) => TIEBREAKER_ABBR[t.key] ?? t.label).join(' / ')}</th>
+              <th className="text-right px-4 py-2 whitespace-nowrap">{formatTiebreakers({}, tiebreakers).ordered.map((t) => TIEBREAKER_ABBR[t.key] ?? t.label).join(' / ')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -126,16 +126,16 @@ function StandingsTable({ rows, inksById, structure, matches, search, onSearchCh
                     <td className="px-2 py-2 text-center"><FavoriteStar active={Boolean(favorites[id])} onToggle={() => toggleFavorite(e.player.id, e.user_event_status.best_identifier)} /></td>
                     <td className="px-4 py-2 font-mono text-gray-500">{e.rank ?? '—'}</td>
                     <td className="px-4 py-2">
-                      <div className="flex items-center gap-2 font-medium text-gray-900">
+                      <div className="flex flex-wrap items-center gap-x-2 max-sm:w-28 wrap-anywhere font-medium text-gray-900">
                         {e.user_event_status.best_identifier}<WorldsBadge playerId={e.player.id} />
                         {e.user_event_status.registration_status === 'DROPPED' && <span className="text-xs font-normal text-gray-400">dropped</span>}
                       </div>
                       <div className="text-xs text-gray-400">{e.player.best_identifier}</div>
                     </td>
                     <td className="px-4 py-2"><InkIcons colors={inksById.get(id) ?? []} size={18} /></td>
-                    <td className="px-4 py-2 font-mono text-gray-700">{e.match_record}</td>
+                    <td className="px-4 py-2 font-mono text-gray-700 whitespace-nowrap">{e.match_record}</td>
                     <td className="px-4 py-2 text-right font-mono text-gray-700">{e.match_points}</td>
-                    <td className="px-4 py-2 text-right font-mono text-gray-500">{e.rank == null ? '—' : formatTiebreakers(e, tiebreakers).ordered.map((t) => t.value).join(' / ')}</td>
+                    <td className="px-4 py-2 text-right font-mono text-gray-500 whitespace-nowrap">{e.rank == null ? '—' : formatTiebreakers(e, tiebreakers).ordered.map((t) => t.value).join(' / ')}</td>
                   </tr>
                   {open === id && (
                     <tr className="bg-gray-50">

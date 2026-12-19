@@ -209,9 +209,10 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                       : `${roundMatches.length} matches`}
                   </span>
                 </div>
+                {/* Phones: each match is two lines, the players stacked with the result and links beside them. */}
                 {expanded && (
-                  <table className="w-full text-sm">
-                    <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 border-b border-gray-200">
+                  <table className="w-full text-sm max-sm:block">
+                    <thead className="max-sm:hidden bg-gray-50 text-xs uppercase tracking-wide text-gray-500 border-b border-gray-200">
                       <tr>
                         <th className="text-left px-4 py-2 w-10">Tbl</th>
                         <th className="text-left px-4 py-2">Player 1</th>
@@ -220,7 +221,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                         <th className="px-4 py-2 w-16"><span className="sr-only">{renderMatchDetail ? 'Decks and caster notes' : 'Caster notes'}</span></th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="max-sm:block">
                       {displayMatches.map((match) => {
                         const [p1, p2] = match.player_match_relationships.sort((a, b) => a.player_order - b.player_order)
                         const p1Won = match.winning_player === p1?.player.id
@@ -244,8 +245,8 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                         const p2OnTeam = p2 && !isBye && Boolean(team[String(p2.player.id)])
                         return (
                           <Fragment key={match.id}>
-                          <tr className={`border-t border-gray-100${match.is_feature_match ? ' bg-forge-soft' : ''}`}>
-                            <td className="px-4 py-2.5 text-gray-400 text-xs">{match.table_number ?? '—'}</td>
+                          <tr className={`max-sm:[&>td]:p-0 max-sm:grid max-sm:grid-cols-[1.5rem_minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-2 max-sm:px-2 max-sm:py-1.5 border-t border-gray-100${match.is_feature_match ? ' bg-forge-soft' : ''}`}>
+                            <td className="px-4 py-2.5 text-gray-400 text-xs max-sm:row-span-2">{match.table_number ?? '—'}</td>
                             <td className="px-4 py-2.5">
                               <span className={`inline-flex items-center gap-1 font-medium ${p1Won ? 'text-green-700' : isDraw ? 'text-gray-700' : 'text-gray-400'}`}>
                                 {p1 && toggleFavorite && (
@@ -267,7 +268,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                                 {p1 && <InkIcons colors={inksOfRelationship(p1)} size={16} className="ml-1" />}
                               </span>
                             </td>
-                            <td className="px-4 py-2.5 text-center font-mono text-xs text-gray-500">
+                            <td className="px-4 py-2.5 text-center font-mono text-xs text-gray-500 max-sm:col-start-3 max-sm:row-start-1 max-sm:text-right">
                               {match.is_feature_match && (
                                 <div className="mb-1">
                                   <Badge className="whitespace-nowrap font-sans">Feature Match</Badge>
@@ -278,8 +279,8 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                               )}
                               {isBye ? 'BYE' : isDraw ? 'DRAW' : isLoss ? 'LOSS' : inProgress ? 'In Progress' : `${p1Games}-${p2Games}`}
                             </td>
-                            <td className="px-4 py-2.5 text-right">
-                              <span className={`inline-flex items-center justify-end gap-1 font-medium ${p2Won ? 'text-green-700' : isDraw ? 'text-gray-700' : 'text-gray-400'}`}>
+                            <td className="px-4 py-2.5 text-right max-sm:col-start-2 max-sm:row-start-2 max-sm:text-left">
+                              <span className={`inline-flex items-center justify-end gap-1 font-medium max-sm:flex-row-reverse ${p2Won ? 'text-green-700' : isDraw ? 'text-gray-700' : 'text-gray-400'}`}>
                                 {p2 && !isBye && <InkIcons colors={inksOfRelationship(p2)} size={16} className="mr-1" />}
                                 {p2 && !isBye && <WorldsBadge playerId={p2.player.id} eventId={currentEventId} />}
                                 {p2 ? (
@@ -299,7 +300,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                                 )}
                               </span>
                             </td>
-                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap max-sm:col-start-3 max-sm:row-start-2">
                               {paired && renderMatchDetail && (
                                 <button
                                   type="button"
@@ -324,8 +325,8 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                             </td>
                           </tr>
                           {openMatch === match.id && (
-                            <tr className="bg-gray-50">
-                              <td colSpan={5} className="px-4 py-4">{renderMatchDetail(match, p1, p2)}</td>
+                            <tr className="bg-gray-50 max-sm:block">
+                              <td colSpan={5} className="px-4 py-4 max-sm:block">{renderMatchDetail(match, p1, p2)}</td>
                             </tr>
                           )}
                           </Fragment>

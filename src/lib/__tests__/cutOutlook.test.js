@@ -94,7 +94,8 @@ describe('cutOutlook', () => {
     for (const p of out) {
       for (const r of cutOutlook({ ...e, playerId: p.player.id }).rows) expect(r.chance[8]).toBe(0)
     }
-  })
+    // Three full simulations: 4 to 6 seconds on CI, either side of the 5 second default.
+  }, 20000)
 
   it('gives the chance with nothing fixed and the record each line takes', () => {
     const out = cutOutlook(event())

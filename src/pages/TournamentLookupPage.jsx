@@ -42,6 +42,8 @@ import { InkMetaTab, InkMatrixTab, BestOfTab, ConversionTab } from '../component
 import { ShareDownloadLink } from '../components/ShareDownloadLink'
 import { renderTeamsShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
 import { playerInks } from '../lib/tournamentInks'
+import { resolveScouted, withScoutedInks, scoutedPlayerCount } from '../lib/scoutedInks'
+import { loadScouted, saveScouted, loadScoutingTeam } from '../lib/scoutedInksStore'
 import { casterNotesPath } from '../lib/streamOverlay'
 import { loadFavorites, toggleFavorite as saveFavoriteToggle } from '../lib/tournamentFavorites'
 import { useAuth } from '../hooks/useAuth'
@@ -49,6 +51,8 @@ import { useAuth } from '../hooks/useAuth'
 const TIEBREAKER_ABBR = { opponent_match_win_percentage: 'OMW', game_win_percentage: 'GW', opponent_game_win_percentage: 'OGW' }
 const rphUrl = (eventId) => `https://tcg.ravensburgerplay.com/events/${eventId}`
 const reported = (m) => m.player_match_relationships.length > 1 && matchResultForPlayer(m, m.player_match_relationships[0].player.id).result !== 'IN PROGRESS'
+
+const NO_ROWS = []
 
 const RECENTS_KEY = 'lorcana_tournament_recents'
 const MAX_RECENTS = 8
@@ -195,14 +199,44 @@ export function TournamentLookupPage() {
   const [error, setError] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [timeRemaining, setTimeRemaining] = useState(null)
-  const [allMatches, setAllMatches] = useState(null)
+  // Play Hub's matches as fetched; `allMatches` below adds the scouted inks.
+  const [rawMatches, setAllMatches] = useState(null)
   const [matchesLoading, setMatchesLoading] = useState(false)
   const [activeTab, setActiveTab] = useState('standings')
-  const inksById = useMemo(() => playerInks(allMatches), [allMatches])
   // Favorites follow the signed-in account (Supabase) or, signed out, this
   // browser (localStorage); reloaded whenever the auth user changes.
   const { user, isLoading: authLoading } = useAuth()
   const userId = user?.id ?? null
+  // Ink scouting: the signed-in user's and their scouting team's inks for this
+  // event's players, stamped onto the matches wherever Play Hub shows none.
+  const [currentEventId, setCurrentEventId] = useState(null)
+  const [scoutData, setScoutData] = useState({ eventId: null, rows: [] })
+  const scoutRows = scoutData.eventId === currentEventId ? scoutData.rows : NO_ROWS
+  const [scoutNames, setScoutNames] = useState({})
+  const scouted = useMemo(() => resolveScouted(scoutRows, userId, scoutNames), [scoutRows, userId, scoutNames])
+  const allMatches = useMemo(() => rawMatches && withScoutedInks(rawMatches, scouted), [rawMatches, scouted])
+  const inksById = useMemo(() => playerInks(allMatches), [allMatches])
+  const scoutedCount = useMemo(() => scoutedPlayerCount(allMatches), [allMatches])
+  // Play Hub's own inks, to mark the scouted ones apart in Standings.
+  const rawInksById = useMemo(() => playerInks(rawMatches), [rawMatches])
+  useEffect(() => {
+    if (!userId || !currentEventId) return
+    const fail = (err) => setError(`Failed to load scouted inks: ${err.message}`)
+    const load = () => loadScouted(currentEventId).then((rows) => setScoutData({ eventId: currentEventId, rows })).catch(fail)
+    load()
+    loadScoutingTeam().then((team) => setScoutNames(Object.fromEntries((team?.members ?? []).map((m) => [m.id, m.name])))).catch(fail)
+    // Teammates' scouting arrives on the same 60s beat as the matches.
+    const id = setInterval(load, 60000)
+    return () => clearInterval(id)
+  }, [userId, currentEventId])
+  const scout = {
+    signedIn: Boolean(userId),
+    save: (playerId, inks) => {
+      const mine = (r) => r.user_id === userId && r.player_id === String(playerId)
+      setScoutData({ eventId: currentEventId, rows: [...scoutRows.filter((r) => !mine(r)), ...(inks.length ? [{ user_id: userId, player_id: String(playerId), inks, updated_at: new Date().toISOString() }] : [])] })
+      saveScouted(userId, currentEventId, playerId, inks).catch((err) => setError(`Failed to save scouted inks: ${err.message}`))
+    },
+  }
   const [favorites, setFavorites] = useState({})
   useEffect(() => {
     if (authLoading) return
@@ -261,7 +295,6 @@ export function TournamentLookupPage() {
   const [roster, setRoster] = useState(null)
   const [rosterMode, setRosterMode] = useState(false)
   const [recents, setRecents] = useState(getRecents)
-  const [currentEventId, setCurrentEventId] = useState(null)
   // Player id → Play Hub deck id, once the event publishes its decklists:
   // { eventId, ids: Map }, for the Notes ↗ links' d1/d2.
   const [deckIds, setDeckIds] = useState(null)
@@ -927,7 +960,8 @@ export function TournamentLookupPage() {
                                 {entry.user_event_status.best_identifier}
                               </Link>
                               <WorldsBadge playerId={entry.player.id} eventId={currentEventId} />
-                              <InkIcons colors={inksById.get(String(entry.player.id))} size={16} />
+                              <InkIcons colors={inksById.get(String(entry.player.id))} size={16}
+                                className={rawInksById.has(String(entry.player.id)) ? '' : 'rounded-full border border-dashed border-gray-400 px-1 py-0.5'} />
                               {dropped && (
                                 <span className="text-xs text-gray-400 font-normal">dropped</span>
                               )}
@@ -968,6 +1002,7 @@ export function TournamentLookupPage() {
           onSearchChange={setSearchTerm}
           currentEventId={currentEventId}
           notesPathFor={notesPathFor}
+          scout={scout}
         />
       )}
 
@@ -991,7 +1026,10 @@ export function TournamentLookupPage() {
         </div>
       )}
 
-      {/* Ink pair tabs (events that show players' deck inks on pairings) */}
+      {/* Ink pair tabs (events that show players' deck inks on pairings, or with scouted inks) */}
+      {scoutedCount > 0 && !player && ['meta', 'matrix', 'conversion', 'bestof'].includes(activeTab) && (
+        <p className="text-sm text-forge-ink mb-3">Includes scouted inks for {scoutedCount} player{scoutedCount === 1 ? '' : 's'}.</p>
+      )}
       {inksById.size > 0 && !player && activeTab === 'meta' && <InkMetaTab allMatches={allMatches} structure={structure} standings={allStandings} />}
       {inksById.size > 0 && !player && activeTab === 'matrix' && <InkMatrixTab allMatches={allMatches} structure={structure} standings={allStandings} />}
       {inksById.size > 0 && !player && activeTab === 'conversion' && structure.cuts.some((c) => c.fromRoundId) && <ConversionTab allMatches={allMatches} structure={structure} />}
@@ -1313,7 +1351,7 @@ export function TournamentLookupPage() {
           </div>
 
           {/* Player match history */}
-          <PlayerMatchHistory player={player} allMatches={allMatches} matchesLoading={matchesLoading} structure={structure} />
+          <PlayerMatchHistory player={player} allMatches={allMatches} matchesLoading={matchesLoading} structure={structure} scout={scout} />
         </div>
       )}
 

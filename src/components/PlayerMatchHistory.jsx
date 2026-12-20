@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { VALID_INKS } from '../lib/inkColors'
+import { inksOfRelationship } from '../lib/tournamentInks'
+import { scoutedBy } from '../lib/scoutedInks'
+import { InkIcons } from './InkIcons'
+import { ScoutInks } from './ScoutInks'
 import { matchResultForPlayer } from '../lib/tournamentApi'
 import { generateShareImage } from '../lib/tournamentShareImage'
 import { ShareCardModal } from './ShareCardModal'
@@ -16,34 +19,13 @@ function saveAnnotation(matchId, patch) {
   localStorage.setItem(ANNOTATIONS_KEY, JSON.stringify(all))
 }
 
-function ColorPicker({ selected, onChange }) {
-  function toggle(color) {
-    const next = selected.includes(color)
-      ? selected.filter(c => c !== color)
-      : selected.length >= 2 ? [selected[1], color] : [...selected, color]
-    onChange(next)
-  }
-  return (
-    <div className="flex gap-1">
-      {VALID_INKS.map(color => (
-        <button
-          key={color}
-          title={color.charAt(0).toUpperCase() + color.slice(1)}
-          onClick={() => toggle(color)}
-          className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
-            selected.includes(color) ? 'border-gray-900 scale-110 bg-gray-50' : 'border-transparent opacity-40 hover:opacity-70'
-          }`}
-        >
-          <img src={`/ink/${color}.png`} alt={color} className="w-4 h-4" />
-        </button>
-      ))}
-    </div>
-  )
-}
-
 // Round-by-round match history for one player within a single loaded
-// tournament event, for TournamentLookupPage's player detail view.
-export function PlayerMatchHistory({ player, allMatches, matchesLoading, structure, compact = false }) {
+// tournament event, for TournamentLookupPage's player detail view. Opp Inks
+// shows each opponent's inks from the match; with `scout` ({ signedIn,
+// save(playerId, inks) }, Tournament Lookup) an opponent Play Hub shows none
+// for can be scouted there. Play/Draw is a per-match note kept in this browser.
+export function PlayerMatchHistory({ player, allMatches, matchesLoading, structure, compact = false, scout }) {
+  const opponentOf = (m) => m.player_match_relationships.find((r) => r.player.id !== playerId)
   const playerId = player?.player?.id
   const [annotations, setAnnotations] = useState(getAnnotations)
   const [shareCard, setShareCard] = useState(null) // { canvas, imageUrl, filename } | null
@@ -93,7 +75,7 @@ export function PlayerMatchHistory({ player, allMatches, matchesLoading, structu
         result,
         score,
         opponent,
-        oppColors: ann.oppColors ?? [],
+        oppColors: inksOfRelationship(opponentOf(m)) ?? [],
         onPlay:    ann.onPlay ?? null,
       }
     })
@@ -137,7 +119,7 @@ export function PlayerMatchHistory({ player, allMatches, matchesLoading, structu
               <th className="text-center px-4 py-2 w-14">Score</th>
               {!compact && (
                 <>
-                  <th className="text-left px-4 py-2">Opp Colors</th>
+                  <th className="text-left px-4 py-2">Opp Inks</th>
                   <th className="text-center px-4 py-2 w-24">Play/Draw</th>
                 </>
               )}
@@ -147,7 +129,8 @@ export function PlayerMatchHistory({ player, allMatches, matchesLoading, structu
             {playerMatches.map((match) => {
               const { result, score, opponent } = matchResultForPlayer(match, playerId)
               const ann = annotations[String(match.id)] ?? {}
-              const oppColors = ann.oppColors ?? []
+              const opp = opponentOf(match)
+              const oppInks = inksOfRelationship(opp)
               const onPlay    = ann.onPlay ?? null
 
               const resultStyle = result === 'WIN'
@@ -182,10 +165,9 @@ export function PlayerMatchHistory({ player, allMatches, matchesLoading, structu
                   {!compact && (
                     <>
                       <td className="px-4 py-2.5">
-                        <ColorPicker
-                          selected={oppColors}
-                          onChange={colors => updateAnnotation(match.id, { oppColors: colors })}
-                        />
+                        {opp && (scout && (!oppInks || scoutedBy(opp))
+                          ? <ScoutInks inks={oppInks} by={scoutedBy(opp)} signedIn={scout.signedIn} onSave={(next) => scout.save(opp.player.id, next)} />
+                          : <InkIcons colors={oppInks} size={18} />)}
                       </td>
                       <td className="px-4 py-2.5 text-center">
                         <button

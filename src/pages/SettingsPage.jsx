@@ -15,6 +15,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useTheme } from '../hooks/useTheme'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { ScoutingTeamCard } from '../components/ScoutingTeamCard'
 import { Input } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { MetafyAccessSteps } from '../components/MetafyAccessSteps'
@@ -370,6 +371,7 @@ export function SettingsPage() {
         <div className="lg:col-span-1 lg:order-2 flex flex-col gap-6">
           <AppearanceCard />
           <PlayHubCard />
+          <ScoutingTeamCard />
 
           <Card
             className="p-6"

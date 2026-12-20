@@ -13,6 +13,8 @@ import { InkIcons } from './InkIcons'
 import { FavoriteStar, TeamBadge, WorldsBadge } from './PlayerTags'
 import { pairKeyOf } from '../lib/tournamentHistoryApi'
 import { inksOfRelationship } from '../lib/tournamentInks'
+import { scoutedBy } from '../lib/scoutedInks'
+import { ScoutInks } from './ScoutInks'
 
 // A pairing "involves" a search query if either player's name matches, and
 // "involves" a favorites/team filter if either player's id is in that map —
@@ -86,7 +88,15 @@ function FilterButtons({ options, value, onChange }) {
   )
 }
 
-export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites, team = NO_TEAM, badges, toggleFavorite, searchTerm, onSearchChange, currentEventId, renderMatchDetail }) {
+export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites, team = NO_TEAM, badges, toggleFavorite, searchTerm, onSearchChange, currentEventId, renderMatchDetail, scout }) {
+  // A player's inks: Play Hub's as icons; with `scout` ({ signedIn, save(playerId, inks) },
+  // Tournament Lookup), a player Play Hub shows none for gets the scouting button.
+  const inkMark = (rel, className) => {
+    const inks = inksOfRelationship(rel)
+    return scout && (!inks || scoutedBy(rel))
+      ? <ScoutInks inks={inks} by={scoutedBy(rel)} signedIn={scout.signedIn} onSave={(next) => scout.save(rel.player.id, next)} className={className} />
+      : <InkIcons colors={inks} size={16} className={className} />
+  }
   const [filterMode, setFilterMode] = useState('all') // 'all' | 'favorites' | 'team'
   const [reportMode, setReportMode] = useState('all') // 'all' | 'reported' | 'unreported'
   const [openMatch, setOpenMatch] = useState(null)
@@ -265,7 +275,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                                   </Link>
                                 ) : '—'}
                                 {p1 && <WorldsBadge playerId={p1.player.id} eventId={currentEventId} />}
-                                {p1 && <InkIcons colors={inksOfRelationship(p1)} size={16} className="ml-1" />}
+                                {p1 && inkMark(p1, 'ml-1')}
                               </span>
                             </td>
                             <td className="px-4 py-2.5 text-center font-mono text-xs text-gray-500 max-sm:col-start-3 max-sm:row-start-1 max-sm:text-right">
@@ -281,7 +291,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                             </td>
                             <td className="px-4 py-2.5 text-right max-sm:col-start-2 max-sm:row-start-2 max-sm:text-left">
                               <span className={`inline-flex items-center justify-end gap-1 font-medium max-sm:flex-row-reverse ${p2Won ? 'text-green-700' : isDraw ? 'text-gray-700' : 'text-gray-400'}`}>
-                                {p2 && !isBye && <InkIcons colors={inksOfRelationship(p2)} size={16} className="mr-1" />}
+                                {p2 && !isBye && inkMark(p2, 'mr-1')}
                                 {p2 && !isBye && <WorldsBadge playerId={p2.player.id} eventId={currentEventId} />}
                                 {p2 ? (
                                   <Link to={`/results/players/${p2.player.id}`} className="hover:underline">

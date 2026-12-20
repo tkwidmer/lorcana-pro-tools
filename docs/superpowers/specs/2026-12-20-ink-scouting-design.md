@@ -58,7 +58,7 @@ The owner wants to record a player's inks from the pairings, keep them on the ac
 
 ## How it is built
 
-**Database (migration `045_ink_scouting.sql`).**
+**Database (migration `046_ink_scouting.sql`).**
 
 - `scouted_inks (user_id, event_id text, player_id text, inks text[], updated_at)`, primary key `(user_id, event_id, player_id)`, a check that `inks` holds one or two of the six inks, lowercase and sorted. RLS: the owner may do everything; a teammate may select (`user_id = auth.uid() OR is_scouting_teammate(user_id)`).
 - `scouting_teams (id, token unique default random hex, created_at)` and `scouting_team_members (user_id primary key, team_id, joined_at)`: the primary key on `user_id` is the one-team rule. RLS on, with no policies: both tables are reached only through the functions below, all SECURITY DEFINER with `search_path = public`.

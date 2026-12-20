@@ -94,6 +94,22 @@ describe('cutOutlook', () => {
     for (const p of out) {
       for (const r of cutOutlook({ ...e, playerId: p.player.id }).rows) expect(r.chance[8]).toBe(0)
     }
+    // Three full simulations: 4 to 6 seconds on CI, either side of the 5 second default.
+  }, 20000)
+
+  it('gives the chance with nothing fixed and the record each line takes', () => {
+    const out = cutOutlook(event())
+    const line = out.lines[0]
+    const chances = ['win', 'draw', 'loss'].map((r) => row(out, r).chance[line])
+    expect(out.overall[line]).toBeGreaterThanOrEqual(Math.min(...chances))
+    expect(out.overall[line]).toBeLessThanOrEqual(Math.max(...chances))
+    for (const n of out.lines) {
+      expect(out.needs[n].record).toMatch(/^\d+-\d+-\d+$/)
+      expect(out.needs[n].chance).toBeGreaterThanOrEqual(0)
+    }
+    // A wider line never asks for a better record.
+    const pts = (rec) => { const [w, , d] = rec.split('-').map(Number); return 3 * w + d }
+    expect(pts(out.needs[out.lines.at(-1)].record)).toBeLessThanOrEqual(pts(out.needs[line].record))
   })
 
   it('gives the same numbers for the same data', () => {

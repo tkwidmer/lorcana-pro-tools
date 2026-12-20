@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient'
 
-// Supabase I/O for ink scouting (migration 045): the scouted_inks rows and
+// Supabase I/O for ink scouting (migration 046): the scouted_inks rows and
 // the scouting team's functions. Every call throws on error.
 
 function unwrap({ data, error }) {

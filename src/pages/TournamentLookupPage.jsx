@@ -11,7 +11,10 @@ import {
   formatTiebreakers,
   analyzeId,
   analyzeAdvancement,
+  liveStandings,
+  matchResultForPlayer,
 } from '../lib/tournamentApi'
+import { withTopCut } from '../lib/bracket'
 import { PlayerMatchHistory } from '../components/PlayerMatchHistory'
 import { CutOutlook } from '../components/CutOutlook'
 import { TrackedActivity } from '../components/TrackedActivity'
@@ -22,7 +25,7 @@ import { usePairingBadges } from '../hooks/usePairingBadges'
 import { fetchTeams } from '../lib/tournamentHistoryApi'
 import { teamLiveSummary, teamsAtEvent, topTeamsByBestPlacement } from '../lib/teams'
 import { TeamLogo } from '../components/TeamLogo'
-import { LiveMajorsDetails, LiveMajorsList } from '../components/LiveMajorsList'
+import { LiveMajorsDetails, LiveMajorsList, LiveStatus } from '../components/LiveMajorsList'
 import { useLiveMajors } from '../hooks/useLiveMajors'
 import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
 import { Button } from '../components/ui/Button'
@@ -37,6 +40,10 @@ import { playerInks } from '../lib/tournamentInks'
 import { casterNotesPath } from '../lib/streamOverlay'
 import { loadFavorites, toggleFavorite as saveFavoriteToggle } from '../lib/tournamentFavorites'
 import { useAuth } from '../hooks/useAuth'
+
+const TIEBREAKER_ABBR = { opponent_match_win_percentage: 'OMW', game_win_percentage: 'GW', opponent_game_win_percentage: 'OGW' }
+const rphUrl = (eventId) => `https://tcg.ravensburgerplay.com/events/${eventId}`
+const reported = (m) => m.player_match_relationships.length > 1 && matchResultForPlayer(m, m.player_match_relationships[0].player.id).result !== 'IN PROGRESS'
 
 const RECENTS_KEY = 'lorcana_tournament_recents'
 const MAX_RECENTS = 8
@@ -127,7 +134,7 @@ function RosterTable({ entries, favorites, team, toggleFavorite, onSelectPlayer,
         </thead>
         <tbody>
           {entries.map((entry) => {
-            const dropped = entry.user_event_status.registration_status === 'ELIMINATED'
+            const dropped = entry.user_event_status.registration_status === 'DROPPED'
             const isFavorite = Boolean(favorites[String(entry.player.id)])
             const onTeam = Boolean(team[String(entry.player.id)])
             return (
@@ -225,8 +232,12 @@ export function TournamentLookupPage() {
     () => Object.fromEntries((selectedTeam?.members ?? []).map((m) => [String(m.playerId), { name: m.playerName }])),
     [selectedTeam]
   )
-  const [liveOpen, setLiveOpen] = useState(false)
-  const liveMajors = useLiveMajors(liveOpen)
+  // Majors on now are the event switcher above the link box, CCQs first;
+  // the ones still to start stay in the collapsed list.
+  const liveMajors = useLiveMajors(true)
+  const majorsNow = (liveMajors ?? []).filter((e) => e.displayStatus === 'inProgress')
+    .sort((a, b) => (b.label === 'CCQ') - (a.label === 'CCQ'))
+  const majorsUpcoming = liveMajors?.filter((e) => e.displayStatus !== 'inProgress') ?? null
 
   useEffect(() => {
     fetchTeams()
@@ -260,6 +271,7 @@ export function TournamentLookupPage() {
 
   useEffect(() => {
     if (!structure?.timerEndDatetime || !structure?.timerIsRunning) {
+       
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTimeRemaining(null)
       return
@@ -279,6 +291,7 @@ export function TournamentLookupPage() {
     const VALID_TABS = ['standings', 'matches', 'bracket', 'meta', 'matrix', 'conversion', 'bestof', 'favorites', 'team', 'roster']
     if (initialParams.event) {
       const url = `https://tcg.ravensburgerplay.com/events/${initialParams.event}`
+       
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setEventUrl(url)
       loadStandings(url).then(() => {
@@ -465,7 +478,27 @@ export function TournamentLookupPage() {
     }
   }
 
-  const filteredStandings = allStandings?.filter((entry) => {
+  // Standings as the round's results come in: Play Hub's published standings
+  // (or, in round 1, the registrations) recalculated from every reported Swiss
+  // match while a round it hasn't published is under way, then the top cut by
+  // how far each player got. Play Hub's own standings whenever nothing newer exists.
+  const { rows, liveRound } = useMemo(() => {
+    if (!allMatches || !structure) return { rows: null, liveRound: null }
+    const swiss = allMatches.filter((m) => !structure.eliminationPhaseNames.includes(m.phase_name))
+    const bracket = allMatches.filter((m) => structure.eliminationPhaseNames.includes(m.phase_name))
+    const round = Math.max(0, ...swiss.map((m) => m.round_number))
+    const inRound = swiss.filter((m) => m.round_number === round)
+    const live = round > (structure.currentRoundNumber ?? 0) && !structure.isElimination && inRound.some(reported)
+    const base = allStandings ?? (live ? roster : null)
+    if (!base) return { rows: null, liveRound: null }
+    const ranked = live ? liveStandings(base, swiss) : base
+    return {
+      rows: bracket.length ? withTopCut(ranked, bracket) : ranked,
+      liveRound: live ? { round, reported: inRound.filter(reported).length, total: inRound.length } : null,
+    }
+  }, [allMatches, structure, allStandings, roster])
+
+  const filteredStandings = (rows ?? allStandings)?.filter((entry) => {
     if (!searchTerm) return true
     const q = searchTerm.toLowerCase()
     return (
@@ -474,7 +507,7 @@ export function TournamentLookupPage() {
     )
   })
 
-  const filteredRoster = roster?.filter((entry) => {
+  const filteredRoster = (rows ?? roster)?.filter((entry) => {
     if (!searchTerm) return true
     const q = searchTerm.toLowerCase()
     return (
@@ -483,7 +516,9 @@ export function TournamentLookupPage() {
     )
   })
 
-  const rosterOrStandings = allStandings ?? roster ?? []
+  const rosterOrStandings = rows ?? allStandings ?? roster ?? []
+  // The player view (ID analysis, Cut Outlook) reads Play Hub's published row.
+  const selectPlayer = (entry) => setPlayer(allStandings.find((e) => e.player.id === entry.player.id))
 
   const favoritedEntries = rosterOrStandings
     .filter((entry) => favorites[String(entry.player.id)])
@@ -538,6 +573,26 @@ export function TournamentLookupPage() {
         description="Load standings and select yourself to see your rank, tiebreakers, and ID eligibility."
       />
 
+      {majorsNow.length > 0 && (
+        <div className="mb-6">
+          <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-2">On now</p>
+          <div className="flex flex-wrap gap-2">
+            {majorsNow.map((e) => (
+              <button key={e.eventId} type="button" disabled={loading}
+                onClick={() => { setEventUrl(rphUrl(e.eventId)); loadStandings(rphUrl(e.eventId)) }}
+                className={`text-left rounded-lg border px-4 py-2 transition-colors ${e.eventId === currentEventId ? 'border-forge bg-forge-soft' : 'border-gray-200 bg-white hover:border-gray-900'}`}>
+                <span className="flex items-center gap-2">
+                  <span className="font-display uppercase tracking-wide text-gray-900">{e.label}</span>
+                  <LiveStatus event={e} />
+                </span>
+                <span className="block text-sm text-gray-900">{e.name}</span>
+                <span className="block text-xs text-gray-500">{e.storeName ? `${e.storeName} · ` : ''}{e.playerCount} players</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <form onSubmit={(e) => { e.preventDefault(); loadStandings(eventUrl) }} className="mb-6 flex gap-3">
         <Input
           type="url"
@@ -551,17 +606,17 @@ export function TournamentLookupPage() {
         </Button>
       </form>
 
-      <LiveMajorsDetails events={liveMajors} onOpen={() => setLiveOpen(true)} className="mb-6">
+      <LiveMajorsDetails title="Upcoming majors" events={majorsUpcoming} onOpen={() => {}} emptyLabel="No upcoming majors in the next 14 days." className="mb-6">
         <LiveMajorsList
-          events={liveMajors}
+          events={majorsUpcoming}
           renderAction={(e) => (
-            <Button size="sm" variant={e.eventId === currentEventId ? 'primary' : 'quiet'} onClick={() => { const url = `https://tcg.ravensburgerplay.com/events/${e.eventId}`; setEventUrl(url); loadStandings(url) }}>
+            <Button size="sm" variant={e.eventId === currentEventId ? 'primary' : 'quiet'} onClick={() => { setEventUrl(rphUrl(e.eventId)); loadStandings(rphUrl(e.eventId)) }}>
               {e.eventId === currentEventId ? 'Loaded' : 'Load →'}
             </Button>
           )}
         />
         <p className="text-xs text-gray-400 mt-2">
-          From the Play Hub: DLC, Championship, LCQ, CCQ, ACQ, prize-pool and large side events, in progress or within 14 days.
+          From the Play Hub: DLC, Championship, LCQ, CCQ, ACQ, prize-pool and large side events starting within 14 days.
         </p>
       </LiveMajorsDetails>
 
@@ -785,6 +840,11 @@ export function TournamentLookupPage() {
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full"
           />
+          {liveRound && (
+            <p className="text-sm text-forge-ink">
+              Live: {liveRound.reported} of {liveRound.total} round {liveRound.round} results in. Points, tiebreakers and ranks are recalculated from them; Play Hub publishes its standings when the round ends.
+            </p>
+          )}
 
           <div className="border border-gray-200 rounded-lg overflow-hidden">
             <div className="max-h-[32rem] overflow-y-auto overflow-x-auto">
@@ -796,25 +856,19 @@ export function TournamentLookupPage() {
                     <th className="text-left px-4 py-2">Player</th>
                     <th className="text-right px-4 py-2">Record</th>
                     <th className="text-right px-4 py-2">Pts</th>
+                    <th className="text-right px-4 py-2 whitespace-nowrap">{formatTiebreakers({}, structure?.tiebreakers).ordered.map((t) => TIEBREAKER_ABBR[t.key] ?? t.label).join(' / ')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredStandings?.map((entry) => {
                     const atCutLine = structure?.topCutSize && entry.rank === structure.topCutSize
-                    const dropped = entry.user_event_status.registration_status === 'ELIMINATED'
+                    const dropped = entry.user_event_status.registration_status === 'DROPPED'
                     const isFavorite = Boolean(favorites[String(entry.player.id)])
                     const onTeam = Boolean(team[String(entry.player.id)])
                     return (
                       <Fragment key={entry.id}>
-                        {atCutLine && (
-                          <tr className="bg-forge-soft">
-                            <td colSpan={5} className="px-4 py-1 text-xs text-forge-ink font-semibold">
-                              — Top {structure.topCutSize} cut line —
-                            </td>
-                          </tr>
-                        )}
                         <tr
-                          onClick={() => setPlayer(entry)}
+                          onClick={() => selectPlayer(entry)}
                           className={`border-t border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors${dropped ? ' opacity-50' : ''}${isFavorite || onTeam ? ' bg-yellow-50' : ''}`}
                         >
                           <td className="px-2 py-2.5">
@@ -849,7 +903,15 @@ export function TournamentLookupPage() {
                           </td>
                           <td className="px-4 py-2.5 text-right font-mono text-gray-900 whitespace-nowrap">{entry.match_record}</td>
                           <td className="px-4 py-2.5 text-right font-mono font-bold text-gray-900">{entry.match_points}</td>
+                          <td className="px-4 py-2.5 text-right font-mono text-gray-500 whitespace-nowrap">{formatTiebreakers(entry, structure?.tiebreakers).ordered.map((t) => t.value).join(' / ')}</td>
                         </tr>
+                        {atCutLine && (
+                          <tr className="bg-forge-soft">
+                            <td colSpan={6} className="px-4 py-1 text-xs text-forge-ink font-semibold">
+                              — Top {structure.topCutSize} cut line —
+                            </td>
+                          </tr>
+                        )}
                       </Fragment>
                     )
                   })}
@@ -911,7 +973,7 @@ export function TournamentLookupPage() {
         <div className="space-y-3">
           <div className="text-sm text-gray-700 border border-gray-200 bg-gray-50 rounded-lg p-4">
             {structure?.activeRoundId
-              ? `Round ${structure.activeRoundNumber} is under way and RPH hasn't published standings yet. Its pairings and results are on the Matches tab. The registered roster is below so you can favorite players.`
+              ? `Round ${structure.activeRoundNumber} is under way and RPH hasn't published standings yet. Its pairings and results are on the Matches tab. The registered players are below, ranked by the results in so far.`
               : "No active round yet, so there are no standings for this event. The registered roster is below so you can favorite players ahead of round 1."}
           </div>
           <Input
@@ -949,7 +1011,7 @@ export function TournamentLookupPage() {
             team={team}
             toggleFavorite={toggleFavorite}
             inksById={inksById}
-            onSelectPlayer={rosterMode ? () => {} : setPlayer}
+            onSelectPlayer={rosterMode ? () => {} : selectPlayer}
             disableSelect={rosterMode}
             emptyMessage="No favorited players yet. Tap the star next to a player in the Standings/Roster tab to track them here."
           />
@@ -1068,7 +1130,7 @@ export function TournamentLookupPage() {
                   team={team}
                   toggleFavorite={toggleFavorite}
                   inksById={inksById}
-                  onSelectPlayer={rosterMode ? () => {} : setPlayer}
+                  onSelectPlayer={rosterMode ? () => {} : selectPlayer}
                   disableSelect={rosterMode}
                   emptyMessage="None of this team's current members are in this event."
                 />

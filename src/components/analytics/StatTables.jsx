@@ -85,16 +85,16 @@ export function MultiCopyMulliganTable({ rows, emptyText, cardHref }) {
   if (!rows.length) return <p className="text-sm text-gray-400">{emptyText}</p>
   return (
     <div className="text-sm">
-      <div className="grid text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2" style={{ gridTemplateColumns: '1fr 5rem 6rem 6rem 6rem' }}>
-        <span>Card</span>
+      <div className="grid grid-cols-4 sm:grid-cols-[1fr_5rem_6rem_6rem_6rem] text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2">
+        <span className="max-sm:hidden">Card</span>
         <span className="text-center">2+ Copies</span>
         <span className="text-center text-emerald-500">Kept Both</span>
         <span className="text-center text-amber-500">Split</span>
         <span className="text-center text-red-500">Sent Both</span>
       </div>
       {rows.map(c => (
-        <div key={c.fullName} className="grid items-center gap-2 py-1.5 border-b border-gray-100 last:border-0" style={{ gridTemplateColumns: '1fr 5rem 6rem 6rem 6rem' }}>
-          <CardLink name={c.fullName} href={cardHref?.(c.fullName)} className="text-gray-700 truncate" />
+        <div key={c.fullName} className="grid grid-cols-4 sm:grid-cols-[1fr_5rem_6rem_6rem_6rem] items-center gap-2 py-1.5 border-b border-gray-100 last:border-0">
+          <CardLink name={c.fullName} href={cardHref?.(c.fullName)} className="text-gray-700 truncate max-sm:col-span-full" />
           <span className="text-center font-bold text-gray-900">{c.games}</span>
           <MultiCopyBucketCell count={c.keptAll} wins={c.keptAllWins} colorClass="text-emerald-600" />
           <MultiCopyBucketCell count={c.split} wins={c.splitWins} colorClass="text-amber-600" />
@@ -119,8 +119,8 @@ export function DrawEffectsTable({ games, cardHref }) {
 
   return (
     <div className="text-sm">
-      <div className="grid text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2" style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem 3rem 3rem 3rem 3rem' }}>
-        <span>Card</span>
+      <div className="grid grid-cols-7 max-sm:text-[10px] max-sm:tracking-normal sm:grid-cols-[1fr_repeat(7,3rem)] text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2">
+        <span className="max-sm:hidden">Card</span>
         <span className="text-center text-blue-500">Draw</span>
         <span className="text-center text-purple-500">Discard</span>
         <span className="text-center text-amber-500">+Ink</span>
@@ -130,8 +130,8 @@ export function DrawEffectsTable({ games, cardHref }) {
         <span className="text-center text-pink-500">±Stat</span>
       </div>
       {rows.map(c => (
-        <div key={c.fullName} className="grid items-center gap-2 py-1.5 border-b border-gray-100 last:border-0" style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem 3rem 3rem 3rem 3rem' }}>
-          <CardLink name={c.fullName} href={cardHref?.(c.fullName)} className="text-gray-700 truncate" />
+        <div key={c.fullName} className="grid grid-cols-7 sm:grid-cols-[1fr_repeat(7,3rem)] items-center gap-2 py-1.5 border-b border-gray-100 last:border-0">
+          <CardLink name={c.fullName} href={cardHref?.(c.fullName)} className="text-gray-700 truncate max-sm:col-span-full" />
           <span className="text-center font-semibold text-blue-500">{c.effectDraws || '—'}</span>
           <span className="text-center font-semibold text-purple-500">{c.oppForcedDiscards || '—'}</span>
           <span className="text-center font-semibold text-amber-500">{c.extraInks || '—'}</span>
@@ -205,10 +205,10 @@ export function ImpactTable({ games, order, cardHref }) {
         if (c.damageHealed > 0) tags.push(`${c.damageHealed} dmg healed`)
         if (c.infoGained > 0) tags.push(`${c.infoGained} info gained`)
         return (
-          <div key={c.fullName} className="flex items-center gap-2 py-1 border-b border-gray-100 last:border-0">
+          <div key={c.fullName} className="flex max-sm:flex-wrap items-center gap-2 py-1 border-b border-gray-100 last:border-0">
             <span className="font-bold text-gray-900 w-8 text-right flex-shrink-0">{c.playedCount}</span>
             <CardLink name={c.fullName} href={cardHref?.(c.fullName)} className="flex-1 text-gray-700 truncate" />
-            <span className="text-xs text-gray-400 flex-shrink-0 text-right whitespace-nowrap">
+            <span className="text-xs text-gray-400 flex-shrink-0 text-right whitespace-nowrap max-sm:basis-full max-sm:whitespace-normal max-sm:text-left max-sm:pl-10">
               {tags.length ? tags.join(' · ') : 'no impact tracked'}
             </span>
           </div>
@@ -310,8 +310,8 @@ export function CrossGameChallengers({ games, cardHref }) {
     <div>
       <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-3">Challenger Stats</h3>
       <div className="text-sm">
-        <div className="grid text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2" style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem 3rem 4rem' }}>
-          <span>Character</span>
+        <div className="grid grid-cols-5 sm:grid-cols-[1fr_3rem_3rem_3rem_3rem_4rem] text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2">
+          <span className="max-sm:hidden">Character</span>
           <span className="text-center">Total</span>
           <span className="text-center text-emerald-600">Survived</span>
           <span className="text-center text-yellow-600">Traded</span>
@@ -321,8 +321,8 @@ export function CrossGameChallengers({ games, cardHref }) {
         {rows.map(r => {
           const pct = Math.round((r.survived / r.challenged) * 100)
           return (
-            <div key={r.name} className="grid items-center gap-2 py-1.5 border-b border-gray-100 last:border-0" style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem 3rem 4rem' }}>
-              <CardLink name={r.name} href={cardHref?.(r.name)} className="text-gray-800 truncate" />
+            <div key={r.name} className="grid grid-cols-5 sm:grid-cols-[1fr_3rem_3rem_3rem_3rem_4rem] items-center gap-2 py-1.5 border-b border-gray-100 last:border-0">
+              <CardLink name={r.name} href={cardHref?.(r.name)} className="text-gray-800 truncate max-sm:col-span-full" />
               <span className="text-center font-bold text-gray-700">{r.challenged}</span>
               <span className="text-center font-semibold text-emerald-600">{r.survived || '—'}</span>
               <span className="text-center font-semibold text-yellow-600">{r.traded || '—'}</span>
@@ -370,16 +370,16 @@ export function CrossGameDefenders({ games, cardHref }) {
     <div>
       <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-3">Your Characters as Defenders</h3>
       <div className="text-sm">
-        <div className="grid text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2" style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem 3rem' }}>
-          <span>Character</span>
+        <div className="grid grid-cols-4 sm:grid-cols-[1fr_3rem_3rem_3rem_3rem] text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1 gap-2">
+          <span className="max-sm:hidden">Character</span>
           <span className="text-center">Targeted</span>
           <span className="text-center text-emerald-600">Tanked</span>
           <span className="text-center text-yellow-600">1-shot</span>
           <span className="text-center text-red-500">Multi</span>
         </div>
         {rows.map(r => (
-          <div key={r.name} className="grid items-center gap-2 py-1.5 border-b border-gray-100 last:border-0" style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem 3rem' }}>
-            <CardLink name={r.name} href={cardHref?.(r.name)} className="text-gray-800 truncate" />
+          <div key={r.name} className="grid grid-cols-4 sm:grid-cols-[1fr_3rem_3rem_3rem_3rem] items-center gap-2 py-1.5 border-b border-gray-100 last:border-0">
+            <CardLink name={r.name} href={cardHref?.(r.name)} className="text-gray-800 truncate max-sm:col-span-full" />
             <span className="text-center font-bold text-gray-700">{r.timesTargeted}</span>
             <span className="text-center font-semibold text-emerald-600">{r.tanked || '—'}</span>
             <span className="text-center font-semibold text-yellow-600">{r.killedInOne || '—'}</span>

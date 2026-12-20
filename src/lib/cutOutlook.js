@@ -110,6 +110,8 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
     })
   })()
 
+  // One simulated finish: the player's rank and final record. `forced` fixes
+  // the asked round's result for them; null leaves it to the dice.
   function finish(forced, rng) {
     // Only players still in play on; everyone else's record is shared, and so
     // is each player's set of past opponents until a tiebreaker needs it.
@@ -128,7 +130,7 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
       sa.added.push(b)
       sb.added.push(a)
       let outcome = u < rate ? 'draw' : u < rate + (1 - rate) / 2 ? 'a' : 'b'
-      if (forcedHere) outcome = forced === 'draw' ? 'draw' : (forced === 'win') === (a === playerId) ? 'a' : 'b'
+      if (forcedHere && forced) outcome = forced === 'draw' ? 'draw' : (forced === 'win') === (a === playerId) ? 'a' : 'b'
       if (outcome === 'draw') {
         // 1-1-1, the usual score of a drawn match on Play Hub.
         for (const s of [sa, sb]) { s.points += 1; s.d += 1; s.gamePoints += 4; s.games += 3 }
@@ -174,7 +176,8 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
         if ((t.omw - mine.omw || t.gw - mine.gw || t.ogw - mine.ogw) > 0) rank++
       }
     }
-    return rank
+    const { w, l, d } = stats.get(playerId)
+    return { rank, points: myPoints, record: `${w}-${l}-${d}` }
   }
 
   // Sized to stay near a quarter of a second: the work grows with the players
@@ -183,17 +186,29 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
   const runs = Math.min(4000, Math.max(250, Math.round(RUN_BUDGET / (active.length * roundsToPlay))))
   const seed = hash(`${structure.eventId}:${round}:${playerId}:${decided.length}`)
   const lines = [...new Set([...LINES, ...(cut ? [cut] : [])])].filter((n) => n < active.length).sort((a, b) => a - b)
+  // The same random stream for each result, so the rows differ by it alone.
+  const simulate = (forced) => Array.from({ length: runs }, (_, i) => finish(forced, mulberry32(seed + i)))
+  const chanceOf = (sims) => Object.fromEntries(lines.map((n) => [n, sims.filter((x) => x.rank <= n).length / sims.length]))
   const rows = results.map((result) => {
-    const ranks = []
-    // The same random stream for each result, so the rows differ by it alone.
-    for (let i = 0; i < runs; i++) ranks.push(finish(result, mulberry32(seed + i)))
-    ranks.sort((a, b) => a - b)
-    return {
-      result,
-      chance: Object.fromEntries(lines.map((n) => [n, ranks.filter((rank) => rank <= n).length / runs])),
-      finish: [ranks[Math.floor(runs * 0.1)], ranks[Math.ceil(runs * 0.9) - 1]],
-    }
+    const sims = simulate(result === 'in' ? null : result)
+    const ranks = sims.map((x) => x.rank).sort((a, b) => a - b)
+    return { result, chance: chanceOf(sims), finish: [ranks[Math.floor(runs * 0.1)], ranks[Math.ceil(runs * 0.9) - 1]] }
   })
+
+  // With nothing fixed: the chance of each line, and the final record it takes.
+  // `needs[n]` is the worst record that makes Top n at least half the time, or
+  // the best record seen when none does, with its chance. Records seen in under
+  // 1% of the runs are too thin to read.
+  const unforced = simulate(null)
+  const byRecord = new Map()
+  for (const x of unforced) byRecord.set(x.record, [...(byRecord.get(x.record) ?? []), x])
+  const records = [...byRecord].filter(([, sims]) => sims.length >= Math.max(10, runs / 100))
+    .map(([record, sims]) => ({ record, points: sims[0].points, chance: chanceOf(sims) }))
+    .sort((a, b) => a.points - b.points)
+  const needs = Object.fromEntries(lines.map((n) => {
+    const r = records.find((x) => x.chance[n] >= 0.5) ?? records.at(-1)
+    return [n, r ? { record: r.record, chance: r.chance[n] } : null]
+  }))
 
   const opponent = myMatch?.player_match_relationships.find((r) => r.player.id !== playerId)
   return {
@@ -205,5 +220,7 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
     lines,
     cutLine: cut,
     rows,
+    overall: chanceOf(unforced),
+    needs,
   }
 }

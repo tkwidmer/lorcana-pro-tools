@@ -6,6 +6,7 @@ import { Card } from './ui/Card'
 
 // The linked Play Hub player's standing, tiebreakers and cut outlook, shown
 // above an event's tabs when they are in it (Settings → Play Hub account).
+// `standings` are the same rows as the page's table, so it moves with it.
 export function MyStanding({ standings, matches, structure, onOpen }) {
   const { link } = useRphLink()
   const me = link && standings?.find((e) => String(e.player.id) === link.playerId)
@@ -28,7 +29,7 @@ export function MyStanding({ standings, matches, structure, onOpen }) {
               </div>
             ))}
           </dl>
-          <Button size="sm" variant="secondary" onClick={() => onOpen(me)}>Matches</Button>
+          {onOpen && <Button size="sm" variant="secondary" onClick={() => onOpen(me)}>Matches</Button>}
         </div>
       </Card>
       <CutOutlook standings={standings} matches={matches} structure={structure} playerId={me.player.id} />

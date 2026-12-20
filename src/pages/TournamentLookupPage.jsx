@@ -787,7 +787,7 @@ export function TournamentLookupPage() {
         </div>
       )}
 
-      {!player && <MyStanding standings={allStandings} matches={allMatches} structure={structure} onOpen={setPlayer} />}
+      {!player && <MyStanding standings={rows ?? allStandings} matches={allMatches} structure={structure} onOpen={allStandings ? selectPlayer : undefined} />}
       {champion && !player && (
         <ChampionBanner title={`${structure.eventName} Champion`} name={nameOf(champion.winnerId)} href={`/results/players/${champion.winnerId}`}
           score={champion.score} opponent={nameOf(champion.loserId)} decks={[{ label: 'Deck', inks: inksById.get(champion.winnerId) ?? [] }]}

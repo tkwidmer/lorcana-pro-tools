@@ -24,7 +24,7 @@ export function CutOutlook({ standings, matches, structure, playerId }) {
 
   const outlook = done?.outlook
   if (!outlook) return null
-  const { rows, lines, cutLine } = outlook
+  const { rows, lines, cutLine, overall, needs } = outlook
   return (
     <Card className="p-5" title="Cut outlook" description={
       <>Round {outlook.roundNumber} of {outlook.totalRounds} · {outlook.opponentName ? `vs ${outlook.opponentName}` : outlook.paired ? 'your result is in' : 'not yet paired'}</>
@@ -41,6 +41,13 @@ export function CutOutlook({ standings, matches, structure, playerId }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
+            <tr className="bg-forge-soft">
+              <td className="py-2 pr-3 pl-2 font-display uppercase tracking-wide text-gray-900">Chance now</td>
+              {lines.map((n) => (
+                <td key={n} className={`py-2 px-3 text-right font-mono ${tone(overall[n])}`}>{percent(overall[n])}</td>
+              ))}
+              <td />
+            </tr>
             {rows.map((row) => (
               <tr key={row.result}>
                 <td className="py-2 pr-3 font-display uppercase tracking-wide text-gray-900">{ROW_LABEL[row.result]}</td>
@@ -52,12 +59,21 @@ export function CutOutlook({ standings, matches, structure, playerId }) {
                 </td>
               </tr>
             ))}
+            <tr>
+              <td className="py-2 pr-3 font-display uppercase tracking-wide text-gray-900">Likely needs</td>
+              {lines.map((n) => (
+                <td key={n} className="py-2 px-3 text-right whitespace-nowrap">
+                  {needs[n] ? <><span className="font-mono font-semibold text-gray-900">{needs[n].record}</span> <span className="text-xs text-gray-500">({percent(needs[n].chance)})</span></> : '—'}
+                </td>
+              ))}
+              <td />
+            </tr>
           </tbody>
         </table>
       </div>
       <p className="text-xs text-gray-500 mt-3">
         {cutLine && lines.includes(cutLine) && <>* this event’s top cut · </>}
-        From {outlook.runs.toLocaleString('en-US')} simulated finishes of the remaining Swiss rounds: real pairings where they exist, Play Hub tiebreakers, coin-flip matches, and draws at the rate tables like these have drawn in past events.
+        Likely needs: the worst final record that makes the line at least half the time, with how often it does. From {outlook.runs.toLocaleString('en-US')} simulated finishes of the remaining Swiss rounds: real pairings where they exist, Play Hub tiebreakers, coin-flip matches, and draws at the rate tables like these have drawn in past events.
       </p>
     </Card>
   )

@@ -29,6 +29,7 @@ import { resolveColors, VALID_INKS } from '../lib/inkColors'
 import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckStats, CURVE_LABELS, deckSummary, withDeckInks, cardUsage, deckField, WORLDS_TOP_CUT, cutLine, deckArchetypes, archetypeField, archetypeMatrix, hasFinishedRound } from '../lib/worldsHub'
 import { finalResult, withTopCut } from '../lib/bracket'
 import { ChampionBanner } from '../components/ChampionBanner'
+import { MyStanding } from '../components/MyStanding'
 import { ProjectedBracket } from '../components/ProjectedBracket'
 import { TeamsTab } from '../components/TeamsTab'
 
@@ -720,6 +721,10 @@ export function WorldsHubPage() {
           score={champion.score} opponent={names.get(champion.loserId)}
           decks={WORLDS_FORMATS.map((f) => ({ label: f.label, inks: decks.byFormat[f.key].get(champion.winnerId)?.inks ?? [] }))}
           shareUrl="inkbornforge.com/worlds" shareFilename="worlds-2026-champion.png" />
+      )}
+      {live && (
+        <MyStanding standings={rows} matches={live.matches} structure={{ ...live.structure, topCutSize: WORLDS_TOP_CUT }}
+          onOpen={(me) => setParams({ player: String(me.player.id) }, { replace: true })} />
       )}
       <Tabs className="mb-4">
         {TABS.map(([key, label]) => (

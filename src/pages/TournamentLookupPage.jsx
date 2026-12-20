@@ -14,6 +14,7 @@ import {
 } from '../lib/tournamentApi'
 import { PlayerMatchHistory } from '../components/PlayerMatchHistory'
 import { CutOutlook } from '../components/CutOutlook'
+import { MyStanding } from '../components/MyStanding'
 import { TrackedActivity } from '../components/TrackedActivity'
 import { EliminationBracket } from '../components/EliminationBracket'
 import { MatchesTab } from '../components/MatchesTab'
@@ -708,6 +709,8 @@ export function TournamentLookupPage() {
           </div>
         </div>
       )}
+
+      {!player && <MyStanding standings={allStandings} matches={allMatches} structure={structure} onOpen={setPlayer} />}
 
       {/* Tab switcher */}
       {(allStandings || roster) && !player && (

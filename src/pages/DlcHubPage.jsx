@@ -7,6 +7,7 @@ import { Input } from '../components/ui/Field'
 import { InkIcons } from '../components/InkIcons'
 import { InkToggles } from '../components/InkToggles'
 import { FavoriteStar, WorldsBadge } from '../components/PlayerTags'
+import { MyStanding } from '../components/MyStanding'
 import { PlayerMatchHistory } from '../components/PlayerMatchHistory'
 import { TrackedActivity } from '../components/TrackedActivity'
 import { MatchesTab } from '../components/MatchesTab'
@@ -252,6 +253,10 @@ export function DlcHubPage() {
           shareUrl="inkbornforge.com/dlc" shareFilename={`${CURRENT_DLC.name}-${label}-champion.png`.toLowerCase().replace(/ /g, '-')} />
       )}
       <TrackedActivity key={eventId} allMatches={live?.matches} favorites={favorites} team={NO_TEAM} />
+      {live && (
+        <MyStanding standings={players} matches={live.matches} structure={live.structure}
+          onOpen={(me) => setParams({ event: eventId, q: me.user_event_status.best_identifier, player: String(me.player.id) }, { replace: true })} />
+      )}
       <Tabs className="mb-4">
         {tabs.map(([key, name]) => <Tab key={key} active={tab === key} onClick={() => setParam('tab', key, 'standings')}>{name}</Tab>)}
       </Tabs>

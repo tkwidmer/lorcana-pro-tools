@@ -94,7 +94,7 @@ The rules are already implemented and verified to 8 decimals in `liveStandings()
 ### Match results
 
 - **Draw or not** follows the draw model below.
-- **A decisive match** is a coin flip. Its game score is 2-0 or 2-1 at the event's own observed split among reported decisive matches (1:1 before any are reported). A draw is 1-1.
+- **A decisive match** is a coin flip. Its game score is 2-0 or 2-1 at the event's own split among reported decisive matches, `(sweeps + 1) / (wins + 2)`, which is 1:1 before any are reported. A draw is 1-1-1, the usual score of a drawn match on Play Hub (14 of the example event's 25 draws).
 
 ### Draw model
 
@@ -119,7 +119,7 @@ The simulation uses these as constants, named and commented with the measurement
 
 ### Run count
 
-`runs = clamp(round(400,000 / active players), 250, 4,000)`: 4,000 for a 95-player event, 250 for 1,600. It runs synchronously inside a `useMemo`; no worker. The builder measures the 1,600-player case and lowers the constant if it takes more than about 300 ms on a phone-class CPU.
+`runs = clamp(round(400,000 / (players still in × rounds to play)), 250, 4,000)`: 4,000 for a 95-player event in its last round, about 1,000 with four rounds left. Measured in Node at about a quarter of a second for 96 to 256 players at any round. A 1,600-player field sits at the 250-run floor and takes 0.4 s in its last round and 1.5 s with four rounds left; no event has that many players in its last Swiss phase (a DLC's Day 2 has about 220). The panel runs it after paint, and again only when a new result arrives, not on every live refetch; no worker.
 
 All three rows come from the same runs, each run replayed with the player's result forced three ways from the same random stream, so the rows differ only by that result.
 
@@ -143,8 +143,8 @@ cutOutlook({ standings, matches, structure, playerId })
 
 ## Tests
 
-- Final round with every other match reported: the result is exact, so chances are 0 or 1.
-- A player `analyzeId()` calls `locked` reads 100% at the cut line in every row; an `eliminated` one reads 0%, both from the same standings and matches.
+- Final round with every other match reported: the result is exact, so chances are 0 or 1, and the simulated rank is the one Play Hub published (11th).
+- A player `analyzeId()` calls `eliminated` reads 0% at the cut line in every row, from the same standings and matches. (No player of the fixture is `locked` going into round 7, so the 100% side is covered by the exact final-round test.)
 - A fixture cut from event 1225619 going into round 7, for player 8770 (paired against Christopher M). Only what the pairings prove is asserted: a win reaches Top 16 in every run (at most 14 others can end on 15 or more), and a draw or a loss never reaches Top 8 (ten players already have 15 or more).
 - Draw classification: each of the four last-round classes from a hand-built standings.
 - Same inputs give identical output; one more reported match changes the seed.

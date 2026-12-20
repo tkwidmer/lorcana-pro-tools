@@ -13,6 +13,7 @@ import {
   analyzeAdvancement,
 } from '../lib/tournamentApi'
 import { PlayerMatchHistory } from '../components/PlayerMatchHistory'
+import { CutOutlook } from '../components/CutOutlook'
 import { TrackedActivity } from '../components/TrackedActivity'
 import { EliminationBracket } from '../components/EliminationBracket'
 import { MatchesTab } from '../components/MatchesTab'
@@ -1167,6 +1168,8 @@ export function TournamentLookupPage() {
               </div>
             )
           })()}
+
+          <CutOutlook standings={allStandings} matches={allMatches} structure={structure} playerId={player.player.id} />
 
           {/* Standing details */}
           <div className="border border-gray-200 rounded-lg p-6 bg-white">

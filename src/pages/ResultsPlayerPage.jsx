@@ -7,6 +7,7 @@ import { Card } from '../components/ui/Card'
 import { Badge } from '../components/ui/Badge'
 import { StatCard } from '../components/StatCard'
 import { InkIcons } from '../components/InkIcons'
+import { STACK_TABLE, STACK_ROW, STACK_MAIN } from '../components/ui/stackedTable'
 import { ArchiveFootnote, ArchiveLoading, ArchiveError } from '../components/ResultsArchive'
 
 const RESULT_CLASS = { win: 'text-green-700', loss: 'text-red-700', draw: 'text-gray-500', bye: 'text-gray-400' }
@@ -220,7 +221,7 @@ function PlayerView({ playerId }) {
 
       <Card title="Events" className="p-4 mb-6">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className={`w-full text-sm ${STACK_TABLE}`}>
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-gray-500 border-b border-gray-200">
                 <th className="py-2 pr-4">Date</th>
@@ -235,12 +236,12 @@ function PlayerView({ playerId }) {
               {data.events.map((e) => (
                 <Fragment key={e.eventId}>
                   <tr
-                    className="border-b border-gray-100 cursor-pointer hover:bg-gray-50"
+                    className={`border-b border-gray-100 cursor-pointer hover:bg-gray-50 ${STACK_ROW}`}
                     onClick={() => setOpen(open === e.eventId ? null : e.eventId)}
                     aria-expanded={open === e.eventId}
                   >
                     <td className="py-2 pr-4 whitespace-nowrap text-gray-500">{formatEventDate(e.eventDate)}</td>
-                    <td className="py-2 pr-4">
+                    <td className={`py-2 pr-4 ${STACK_MAIN}`}>
                       <Link
                         to={`/results/events/${e.eventId}`}
                         onClick={(ev) => ev.stopPropagation()}
@@ -265,8 +266,8 @@ function PlayerView({ playerId }) {
                     </td>
                   </tr>
                   {open === e.eventId && (
-                    <tr>
-                      <td colSpan={hasInks ? 6 : 5} className="bg-gray-50 px-3">
+                    <tr className="max-sm:block">
+                      <td colSpan={hasInks ? 6 : 5} className="bg-gray-50 px-3 max-sm:block">
                         <EventRounds eventId={e.eventId} playerId={playerId} />
                       </td>
                     </tr>

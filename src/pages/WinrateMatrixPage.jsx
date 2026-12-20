@@ -66,7 +66,8 @@ export function WinrateMatrixPage() {
 
   const [matrixOpen, setMatrixOpen] = useState(true)
   const [groupBy, setGroupBy] = useState('archetypes')
-  const [layout, setLayout] = useState('matrix')
+  // Phones open on the list: the matrix is 30+ columns wide.
+  const [layout, setLayout] = useState(() => (window.matchMedia('(max-width: 639px)').matches ? 'list' : 'matrix'))
   const [focusedArchetypeKey, setFocusedArchetypeKey] = useState(null)
 
   useEffect(() => {
@@ -407,7 +408,7 @@ export function WinrateMatrixPage() {
             )}
             {layout === 'list' && (
               <div className="overflow-x-auto border border-gray-200 rounded-lg">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
                   <thead>
                     <tr className="text-left text-xs font-semibold text-gray-400 uppercase tracking-wide border-b border-gray-200 bg-gray-50">
                       <th className="py-2 px-3">{groupBy === 'archetypes' ? 'Archetype' : 'Ink pair'}</th>
@@ -450,7 +451,7 @@ export function WinrateMatrixPage() {
                                   <p className="text-sm text-gray-500">No head-to-head data available for this archetype.</p>
                                 ) : (
                                   <div className="overflow-x-auto border border-gray-200 rounded-lg">
-                                    <table className="w-full text-sm">
+                                    <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
                                       <thead>
                                         <tr className="text-left text-xs font-semibold text-gray-400 uppercase tracking-wide border-b border-gray-200 bg-gray-50">
                                           <th className="py-2 px-3">Opponent</th>
@@ -526,7 +527,7 @@ export function WinrateMatrixPage() {
                   ))}
                 </div>
                 <div className="overflow-x-auto border border-gray-200 rounded-lg mb-6">
-                  <table className="w-full text-sm">
+                  <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
                     <thead>
                       <tr className="text-left text-xs font-semibold text-gray-400 uppercase tracking-wide border-b border-gray-200 bg-gray-50">
                         <th className="py-2 px-3">Archetype</th>
@@ -576,7 +577,7 @@ export function WinrateMatrixPage() {
                               <p className="text-sm text-gray-500">Not enough head-to-head data for this archetype.</p>
                             ) : (
                               <div className="overflow-x-auto border border-gray-200 rounded-lg">
-                                <table className="w-full text-sm">
+                                <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
                                   <thead>
                                     <tr className="text-left text-xs font-semibold text-gray-400 uppercase tracking-wide border-b border-gray-200 bg-gray-50">
                                       <th className="py-2 px-3">Opponent</th>
@@ -661,12 +662,12 @@ function SectionHeader({ title, description, open, onToggle }) {
 // row header and names under the column icons.
 function MatrixGrid({ items, getCell, minGames, unit }) {
   const labeled = items.some(item => item.label)
-  const rowHeader = labeled ? 'w-40 justify-start px-2 gap-2' : 'w-16 justify-center'
+  const rowHeader = labeled ? 'w-28 sm:w-40 justify-start px-1 sm:px-2 gap-1 sm:gap-2' : 'w-16 justify-center'
   return (
     <div className="overflow-x-auto border border-gray-200 rounded-lg">
       <div className="inline-flex flex-col gap-1 p-4 bg-white">
         <div className="inline-flex gap-1">
-          <div className={`${labeled ? 'w-40' : 'w-16'} flex-shrink-0`} />
+          <div className={`${labeled ? 'w-28 sm:w-40' : 'w-16'} flex-shrink-0`} />
           {items.map(item => (
             <div key={item.key} className={`w-16 ${labeled ? 'h-20 justify-end pb-1' : 'h-16 justify-center'} flex-shrink-0 flex flex-col items-center gap-1`}>
               <ColorPairIcons colors={item.colors} size={labeled ? 16 : 20} />
@@ -677,9 +678,9 @@ function MatrixGrid({ items, getCell, minGames, unit }) {
 
         {items.map(row => (
           <div key={row.key} className="inline-flex gap-1">
-            <div className={`${rowHeader} h-16 flex-shrink-0 flex items-center border border-gray-100`}>
+            <div className={`${rowHeader} h-16 flex-shrink-0 flex items-center border border-gray-100 sticky left-0 z-[5] bg-white`}>
               <ColorPairIcons colors={row.colors} size={labeled ? 16 : 20} />
-              {row.label && <span className="text-xs font-medium text-gray-900 leading-tight line-clamp-2">{row.label}</span>}
+              {row.label && <span className="text-xs font-medium text-gray-900 leading-tight line-clamp-2 wrap-anywhere">{row.label}</span>}
             </div>
             {items.map(col => {
               const matchup = getCell(row.key, col.key)

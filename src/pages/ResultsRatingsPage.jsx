@@ -84,15 +84,15 @@ export function ResultsRatingsPage() {
             {searching && !searchDone && <ArchiveLoading />}
             {searchDone && shown.length === 0 && <p className="text-sm text-gray-500">No rated player matches “{needle}”.</p>}
             {searchDone && shown.length === 50 && <p className="text-xs text-gray-500 mb-2">Showing the 50 highest rated matches; type more of the name to narrow it.</p>}
-            <table className="w-full text-sm">
+            <table className="w-full text-sm max-sm:[&_:is(th,td)]:pr-2">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-gray-500 border-b border-gray-200">
                   <th className="py-2 pr-4 text-right">#</th>
                   <th className="py-2 pr-4">Player</th>
                   <th className="py-2 pr-4 text-right">Rating</th>
-                  <th className="py-2 pr-4 text-right">Matches</th>
+                  <th className="py-2 pr-4 text-right max-sm:hidden">Matches</th>
                   <th className="py-2 pr-4">Record</th>
-                  <th className="py-2 pr-4">Last event</th>
+                  <th className="py-2 pr-4 max-sm:hidden">Last event</th>
                   <th className="py-2 text-right">Change</th>
                 </tr>
               </thead>
@@ -102,15 +102,15 @@ export function ResultsRatingsPage() {
                     <td className="py-2 pr-4 text-right tabular-nums text-gray-500" title={p.rank == null ? 'Provisional: rating deviation above 100' : undefined}>
                       {p.rank ?? '–'}
                     </td>
-                    <td className="py-2 pr-4">
+                    <td className="py-2 pr-4 wrap-anywhere">
                       <Link to={`/results/players/${p.playerId}`} className="font-medium text-gray-900 hover:underline">
                         {p.playerName ?? p.playerId}
                       </Link>
                     </td>
                     <td className="py-2 pr-4 text-right tabular-nums whitespace-nowrap font-medium text-gray-900">{formatRating(p)}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums">{p.matches}</td>
-                    <td className="py-2 pr-4 tabular-nums">{formatRecord(p)}</td>
-                    <td className="py-2 pr-4 whitespace-nowrap text-gray-500">{formatEventDate(p.lastEventDate)}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums max-sm:hidden">{p.matches}</td>
+                    <td className="py-2 pr-4 tabular-nums whitespace-nowrap">{formatRecord(p)}</td>
+                    <td className="py-2 pr-4 whitespace-nowrap text-gray-500 max-sm:hidden">{formatEventDate(p.lastEventDate)}</td>
                     <td className={`py-2 text-right tabular-nums ${deltaClass(p.delta)}`}>{ratingDelta(p.delta)}</td>
                   </tr>
                 ))}

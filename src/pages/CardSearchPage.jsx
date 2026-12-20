@@ -13,6 +13,7 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { InkIcons } from '../components/InkIcons'
 import { CostBadge } from '../components/DecklistCardBar'
+import { STACK_ROW, STACK_MAIN } from '../components/ui/stackedTable'
 import { CardSearchSyntax } from '../components/CardSearchSyntax'
 
 const PAGE = 120
@@ -29,11 +30,12 @@ const usd = n => (n == null ? '—' : `$${n.toFixed(2)}`)
 function ListView({ results, prices, order, direction, sortBy }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      {/* Phones: rows stack as cards and the header row stays as a line of sort buttons. */}
+      <table className="w-full text-sm max-sm:block max-sm:[&>*]:block">
         <thead>
-          <tr className="text-left text-xs uppercase tracking-wider text-gray-500 border-b border-gray-200">
+          <tr className="text-left text-xs uppercase tracking-wider text-gray-500 border-b border-gray-200 max-sm:flex max-sm:flex-wrap max-sm:gap-x-1">
             {COLUMNS.map(([key, label]) => (
-              <th key={label} className="py-2 pr-3 font-semibold whitespace-nowrap">
+              <th key={label} className={`py-2 pr-3 font-semibold whitespace-nowrap ${key ? '' : 'max-sm:hidden'}`}>
                 {key
                   ? (
                     <button type="button" onClick={() => sortBy(key)} className={`uppercase tracking-wider ${key === order ? 'text-gray-900' : 'hover:text-gray-900'}`}>
@@ -50,8 +52,8 @@ function ListView({ results, prices, order, direction, sortBy }) {
             const l = legality(card)
             const price = printingPrice(prices, card)
             return (
-              <tr key={cardPath(card)} className="border-b border-gray-100 hover:bg-gray-50">
-                <td className="py-1.5 pr-3"><Link to={cardPath(card)} className="text-gray-900 hover:underline">{card.fullName}</Link></td>
+              <tr key={cardPath(card)} className={`border-b border-gray-100 hover:bg-gray-50 ${STACK_ROW}`}>
+                <td className={`py-1.5 pr-3 ${STACK_MAIN}`}><Link to={cardPath(card)} className="text-gray-900 hover:underline">{card.fullName}</Link></td>
                 <td className="py-1.5 pr-3"><InkIcons colors={resolveColors([card.color])} size={16} /></td>
                 <td className="py-1.5 pr-3"><CostBadge cost={card.cost} inkable={card.inkwell} /></td>
                 <td className="py-1.5 pr-3 text-gray-600 whitespace-nowrap">{card.type}{card.subtypesText ? ` • ${card.subtypesText}` : ''}</td>
@@ -60,8 +62,8 @@ function ListView({ results, prices, order, direction, sortBy }) {
                 </td>
                 <td className="py-1.5 pr-3 text-gray-600">{card.rarity}</td>
                 <td className="py-1.5 pr-3 text-gray-600 whitespace-nowrap">{card.setCode} #{printingNumber(card)}</td>
-                <td className={`py-1.5 pr-3 ${LEGAL[l.Core.status]}`}>{LEGAL_LABEL[l.Core.status]}</td>
-                <td className={`py-1.5 pr-3 ${LEGAL[l.Infinity.status]}`}>{LEGAL_LABEL[l.Infinity.status]}</td>
+                <td className={`py-1.5 pr-3 ${LEGAL[l.Core.status]}`}><span className="sm:hidden">Core </span>{LEGAL_LABEL[l.Core.status]}</td>
+                <td className={`py-1.5 pr-3 ${LEGAL[l.Infinity.status]}`}><span className="sm:hidden">Infinity </span>{LEGAL_LABEL[l.Infinity.status]}</td>
                 <td className="py-1.5 tabular-nums text-gray-700" title={priceLabel(price)}>{usd(usdOf(price))}</td>
               </tr>
             )

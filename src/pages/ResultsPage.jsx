@@ -6,6 +6,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Field'
+import { STACK_TABLE, STACK_ROW, STACK_MAIN } from '../components/ui/stackedTable'
 import { ArchiveFootnote, ArchiveLoading } from '../components/ResultsArchive'
 
 const SEARCH_MIN = 3
@@ -104,7 +105,7 @@ export function ResultsPage() {
           <p className="text-sm text-gray-500">No events imported yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className={`w-full text-sm ${STACK_TABLE}`}>
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-gray-500 border-b border-gray-200">
                   <th className="py-2 pr-4">Date</th>
@@ -117,17 +118,18 @@ export function ResultsPage() {
               </thead>
               <tbody>
                 {visible.map((e) => (
-                  <tr key={e.eventId} className="border-b border-gray-100">
+                  <tr key={e.eventId} className={`border-b border-gray-100 ${STACK_ROW}`}>
                     <td className="py-2 pr-4 whitespace-nowrap text-gray-500">{formatEventDate(e.eventDate)}</td>
-                    <td className="py-2 pr-4">
+                    <td className={`py-2 pr-4 ${STACK_MAIN}`}>
                       <Link to={`/results/events/${e.eventId}`} className="font-medium text-gray-900 hover:underline">
                         {e.eventName}
                       </Link>
                     </td>
                     <td className="py-2 pr-4 text-gray-500">{e.storeName ?? '—'}</td>
                     <td className="py-2 pr-4 text-gray-500">{e.gameplayFormat ?? '—'}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums">{e.startingPlayerCount ?? '—'}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums">{e.startingPlayerCount ?? '—'}<span className="sm:hidden"> players</span></td>
                     <td className="py-2">
+                      <span className="sm:hidden text-gray-500">Winner </span>
                       {e.winner ? (
                         <Link to={`/results/players/${e.winner.playerId}`} className="hover:underline">
                           {e.winner.playerName}

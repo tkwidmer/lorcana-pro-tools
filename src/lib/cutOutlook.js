@@ -111,12 +111,13 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
   })()
 
   // One simulated finish: the player's rank and final record. `forced` fixes
-  // the asked round's result for them; null leaves it to the dice.
+  // the asked round's result for them; `natural` is what the dice had for it.
   function finish(forced, rng) {
     // Only players still in play on; everyone else's record is shared, and so
     // is each player's set of past opponents until a tiebreaker needs it.
     const stats = new Map(base)
     for (const id of active) stats.set(id, { ...base.get(id), added: [] })
+    let natural = null
     const withOpponents = (id) => {
       const s = stats.get(id)
       if (s.added.length) { s.opponents = new Set([...s.opponents, ...s.added]); s.added = [] }
@@ -130,6 +131,7 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
       sa.added.push(b)
       sb.added.push(a)
       let outcome = u < rate ? 'draw' : u < rate + (1 - rate) / 2 ? 'a' : 'b'
+      if (forcedHere) natural = outcome === 'draw' ? 'draw' : (outcome === 'a') === (a === playerId) ? 'win' : 'loss'
       if (forcedHere && forced) outcome = forced === 'draw' ? 'draw' : (forced === 'win') === (a === playerId) ? 'a' : 'b'
       if (outcome === 'draw') {
         // 1-1-1, the usual score of a drawn match on Play Hub.
@@ -177,7 +179,7 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
       }
     }
     const { w, l, d } = stats.get(playerId)
-    return { rank, points: myPoints, record: `${w}-${l}-${d}` }
+    return { rank, points: myPoints, record: `${w}-${l}-${d}`, natural }
   }
 
   // Sized to stay near a quarter of a second: the work grows with the players
@@ -189,17 +191,19 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
   // The same random stream for each result, so the rows differ by it alone.
   const simulate = (forced) => Array.from({ length: runs }, (_, i) => finish(forced, mulberry32(seed + i)))
   const chanceOf = (sims) => Object.fromEntries(lines.map((n) => [n, sims.filter((x) => x.rank <= n).length / sims.length]))
+  const sims = Object.fromEntries(results.map((result) => [result, simulate(result === 'in' ? null : result)]))
   const rows = results.map((result) => {
-    const sims = simulate(result === 'in' ? null : result)
-    const ranks = sims.map((x) => x.rank).sort((a, b) => a - b)
-    return { result, chance: chanceOf(sims), finish: [ranks[Math.floor(runs * 0.1)], ranks[Math.ceil(runs * 0.9) - 1]] }
+    const ranks = sims[result].map((x) => x.rank).sort((a, b) => a - b)
+    return { result, chance: chanceOf(sims[result]), finish: [ranks[Math.floor(runs * 0.1)], ranks[Math.ceil(runs * 0.9) - 1]] }
   })
 
   // With nothing fixed: the chance of each line, and the final record it takes.
+  // The forced runs share one random stream, so run i with nothing fixed is the
+  // forced run i of the result the dice had for it: no extra simulation.
   // `needs[n]` is the worst record that makes Top n at least half the time, or
   // the best record seen when none does, with its chance. Records seen in under
   // 1% of the runs are too thin to read.
-  const unforced = simulate(null)
+  const unforced = sims.in ?? sims.win.map((x, i) => sims[x.natural][i])
   const byRecord = new Map()
   for (const x of unforced) byRecord.set(x.record, [...(byRecord.get(x.record) ?? []), x])
   const records = [...byRecord].filter(([, sims]) => sims.length >= Math.max(10, runs / 100))

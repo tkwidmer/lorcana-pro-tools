@@ -10,6 +10,7 @@ import {
   fetchAllRoundMatches,
   formatTiebreakers,
   analyzeId,
+  cutResult,
   analyzeAdvancement,
   liveStandings,
   matchResultForPlayer,
@@ -589,6 +590,13 @@ export function TournamentLookupPage() {
 
   const tiebreakers = player ? formatTiebreakers(player, structure?.tiebreakers) : null
   const idAnalysis = player && structure ? analyzeId(player, allStandings, structure) : null
+  // Once the bracket is paired the outlook above is over: say how the cut fell.
+  const cutFell = useMemo(() => {
+    if (!player || !hasBracket || !allStandings) return null
+    const isBracket = (m) => structure.eliminationPhaseNames.includes(m.phase_name)
+    const bracketIds = new Set(allMatches.filter(isBracket).flatMap((m) => m.player_match_relationships.map((r) => String(r.player.id))))
+    return cutResult(player.player.id, liveStandings(allStandings, allMatches.filter((m) => !isBracket(m))), bracketIds)
+  }, [player, hasBracket, allStandings, allMatches, structure])
   const advancementAnalysis = player && structure ? analyzeAdvancement(player, structure) : null
 
   // Live push notifications from Ravensburger's own Pusher channel trigger a
@@ -1302,6 +1310,26 @@ export function TournamentLookupPage() {
                     {finalRound && <> · an ID takes you to {idAnalysis.afterIdPoints} pts</>}
                   </p>
                 )}
+              </div>
+            )
+          })()}
+
+          {cutFell && (() => {
+            const { made, seed, points, cutSize, cutPoints, atCutIn, atCutTotal, cleanPoints } = cutFell
+            const rec = (pts) => pointsAsRecord(pts, structure.totalSwissRounds)
+            const short = cutPoints - points
+            const tone = made ? 'bg-green-50 border-green-200 text-green-800' : short ? 'bg-gray-50 border-gray-200 text-gray-800' : 'bg-yellow-50 border-yellow-200 text-yellow-800'
+            return (
+              <div className={`rounded-lg border px-4 py-3 ${tone}`}>
+                <div className="font-semibold">
+                  {made ? `Made the top ${cutSize} as the ${seed}${['th', 'st', 'nd', 'rd'][seed % 100 > 10 && seed % 100 < 14 ? 0 : seed % 10 < 4 ? seed % 10 : 0]} seed`
+                    : short ? `Missed the top ${cutSize} by ${short} point${short !== 1 ? 's' : ''}`
+                    : `Missed the top ${cutSize} on tiebreakers`}
+                </div>
+                <p className="text-sm mt-1 opacity-90">
+                  Finished Swiss on {rec(points)}. The cut fell at {rec(cutPoints)}: {atCutIn === atCutTotal ? `all ${atCutTotal}` : `${atCutIn} of the ${atCutTotal}`} player{atCutTotal !== 1 ? 's' : ''} there got in
+                  {cleanPoints !== null && cleanPoints !== cutPoints && <>, and {rec(cleanPoints)} or better was safe</>}.
+                </p>
               </div>
             )
           })()}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { getTournamentStructure, withPhasePoints, formatTiebreakers, analyzeAdvancement, analyzeId, projectCut, extractEventId, fetchRoundMatches, liveStandings, registrationsToRosterEntries } from '../tournamentApi'
+import { getTournamentStructure, withPhasePoints, formatTiebreakers, analyzeAdvancement, analyzeId, cutResult, projectCut, extractEventId, fetchRoundMatches, liveStandings, registrationsToRosterEntries } from '../tournamentApi'
 
 const roundComplete = (id, n) => ({ id, round_number: n, status: 'COMPLETE', standings_status: 'GENERATED' })
 const roundInProgress = (id, n) => ({ id, round_number: n, status: 'IN_PROGRESS', standings_status: 'GENERATED' })
@@ -422,5 +422,27 @@ describe('liveStandings', () => {
     expect(rows.map((r) => r.player.id)).toEqual([1, 2, 3, 4])
     expect(rows[0].opponent_match_win_percentage).toBe(0.5)
     expect(rows[1].opponent_match_win_percentage).toBe(0.5)
+  })
+})
+
+describe('cutResult', () => {
+  const row = (id, pts) => ({ player: { id }, match_points: pts })
+  // Top 4: two at 18, then two of the three at 16 get in.
+  const swiss = [row(1, 18), row(2, 18), row(3, 16), row(4, 16), row(5, 16), row(6, 15)]
+  const bracket = new Set(['1', '2', '3', '4'])
+
+  it('gives the seed of a player who made it and where the cut fell', () => {
+    expect(cutResult(3, swiss, bracket)).toEqual({ made: true, seed: 3, points: 16, cutSize: 4, cutPoints: 16, atCutIn: 2, atCutTotal: 3, cleanPoints: 18 })
+  })
+  it('tells a tiebreaker miss from a points miss', () => {
+    expect(cutResult(5, swiss, bracket)).toMatchObject({ made: false, points: 16, cutPoints: 16 })
+    expect(cutResult(6, swiss, bracket)).toMatchObject({ made: false, points: 15, cutPoints: 16 })
+  })
+  it('is clean at the cut line when everyone there got in', () => {
+    expect(cutResult(1, swiss.slice(0, 4), bracket).cleanPoints).toBe(16)
+  })
+  it('is null before the bracket is paired or for a player not in the event', () => {
+    expect(cutResult(1, swiss, new Set())).toBeNull()
+    expect(cutResult(99, swiss, bracket)).toBeNull()
   })
 })

@@ -671,6 +671,33 @@ export function projectCut(allStandings, topCutSize, swissRoundsRemaining) {
   }
 }
 
+// How the top cut fell, for one player, once the bracket is paired:
+// `swissStandings` is the final Swiss order (liveStandings() over the Swiss
+// matches) and `bracketIds` the player ids in the elimination matches. The cut
+// line is the fewest points that got in; `cleanPoints` is the fewest points at
+// which nobody missed (null when even the top group lost someone).
+// ponytail: a player who dropped at the cut line's points counts as missing it.
+export function cutResult(playerId, swissStandings, bracketIds) {
+  const id = String(playerId)
+  const seed = swissStandings.findIndex((e) => String(e.player.id) === id) + 1
+  const made = swissStandings.filter((e) => bracketIds.has(String(e.player.id)))
+  if (!seed || !made.length) return null
+  const cutPoints = Math.min(...made.map((e) => e.match_points))
+  const atCutIn = made.filter((e) => e.match_points === cutPoints).length
+  const atCutTotal = swissStandings.filter((e) => e.match_points === cutPoints).length
+  const above = made.map((e) => e.match_points).filter((pts) => pts > cutPoints)
+  return {
+    made: bracketIds.has(id),
+    seed,
+    points: swissStandings[seed - 1].match_points,
+    cutSize: made.length,
+    cutPoints,
+    atCutIn,
+    atCutTotal,
+    cleanPoints: atCutIn === atCutTotal ? cutPoints : above.length ? Math.min(...above) : null,
+  }
+}
+
 // Top-cut outlook for one player given the standings after the last complete
 // Swiss round and the rounds still to play (`swissRoundsRemaining` counts the
 // round in progress). Exact where it can be: `locked` means fewer than

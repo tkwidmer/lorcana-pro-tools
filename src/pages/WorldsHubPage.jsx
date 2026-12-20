@@ -245,7 +245,7 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
         </p>
       )}
       <div className="border border-gray-200 rounded-lg overflow-x-auto">
-        <table className="w-full text-sm min-w-[640px]">
+        <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2 min-w-[640px]">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
             <tr>
               <th className="text-left px-4 py-2">#</th>
@@ -267,8 +267,8 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-3">
                         {WORLDS_PHOTO_IDS.has(id)
-                          ? <img src={`/worlds/photos/${id}.jpg`} alt="" className="h-10 w-10 rounded-full object-cover" />
-                          : <div className="h-10 w-10 rounded-full bg-gray-100" />}
+                          ? <img src={`/worlds/photos/${id}.jpg`} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                          : <div className="h-10 w-10 shrink-0 rounded-full bg-gray-100" />}
                         <div>
                           <div className="font-medium text-gray-900">{entry.user_event_status.best_identifier}</div>
                           <div className="text-xs text-gray-400">{entry.player.best_identifier}</div>
@@ -322,7 +322,7 @@ function DeckFieldTable({ decks, structure }) {
   return (
     <div className="space-y-3">
       <div className="border border-gray-200 rounded-lg overflow-hidden">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
             <tr>
               <th className="text-left px-4 py-2">Inks</th>
@@ -336,7 +336,7 @@ function DeckFieldTable({ decks, structure }) {
                 <td className="px-4 py-2.5">
                   <span className="inline-flex items-center gap-2">
                     <InkIcons colors={r.inks} size={18} />
-                    <span className="capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
+                    <span className="max-sm:hidden capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
                   </span>
                 </td>
                 <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.players}</td>
@@ -385,7 +385,7 @@ function ArchetypeTable({ rows, total, structure, showWinRate }) {
   return (
     <div className="space-y-3">
     <div className="border border-gray-200 rounded-lg overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
         <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
           <tr>
             <th className="text-left px-4 py-2">Archetype</th>
@@ -520,7 +520,7 @@ function TopCardsTab({ decks, top8Decks, cardIndex, search, onSearchChange, inks
         <InkToggles inks={inks} onChange={onInksChange} />
       </div>
       <div className="border border-gray-200 rounded-lg overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
             <tr>
               <th className="text-left px-4 py-2">Card</th>

@@ -114,11 +114,11 @@ function RosterTable({ entries, favorites, team, toggleFavorite, onSelectPlayer,
   }
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm min-w-[480px]">
+      <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2 sm:min-w-[480px]">
         <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
           <tr>
-            <th className="text-center px-2 py-2 w-16"></th>
-            <th className="text-left px-4 py-2 w-12">Rank</th>
+            <th className="text-center px-2 py-2 w-8 sm:w-16"></th>
+            <th className="text-left px-4 py-2 w-12"><span className="max-sm:hidden">Rank</span><span className="sm:hidden">#</span></th>
             <th className="text-left px-4 py-2">Player</th>
             <th className="text-right px-4 py-2">Record</th>
             <th className="text-right px-4 py-2">Pts</th>
@@ -146,7 +146,7 @@ function RosterTable({ entries, favorites, team, toggleFavorite, onSelectPlayer,
                 </td>
                 <td className="px-4 py-2.5 text-gray-500 font-medium">{entry.rank ?? '—'}</td>
                 <td className="px-4 py-2.5">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-x-2 max-sm:max-w-40 wrap-anywhere">
                     <Link
                       to={`/results/players/${entry.player.id}`}
                       onClick={(e) => e.stopPropagation()}
@@ -162,7 +162,7 @@ function RosterTable({ entries, favorites, team, toggleFavorite, onSelectPlayer,
                   </div>
                   <div className="text-xs text-gray-400">{entry.player.best_identifier}</div>
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_record}</td>
+                <td className="px-4 py-2.5 text-right font-mono text-gray-900 whitespace-nowrap">{entry.match_record}</td>
                 <td className="px-4 py-2.5 text-right font-mono font-bold text-gray-900">{entry.match_points}</td>
               </tr>
             )
@@ -787,11 +787,11 @@ export function TournamentLookupPage() {
 
           <div className="border border-gray-200 rounded-lg overflow-hidden">
             <div className="max-h-[32rem] overflow-y-auto overflow-x-auto">
-              <table className="w-full text-sm min-w-[480px]">
+              <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2 sm:min-w-[480px]">
                 <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 sticky top-0">
                   <tr>
-                    <th className="text-center px-2 py-2 w-16"></th>
-                    <th className="text-left px-4 py-2 w-12">Rank</th>
+                    <th className="text-center px-2 py-2 w-8 sm:w-16"></th>
+                    <th className="text-left px-4 py-2 w-12"><span className="max-sm:hidden">Rank</span><span className="sm:hidden">#</span></th>
                     <th className="text-left px-4 py-2">Player</th>
                     <th className="text-right px-4 py-2">Record</th>
                     <th className="text-right px-4 py-2">Pts</th>
@@ -827,7 +827,7 @@ export function TournamentLookupPage() {
                           </td>
                           <td className="px-4 py-2.5 text-gray-500 font-medium">{entry.rank}</td>
                           <td className="px-4 py-2.5">
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-x-2 max-sm:max-w-40 wrap-anywhere">
                               {pairingBadges.hasPedigree(entry.player.id) && (
                                 <span title="Made top cut at a Challenge or Challenge Championship">🏆</span>
                               )}
@@ -846,7 +846,7 @@ export function TournamentLookupPage() {
                             </div>
                             <div className="text-xs text-gray-400">{entry.player.best_identifier}</div>
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_record}</td>
+                          <td className="px-4 py-2.5 text-right font-mono text-gray-900 whitespace-nowrap">{entry.match_record}</td>
                           <td className="px-4 py-2.5 text-right font-mono font-bold text-gray-900">{entry.match_points}</td>
                         </tr>
                       </Fragment>
@@ -970,7 +970,7 @@ export function TournamentLookupPage() {
                 </p>
               ) : (
                 <div className="border border-gray-200 rounded-lg overflow-hidden">
-                  <table className="w-full text-sm">
+                  <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
                     <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
                       <tr>
                         <th className="text-left px-4 py-2 w-12">#</th>

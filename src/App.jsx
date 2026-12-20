@@ -30,6 +30,7 @@ import { StreamOverlayViewPage } from './pages/StreamOverlayViewPage'
 import { StreamOverlayControlPage } from './pages/StreamOverlayControlPage'
 import { StreamOverlayNotesPage } from './pages/StreamOverlayNotesPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { ScoutingJoinPage } from './pages/ScoutingJoinPage'
 import { MatchHistoryPage } from './pages/MatchHistoryPage'
 import { GamelogViewerPage } from './pages/GamelogViewerPage'
 import { AnalyticsPage } from './pages/AnalyticsPage'
@@ -121,6 +122,7 @@ function RoutedContent() {
         <Route path="/stream-overlay/control" element={<StreamOverlayControlPage />} />
         <Route path="/stream-overlay/notes" element={<StreamOverlayNotesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/scouting/join/:token" element={<ScoutingJoinPage />} />
         <Route path="/match-history" element={<SupporterRoute><MatchHistoryPage /></SupporterRoute>} />
         <Route path="/gamelog" element={<GamelogViewerPage />} />
         <Route path="/gamelog-analyzer" element={<Navigate to="/analytics" replace />} />

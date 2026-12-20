@@ -312,6 +312,8 @@ export function getTournamentStructure(eventDetails) {
     // list (each match carries `phase_name`). Worlds 2026 split its Top 8
     // into "Phase 4" (quarter- and semifinals) and "Finals".
     eliminationPhaseNames: eliminationPhases.map((p) => p.phase_name),
+    // The Swiss phase whose final standings feed the top cut (a DLC's Day 2).
+    lastSwissPhaseName: swissPhases.at(-1)?.phase_name ?? null,
     cuts: phaseCuts(phases),
     isElimination,
     swissRoundsRemaining,
@@ -455,12 +457,18 @@ export function matchResultForPlayer(match, playerId) {
 // vs 0.483) cannot break an exact tie that the next tiebreaker decides.
 // ponytail: a draw's games split evenly is unverified (Worlds has had none).
 const TIEBREAK_FLOOR = 0.33
-export function liveStandings(published, matches) {
-  // Every player in a match gets a record, listed or not: Play Hub leaves a
-  // canceled registration out of its standings but counts that player's
-  // results in their opponents' tiebreakers.
+const round8 = (x) => Math.round(x * 1e8) / 1e8
+const matchWinPct = (s) => Math.max(TIEBREAK_FLOOR, s.points / (3 * (s.w + s.l + s.d) || 1))
+const gameWinPct = (s) => Math.max(TIEBREAK_FLOOR, s.games ? s.gamePoints / (3 * s.games) : 0)
+
+// Each player's record from the reported Swiss matches, keyed by player id:
+// the input of tiebreakers(). `ids` seeds a blank record for players with no
+// result yet. Every player in a match gets a record, listed or not: Play Hub
+// leaves a canceled registration out of its standings but counts that
+// player's results in their opponents' tiebreakers.
+export function swissStats(ids, matches) {
   const blank = () => ({ points: 0, w: 0, l: 0, d: 0, gamePoints: 0, games: 0, opponents: new Set() })
-  const stats = new Map(published.map((e) => [e.player.id, blank()]))
+  const stats = new Map(ids.map((id) => [id, blank()]))
   for (const m of matches) {
     const won = m.games_won_by_winner ?? 0
     const lost = m.games_won_by_loser ?? 0
@@ -479,22 +487,36 @@ export function liveStandings(published, matches) {
       else { s.l += 1; s.gamePoints += 3 * lost + drawn; s.games += won + lost + drawn }
     }
   }
-  const mwp = (s) => Math.max(TIEBREAK_FLOOR, s.points / (3 * (s.w + s.l + s.d) || 1))
-  const gwp = (s) => Math.max(TIEBREAK_FLOOR, s.games ? s.gamePoints / (3 * s.games) : 0)
-  const avg = (ids, f) => (ids.size ? [...ids].reduce((sum, id) => sum + f(stats.get(id)), 0) / ids.size : 0)
-  const round8 = (x) => Math.round(x * 1e8) / 1e8
+  return stats
+}
+
+// One player's Play Hub tiebreakers from swissStats() records, in ranking
+// order after match points: OMW, GW, OGW, each rounded to 8 decimals.
+export function tiebreakers(stats, id) {
+  const s = stats.get(id)
+  const avg = (f) => {
+    let sum = 0
+    for (const opp of s.opponents) sum += f(stats.get(opp))
+    return s.opponents.size ? sum / s.opponents.size : 0
+  }
+  return { omw: round8(avg(matchWinPct)), gw: round8(gameWinPct(s)), ogw: round8(avg(gameWinPct)) }
+}
+
+export function liveStandings(published, matches) {
+  const stats = swissStats(published.map((e) => e.player.id), matches)
   return published
     .map((e) => {
       const s = stats.get(e.player.id)
       const record = `${s.w}-${s.l}-${s.d}`
+      const { omw, gw, ogw } = tiebreakers(stats, e.player.id)
       return {
         ...e,
         match_points: s.points,
         match_record: record,
         record,
-        opponent_match_win_percentage: round8(avg(s.opponents, mwp)),
-        game_win_percentage: round8(gwp(s)),
-        opponent_game_win_percentage: round8(avg(s.opponents, gwp)),
+        opponent_match_win_percentage: omw,
+        game_win_percentage: gw,
+        opponent_game_win_percentage: ogw,
       }
     })
     .sort((a, b) => b.match_points - a.match_points

@@ -6,7 +6,7 @@
 import { resolveColors } from './inkColors'
 import { matchResultForPlayer, projectCut } from './tournamentApi'
 import { assignArchetype, countsFromPasted, fieldCardIds } from './deckDoctor'
-import { toSimpleName } from './cardAnalysis'
+import { toSimpleName, deckCardEntries } from './cardAnalysis'
 
 export const WORLDS_EVENT_ID = '1294131'
 
@@ -73,6 +73,10 @@ export function deckSummary(deck) {
       .flatMap((s) => s.cards.map((c) => ({ name: c.card.display_name, count: c.quantity }))),
   }
 }
+
+// A deckSummary()'s cards as card entries, and whether it runs every ink in `inks`.
+export const deckEntries = (deck, cardIndex) => deckCardEntries(deck.cards, cardIndex)
+export const hasInks = (deck, inks) => !!deck && inks.every((i) => deck.inks.includes(i))
 
 // Matches with each player's deck inks for one format stamped on as the
 // deck_descriptor_label RPH puts on matches at events that show descriptors

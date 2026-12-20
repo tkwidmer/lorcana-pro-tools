@@ -49,7 +49,8 @@ function PlayerSection({ name, data, isWinner, finalLore }) {
       </div>
 
       {cardList.length > 0 && (
-        <table className="w-full text-left text-sm border-collapse">
+        <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm border-collapse max-sm:[&_:is(th,td)]:pr-2">
           <thead>
             <tr className="border-b border-gray-200">
               <th className="py-1.5 pr-4 text-xs font-semibold text-gray-500 uppercase tracking-wide">Card</th>
@@ -75,6 +76,7 @@ function PlayerSection({ name, data, isWinner, finalLore }) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   )

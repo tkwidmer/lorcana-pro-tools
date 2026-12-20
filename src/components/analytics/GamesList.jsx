@@ -40,14 +40,14 @@ function GameListItem({ game, playerLabel, onDelete, isActive, onSelect }) {
   return (
     <div
       onClick={() => onSelect?.(game.id)}
-      className={`flex items-center gap-2 px-3 py-2 rounded transition-colors ${onSelect ? 'cursor-pointer' : ''} ${isActive ? 'bg-gray-900 text-white' : 'hover:bg-gray-50'}`}
+      className={`flex max-sm:flex-wrap items-center gap-2 px-3 py-2 rounded transition-colors ${onSelect ? 'cursor-pointer' : ''} ${isActive ? 'bg-gray-900 text-white' : 'hover:bg-gray-50'}`}
     >
       {myNum != null && (
         <span className={`text-xs font-bold w-6 text-center flex-shrink-0 ${isActive ? (won ? 'text-emerald-400' : 'text-red-400') : (won ? 'text-emerald-600' : 'text-red-500')}`}>
           {won ? 'W' : 'L'}
         </span>
       )}
-      <span className="flex items-center gap-1 font-medium text-sm flex-1 min-w-0">
+      <span className="flex items-center gap-1 font-medium text-sm flex-1 min-w-0 max-sm:basis-[calc(100%-2.5rem)]">
         <span className="truncate">{myDisplayLabel}</span>
         {myColors.length > 0 && (
           <span className="flex items-center gap-0.5 flex-shrink-0">
@@ -62,8 +62,8 @@ function GameListItem({ game, playerLabel, onDelete, isActive, onSelect }) {
           </span>
         )}
       </span>
-      <span className={`text-xs flex-shrink-0 ${isActive ? 'opacity-60' : 'text-gray-400'}`}>{game.turnCount}T</span>
-      <span className={`text-xs flex-shrink-0 ${isActive ? 'opacity-60' : 'text-gray-400'}`}>{new Date(game.playedAt ?? game.savedAt).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}</span>
+      <span className={`text-xs flex-shrink-0 max-sm:ml-8 ${isActive ? 'opacity-60' : 'text-gray-400'}`}>{game.turnCount}T</span>
+      <span className={`text-xs flex-shrink-0 max-sm:mr-auto ${isActive ? 'opacity-60' : 'text-gray-400'}`}>{new Date(game.playedAt ?? game.savedAt).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}</span>
       <button
         onClick={(e) => { e.stopPropagation(); createGameExportZip([game], `lorcana-${game.id}`) }}
         className="text-xs opacity-40 hover:opacity-100 transition-opacity flex-shrink-0"

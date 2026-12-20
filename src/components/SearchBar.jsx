@@ -39,7 +39,7 @@ export function SearchBar({ cards, onAdd, disabled }) {
   }
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-xl">
+    <div ref={containerRef} className="relative w-full sm:w-auto sm:flex-1 max-w-xl">
       <input
         type="text"
         value={query}

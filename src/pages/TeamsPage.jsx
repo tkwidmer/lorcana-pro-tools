@@ -6,6 +6,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Card } from '../components/ui/Card'
 import { Badge } from '../components/ui/Badge'
 import { TeamLogo } from '../components/TeamLogo'
+import { STACK_TABLE, STACK_ROW, STACK_MAIN } from '../components/ui/stackedTable'
 import { ArchiveFootnote, ArchiveLoading } from '../components/ResultsArchive'
 
 function monthYear(yyyyMmDd) {
@@ -14,8 +15,8 @@ function monthYear(yyyyMmDd) {
 
 function TeamRows({ teams, muted = false }) {
   return teams.map((t) => (
-    <tr key={t.slug} className={`border-b border-gray-100 ${muted ? 'text-gray-500' : ''}`}>
-      <td className="py-2 pr-4">
+    <tr key={t.slug} className={`${STACK_ROW} border-b border-gray-100 ${muted ? 'text-gray-500' : ''}`}>
+      <td className={`py-2 pr-4 ${STACK_MAIN}`}>
         <Link to={`/teams/${t.slug}`} className="inline-flex items-center gap-3 font-medium hover:underline">
           <TeamLogo name={t.name} logoUrl={t.logoUrl} muted={muted} />
           <span className={muted ? '' : 'text-gray-900'}>{t.name}</span>
@@ -27,7 +28,7 @@ function TeamRows({ teams, muted = false }) {
         )}
       </td>
       <td className="py-2 pr-4 text-right tabular-nums">
-        {t.memberCount}
+        {t.memberCount}<span className="sm:hidden"> members</span>
         {muted && t.formerCount > 0 && <span className="text-xs text-gray-400"> · {t.formerCount} former</span>}
       </td>
       <td className="py-2 pr-4">
@@ -40,7 +41,7 @@ function TeamRows({ teams, muted = false }) {
         )}
       </td>
       <td className="py-2 pr-4 whitespace-nowrap text-gray-500">{t.lastEvent ? formatEventDate(t.lastEvent.eventDate) : ''}</td>
-      <td className="py-2 text-right tabular-nums">{t.lastEvent?.bestRank != null ? ordinal(t.lastEvent.bestRank) : '—'}</td>
+      <td className="py-2 text-right tabular-nums"><span className="sm:hidden text-gray-500">Best </span>{t.lastEvent?.bestRank != null ? ordinal(t.lastEvent.bestRank) : '—'}</td>
     </tr>
   ))
 }
@@ -73,7 +74,7 @@ export function TeamsPage() {
           <p className="text-sm text-gray-500">No teams yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className={`w-full text-sm ${STACK_TABLE}`}>
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-gray-500 border-b border-gray-200">
                   <th className="py-2 pr-4">Team</th>

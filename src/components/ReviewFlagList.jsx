@@ -23,8 +23,8 @@ export function ReviewFlagList({ flags, noReplay, renderNote, renderComment, ren
         const entries = f.deckCards && deckEntries(f.deckCards, cardById)
         return (
         <li key={flagKey(f)} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 font-semibold text-gray-900">
+          <div className="min-w-0 flex-1 max-sm:basis-full">
+            <div className="flex flex-wrap items-center gap-2 font-semibold text-gray-900">
               {f.oppName ? (
                 <>
                   {/* Your inks that game, read off its decklist. */}

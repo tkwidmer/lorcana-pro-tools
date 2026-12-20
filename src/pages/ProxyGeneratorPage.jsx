@@ -322,7 +322,7 @@ export function ProxyGeneratorPage() {
             description="Search for cards, build your sheet, then print. 9 cards per page, B&W friendly."
           />
 
-          <div className="flex items-center gap-3 mb-4">
+          <div className="flex flex-wrap items-center gap-3 mb-4">
             {loading ? (
               <div className="flex-1 max-w-xl text-sm text-gray-400 border border-gray-200 rounded px-4 py-2 bg-white">
                 Loading card data…

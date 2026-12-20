@@ -10,7 +10,7 @@ const SUBSTACK_URL = 'https://inkbornforge.substack.com'
 const DLC_STATUS = dlcStatus(CURRENT_DLC, new Date())
 const DLC_STARTS = new Date(`${CURRENT_DLC.start}T00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
 
-const CARD = 'group flex flex-col gap-3 bg-white border border-gray-200 border-b-[3px] rounded-lg p-5 hover:border-gray-900 transition-colors'
+const CARD = 'group flex flex-col gap-3 bg-white border border-gray-200 border-b-[3px] rounded-lg p-5 max-sm:p-3 hover:border-gray-900 transition-colors'
 
 function ToolCardBody({ tool, external }) {
   return (
@@ -24,7 +24,8 @@ function ToolCardBody({ tool, external }) {
         </h3>
         {tool.path && isSupporterPath(tool.path) && <Badge className="ml-auto">Supporters</Badge>}
       </div>
-      <p className="text-sm text-gray-500 leading-relaxed">{tool.description}</p>
+      {/* Phones show each tool as a compact row: icon and name only. */}
+      <p className="text-sm text-gray-500 leading-relaxed max-sm:hidden">{tool.description}</p>
     </>
   )
 }
@@ -146,7 +147,7 @@ export function HomePage() {
               {section.tools.length} {section.tools.length === 1 ? 'tool' : 'tools'}
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 max-sm:gap-2">
             {section.tools.map(tool => (
               <ToolCard key={tool.path || tool.href} tool={tool} />
             ))}

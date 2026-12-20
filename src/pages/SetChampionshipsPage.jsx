@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input, Select } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
+import { STACK_TABLE, STACK_ROW, STACK_MAIN } from '../components/ui/stackedTable'
 import { Tabs, Tab } from '../components/ui/Tabs'
 
 // Leaflet loads only when the map is opened.
@@ -191,8 +192,8 @@ export function SetChampionshipsPage() {
       )}
 
       {rows.length > 0 && view === 'list' && (
-        <Card className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <Card className="overflow-x-auto max-sm:px-3">
+          <table className={`w-full text-sm ${STACK_TABLE}`}>
             <thead>
               <tr className="text-left text-xs uppercase tracking-wider text-gray-500 border-b border-gray-200">
                 <th className="px-4 py-2 font-semibold">Date</th>
@@ -207,21 +208,21 @@ export function SetChampionshipsPage() {
             </thead>
             <tbody>
               {rows.map((e) => (
-                <tr key={e.id} className="border-b border-gray-100 last:border-0">
+                <tr key={e.id} className={`border-b border-gray-100 last:border-0 ${STACK_ROW}`}>
                   <td className="px-4 py-2 whitespace-nowrap text-gray-900">{formatStart(e.start, e.timezone)}</td>
-                  <td className="px-4 py-2">
+                  <td className={`px-4 py-2 ${STACK_MAIN}`}>
                     <span className="font-semibold text-gray-900">{e.store}</span>
                     {e.kind === 'lq' && <Badge className="ml-2">Local Qualifier</Badge>}
                     <div className="text-xs text-gray-500">{e.name}</div>
                   </td>
                   <td className="px-4 py-2 whitespace-nowrap text-gray-600">{[e.city, e.state, country === 'all' && e.country].filter(Boolean).join(', ')}</td>
-                  {origin && <td className="px-4 py-2 text-right text-gray-900">{Math.round(unit === 'km' ? e.miles * KM_PER_MILE : e.miles)}</td>}
+                  {origin && <td className="px-4 py-2 text-right text-gray-900">{Math.round(unit === 'km' ? e.miles * KM_PER_MILE : e.miles)}<span className="sm:hidden"> {unit}</span></td>}
                   <td className="px-4 py-2 text-right text-gray-600">{formatFee(e.costCents, e.currency)}</td>
-                  <td className="px-4 py-2 text-right text-gray-600">{e.registered} / {e.capacity}</td>
+                  <td className="px-4 py-2 text-right text-gray-600">{e.registered} / {e.capacity}<span className="sm:hidden"> signed up</span></td>
                   <td className={`px-4 py-2 whitespace-nowrap ${e.registrationOpen ? 'text-emerald-700' : 'text-gray-400'}`}>
                     {e.registrationOpen ? (e.registered >= e.capacity ? 'Full' : 'Open') : 'Closed'}
                   </td>
-                  <td className="px-4 py-2 text-right whitespace-nowrap">
+                  <td className="px-4 py-2 text-right whitespace-nowrap max-sm:ml-auto">
                     <Button href={playHubEventUrl(e.id)} target="_blank" rel="noreferrer" size="sm" aria-label={`${e.store} event on Play Hub`}>
                       View on Play Hub ↗
                     </Button>

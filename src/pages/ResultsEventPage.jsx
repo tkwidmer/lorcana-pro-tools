@@ -27,7 +27,7 @@ function TeamsTab({ teams }) {
         best finish. Tap a team to see its players.
       </p>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm max-sm:[&_:is(th,td)]:pr-2">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-gray-500 border-b border-gray-200">
               <th className="py-2 pr-4 w-10">#</th>
@@ -68,7 +68,7 @@ function TeamsTab({ teams }) {
                   <tr className="border-b border-gray-100 bg-gray-50">
                     <td />
                     <td colSpan={4} className="py-2 pr-4">
-                      <table className="w-full text-sm">
+                      <table className="w-full text-sm max-sm:[&_:is(th,td)]:pr-2">
                         <tbody>
                           {t.members.map((m) => (
                             <tr key={m.playerId}>
@@ -313,7 +313,7 @@ function EventView({ eventId }) {
 
       {tab === 'bracket' && hasBracket ? (
         <Card className="p-4">
-          <EliminationBracket allMatches={bracket.map(toBracketMatch)} phaseName={bracket[0].phaseName} />
+          <EliminationBracket allMatches={bracket.map(toBracketMatch)} phaseNames={[...new Set(bracket.map((m) => m.phaseName))]} />
         </Card>
       ) : hasInks && inkTab ? (
         <InkTabs tab={tab} event={event} standings={data.standings} matches={matches} />
@@ -330,7 +330,7 @@ function EventView({ eventId }) {
             />
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm max-sm:[&_:is(th,td)]:pr-2">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-gray-500 border-b border-gray-200">
                   <th className="py-2 pr-4 text-right">Rank</th>
@@ -345,7 +345,7 @@ function EventView({ eventId }) {
                 {standings.map((s) => (
                   <tr key={s.playerId} className="border-b border-gray-100">
                     <td className="py-1.5 pr-4 text-right tabular-nums text-gray-500">{s.rank ?? '—'}</td>
-                    <td className="py-1.5 pr-4">
+                    <td className="py-1.5 pr-4 wrap-anywhere">
                       <Link to={`/results/players/${s.playerId}`} className="font-medium text-gray-900 hover:underline">
                         {s.playerName}
                       </Link>
@@ -355,9 +355,9 @@ function EventView({ eventId }) {
                         <InkIcons colors={s.inks ?? []} size={16} emptyFallback={<span className="text-gray-400">—</span>} />
                       </td>
                     )}
-                    <td className="py-1.5 pr-4 tabular-nums">{s.record ?? '—'}</td>
+                    <td className="py-1.5 pr-4 tabular-nums whitespace-nowrap">{s.record ?? '—'}</td>
                     <td className="py-1.5 pr-4 text-right tabular-nums">{s.matchPoints ?? '—'}</td>
-                    <td className="py-1.5">{s.madeTopCut && <Badge>Top cut</Badge>}</td>
+                    <td className="py-1.5 whitespace-nowrap">{s.madeTopCut && <Badge>Top cut</Badge>}</td>
                   </tr>
                 ))}
               </tbody>

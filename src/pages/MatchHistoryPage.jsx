@@ -155,15 +155,29 @@ function MatchSeriesBadge({ wins, losses }) {
   )
 }
 
+// Phones: a game is a two-line card. Line 1 is result, opponent and score,
+// line 2 the date, both decks' inks and the MMR change. Desktop keeps the table.
+const ROW_PHONE = 'max-sm:[&>td]:p-0 max-sm:grid max-sm:grid-cols-[1rem_7rem_auto_auto_minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-1.5 max-sm:gap-y-1 max-sm:pr-2 max-sm:py-2'
+const AT = {
+  check: 'max-sm:col-start-1 max-sm:row-start-1',
+  result: 'max-sm:col-start-2 max-sm:row-start-1',
+  opponent: 'max-sm:col-start-3 max-sm:col-span-3 max-sm:row-start-1 max-sm:truncate',
+  score: 'max-sm:col-start-6 max-sm:row-start-1',
+  date: 'max-sm:col-start-2 max-sm:row-start-2 max-sm:text-xs',
+  mine: 'max-sm:col-start-3 max-sm:row-start-2',
+  theirs: 'max-sm:col-start-4 max-sm:row-start-2',
+  mmr: 'max-sm:col-start-6 max-sm:row-start-2 max-sm:text-right',
+}
+
 function GameRow({ game, selected, onToggle, indent = false, gameLabel = null, deckName = null }) {
   const isSealed = game.queue_id?.toLowerCase().includes('sealed') || game.queue_name?.toLowerCase().includes('sealed')
   const id = game.game_id
   return (
     <tr
-      className={`border-b border-gray-100 hover:bg-gray-50 transition-colors ${selected ? 'bg-forge-soft hover:bg-forge-soft' : ''} ${indent ? 'opacity-90' : ''}`}
+      className={`${ROW_PHONE} ${indent ? 'max-sm:pl-6' : 'max-sm:pl-2'} border-b border-gray-100 hover:bg-gray-50 transition-colors ${selected ? 'bg-forge-soft hover:bg-forge-soft' : ''} ${indent ? 'opacity-90' : ''}`}
       onClick={() => onToggle(id)}
     >
-      <td className={`py-3 pr-1 ${indent ? 'pl-7' : 'pl-3'}`} onClick={e => e.stopPropagation()}>
+      <td className={`py-3 pr-1 ${indent ? 'pl-7' : 'pl-3'} ${AT.check}`} onClick={e => e.stopPropagation()}>
         <input
           type="checkbox"
           checked={selected}
@@ -171,7 +185,7 @@ function GameRow({ game, selected, onToggle, indent = false, gameLabel = null, d
           className="rounded border-gray-300 text-gray-900 focus:ring-gray-400 cursor-pointer"
         />
       </td>
-      <td className="py-3 px-3 text-sm text-gray-600 whitespace-nowrap">
+      <td className={`py-3 px-3 text-sm text-gray-600 whitespace-nowrap ${AT.date}`}>
         {indent ? (
           <span className="text-xs text-gray-400">{formatDate(game.started_at)}</span>
         ) : formatDate(game.started_at)}
@@ -179,10 +193,10 @@ function GameRow({ game, selected, onToggle, indent = false, gameLabel = null, d
       <td className="py-3 px-3 text-sm text-gray-700 hidden sm:table-cell max-w-[120px] truncate">
         {gameLabel ? <span className="text-xs text-gray-500 font-medium">{gameLabel}</span> : (game.queue_name ?? '—')}
       </td>
-      <td className="py-3 px-3">
+      <td className={`py-3 px-3 ${AT.result}`}>
         <ResultBadge result={game.result} />
       </td>
-      <td className="py-3 px-3 hidden sm:table-cell">
+      <td className={`py-3 px-3 ${AT.mine}`}>
         {isSealed ? <span className="text-gray-400 text-sm">Sealed</span> : (
           <div className="flex flex-col gap-0.5">
             <InkIcons colors={game.your_deck_colors} />
@@ -190,16 +204,16 @@ function GameRow({ game, selected, onToggle, indent = false, gameLabel = null, d
           </div>
         )}
       </td>
-      <td className="py-3 px-3 hidden sm:table-cell">
+      <td className={`py-3 px-3 ${AT.theirs}`}>
         {!isSealed && game.opp_deck_colors ? <InkIcons colors={game.opp_deck_colors} /> : <span className="text-gray-400">—</span>}
       </td>
-      <td className="py-3 px-3 text-sm text-gray-700 font-medium">
+      <td className={`py-3 px-3 text-sm text-gray-700 font-medium ${AT.opponent}`}>
         {indent ? <span className="text-gray-400">—</span> : (game.opp_display_name ?? '—')}
       </td>
-      <td className="py-3 px-3 text-sm text-gray-700 whitespace-nowrap">
+      <td className={`py-3 px-3 text-sm text-gray-700 whitespace-nowrap ${AT.score}`}>
         {game.your_lore ?? '?'} – {game.opp_lore ?? '?'}
       </td>
-      <td className="py-3 px-3 text-sm hidden sm:table-cell text-center">
+      <td className={`py-3 px-3 text-sm text-center ${AT.mmr}`}>
         {indent ? <span className="text-gray-400">—</span> : <MmrDelta delta={game.mmr_delta} />}
       </td>
       <td className="py-3 px-3 hidden sm:table-cell" onClick={e => e.stopPropagation()}>
@@ -226,10 +240,10 @@ function MatchGroup({ games, selected, onToggle, onToggleMatch, deckName = null 
   return (
     <>
       <tr
-        className="border-b border-gray-200 bg-gray-50/70 hover:bg-gray-100 transition-colors cursor-pointer"
+        className={`${ROW_PHONE} max-sm:pl-2 border-b border-gray-200 bg-gray-50/70 hover:bg-gray-100 transition-colors cursor-pointer`}
         onClick={() => setExpanded(e => !e)}
       >
-        <td className="py-3 pl-3 pr-1" onClick={e => e.stopPropagation()}>
+        <td className={`py-3 pl-3 pr-1 ${AT.check}`} onClick={e => e.stopPropagation()}>
           <input
             type="checkbox"
             checked={allSel}
@@ -238,7 +252,7 @@ function MatchGroup({ games, selected, onToggle, onToggleMatch, deckName = null 
             className="rounded border-gray-300 text-gray-900 focus:ring-gray-400 cursor-pointer"
           />
         </td>
-        <td className="py-3 px-3 text-sm text-gray-600 whitespace-nowrap">
+        <td className={`py-3 px-3 text-sm text-gray-600 whitespace-nowrap ${AT.date}`}>
           {formatDate(sorted[0]?.started_at)}
         </td>
         <td className="py-3 px-3 text-sm text-gray-700 hidden sm:table-cell max-w-[120px] truncate">
@@ -249,10 +263,10 @@ function MatchGroup({ games, selected, onToggle, onToggleMatch, deckName = null 
             </svg>
           </span>
         </td>
-        <td className="py-3 px-3">
+        <td className={`py-3 px-3 ${AT.result}`}>
           <MatchSeriesBadge wins={wins} losses={losses} />
         </td>
-        <td className="py-3 px-3 hidden sm:table-cell">
+        <td className={`py-3 px-3 ${AT.mine}`}>
           {isSealed ? <span className="text-gray-400 text-sm">Sealed</span> : (
             <div className="flex flex-col gap-0.5">
               <InkIcons colors={games[0]?.your_deck_colors} />
@@ -260,16 +274,16 @@ function MatchGroup({ games, selected, onToggle, onToggleMatch, deckName = null 
             </div>
           )}
         </td>
-        <td className="py-3 px-3 hidden sm:table-cell">
+        <td className={`py-3 px-3 ${AT.theirs}`}>
           {!isSealed && games[0]?.opp_deck_colors ? <InkIcons colors={games[0]?.opp_deck_colors} /> : <span className="text-gray-400">—</span>}
         </td>
-        <td className="py-3 px-3 text-sm text-gray-700 font-medium">
+        <td className={`py-3 px-3 text-sm text-gray-700 font-medium ${AT.opponent}`}>
           {games[0]?.opp_display_name ?? '—'}
         </td>
-        <td className="py-3 px-3 text-sm text-gray-500 whitespace-nowrap font-medium">
+        <td className={`py-3 px-3 text-sm text-gray-500 whitespace-nowrap font-medium ${AT.score}`}>
           {wins}–{losses}
         </td>
-        <td className="py-3 px-3 text-sm hidden sm:table-cell text-center">
+        <td className={`py-3 px-3 text-sm text-center ${AT.mmr}`}>
           <MmrDelta delta={matchMmr} />
         </td>
         <td className="py-3 px-3 hidden sm:table-cell" />
@@ -936,26 +950,27 @@ export function MatchHistoryPage() {
 
       {games.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-left border-collapse max-sm:block max-sm:[&>*]:block">
             <thead>
-              <tr className="border-b border-gray-200">
-                <th className="py-2 pl-3 pr-1">
-                  <input
+              <tr className="border-b border-gray-200 max-sm:block">
+                <th className="py-2 pl-3 pr-1 max-sm:block max-sm:pl-2">
+                  <label><input
                     type="checkbox"
                     checked={allSelected}
                     ref={el => { if (el) el.indeterminate = someSelected }}
                     onChange={toggleSelectAll}
                     className="rounded border-gray-300 text-gray-900 focus:ring-gray-400 cursor-pointer"
                   />
+                  <span className="sm:hidden ml-2 align-middle text-xs font-semibold text-gray-500 uppercase tracking-wide">Select all</span></label>
                 </th>
-                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Date</th>
+                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide max-sm:hidden">Date</th>
                 <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide hidden sm:table-cell">Queue</th>
-                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Result</th>
-                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide hidden sm:table-cell">Your Colors</th>
-                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide hidden sm:table-cell">Opp Colors</th>
-                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Opponent</th>
-                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Score</th>
-                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide hidden sm:table-cell text-center">MMR Δ</th>
+                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide max-sm:hidden">Result</th>
+                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide max-sm:hidden">Your Colors</th>
+                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide max-sm:hidden">Opp Colors</th>
+                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide max-sm:hidden">Opponent</th>
+                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide max-sm:hidden">Score</th>
+                <th className="py-2 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wide max-sm:hidden text-center">MMR Δ</th>
                 <th className="py-2 px-3 hidden sm:table-cell" />
               </tr>
             </thead>

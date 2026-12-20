@@ -6,6 +6,7 @@ import { ShareDownloadLink } from './ShareDownloadLink'
 import { renderTeamsShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
 import { fetchTeams } from '../lib/tournamentHistoryApi'
 import { teamsAtEvent, topTeamsByBestPlacement } from '../lib/teams'
+import { STACK_TABLE, STACK_ROW } from './ui/stackedTable'
 
 // Team Tracker teams with a player in an event (the Worlds and DLC hubs),
 // ranked like Tournament Lookup's Teams tab (teamsAtEvent(): combined match
@@ -33,7 +34,7 @@ export function TeamsTab({ standings, structure, topCut, where, playerHref, deck
         <p className="text-sm text-gray-500 py-10 text-center border border-dashed border-gray-300 rounded-lg bg-white">No Team Tracker team has a player {where}.</p>
       ) : (
         <div className="border border-gray-200 rounded-lg overflow-x-auto bg-white">
-          <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
+          <table className={`w-full text-sm ${STACK_TABLE}`}>
             <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
               <tr>
                 <th className="text-left px-4 py-2 w-12">#</th>
@@ -48,23 +49,23 @@ export function TeamsTab({ standings, structure, topCut, where, playerHref, deck
             <tbody>
               {rows.map((row, i) => (
                 <Fragment key={row.slug}>
-                  <tr onClick={() => setOpen(open === row.slug ? null : row.slug)} className="border-t border-gray-100 hover:bg-gray-50 cursor-pointer">
+                  <tr onClick={() => setOpen(open === row.slug ? null : row.slug)} className={`border-t border-gray-100 hover:bg-gray-50 cursor-pointer max-sm:px-3 ${STACK_ROW}`}>
                     <td className="px-4 py-2.5 text-gray-500 font-medium">{i + 1}</td>
-                    <td className="px-4 py-2.5">
+                    <td className="px-4 py-2.5 max-sm:basis-[calc(100%-2.5rem)]">
                       <span className="inline-flex items-center gap-2 font-medium text-gray-900">
                         <TeamLogo name={row.name} logoUrl={row.logoUrl} size="h-6 w-6" className="text-xs" />
                         {row.name}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">{row.inEvent}<span className="text-gray-400"> / {row.rosterSize}</span></td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{row.inEvent}<span className="text-gray-400"> / {row.rosterSize}</span><span className="sm:hidden text-gray-500"> players</span></td>
                     <td className="px-4 py-2.5 text-right font-mono text-gray-900">{row.summary.wins}-{row.summary.losses}-{row.summary.draws}</td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold text-gray-900">{row.points}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{row.summary.bestRank === null ? '—' : `#${row.summary.bestRank}`}</td>
-                    {topCut && <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{row.summary.inCut}</td>}
+                    <td className="px-4 py-2.5 text-right font-mono font-bold text-gray-900">{row.points}<span className="sm:hidden font-sans font-normal text-gray-500"> pts</span></td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-gray-700"><span className="sm:hidden text-gray-500">Best </span>{row.summary.bestRank === null ? '—' : `#${row.summary.bestRank}`}</td>
+                    {topCut && <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{row.summary.inCut}<span className="sm:hidden text-gray-500"> in top {topCut}</span></td>}
                   </tr>
                   {open === row.slug && (
-                    <tr className="bg-gray-50">
-                      <td colSpan={topCut ? 7 : 6} className="px-4 py-3">
+                    <tr className="bg-gray-50 max-sm:block">
+                      <td colSpan={topCut ? 7 : 6} className="px-4 py-3 max-sm:block max-sm:px-2">
                         <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
                           <thead className="text-xs uppercase tracking-wide text-gray-500">
                             <tr>

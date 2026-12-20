@@ -48,7 +48,7 @@ export function CardSearchSyntax() {
         <tbody>
           {ROWS.map(([keys, what, example]) => (
             <tr key={keys} className="border-t border-gray-200 align-top">
-              <td className="py-2 pr-4 font-mono text-xs whitespace-nowrap text-gray-900">{keys}</td>
+              <td className="py-2 pr-4 font-mono text-xs sm:whitespace-nowrap text-gray-900">{keys}</td>
               <td className="py-2 pr-4 text-gray-700">{what}</td>
               <td className="py-2 font-mono text-xs text-gray-500">{example}</td>
             </tr>

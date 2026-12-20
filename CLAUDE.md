@@ -18,6 +18,10 @@ Unit tests: `src/lib/__tests__/<lib>.test.js`, one per pure-logic lib in `src/li
 1. Include the Vercel preview link, read from the vercel[bot] comment per the `vercel-preview-url` skill (the URL cannot be derived from the branch name).
 2. Include screenshots for UI changes, before/after when a layout changed, saved under `docs/screenshots/` and referenced by raw GitHub URL.
 
+## The owner on Play Hub
+
+The repo owner plays as **[Inkshop] Teagan** on Ravensburger Play Hub: player ID `8770`, shown as "Teagan W" in the API (`player.id` on standings and matches, `user.id` on registrations). When asked about "my" standing, breakers or pairings in an event, look this player up rather than asking.
+
 ## Lorcana deckbuilding
 
 Lorcana has **no sideboard**, in Bo1 or Bo3: a constructed deck is the 60 cards (up to 4 copies each), and nothing is swapped between games. Matchup answers ("tech") go in the main deck, usually the last 4–6 slots, ideally inkable so they are never dead in the wrong matchup. In deck advice say "tech slots", never "sideboard".

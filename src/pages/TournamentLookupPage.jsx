@@ -14,7 +14,11 @@ import {
   liveStandings,
   matchResultForPlayer,
 } from '../lib/tournamentApi'
-import { withTopCut } from '../lib/bracket'
+import { withTopCut, finalResult } from '../lib/bracket'
+import { VALID_INKS } from '../lib/inkColors'
+import { InkToggles } from '../components/InkToggles'
+import { ProjectedBracket } from '../components/ProjectedBracket'
+import { ChampionBanner } from '../components/ChampionBanner'
 import { PlayerMatchHistory } from '../components/PlayerMatchHistory'
 import { CutOutlook } from '../components/CutOutlook'
 import { TrackedActivity } from '../components/TrackedActivity'
@@ -218,7 +222,11 @@ export function TournamentLookupPage() {
     tab: searchParams.get('tab'),
     q: searchParams.get('q'),
     team: searchParams.get('team'),
+    player: searchParams.get('player'),
+    ink: searchParams.get('ink'),
   }))
+  // The Standings ink filter (?ink=): a player shows when their deck has every selected ink.
+  const [inkFilter, setInkFilter] = useState(() => initialParams.ink?.split(',').filter((i) => VALID_INKS.includes(i)) ?? [])
 
   // The Teams tab: every Team Tracker directory team with a member in this
   // event, ranked, with a drill-in per team. The drilled team's slug rides in
@@ -294,7 +302,9 @@ export function TournamentLookupPage() {
        
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setEventUrl(url)
-      loadStandings(url).then(() => {
+      loadStandings(url).then((standings) => {
+        const linked = standings?.find((e) => String(e.player.id) === initialParams.player)
+        if (linked) setPlayer(linked)
         if (initialParams.tab && VALID_TABS.includes(initialParams.tab)) setActiveTab(initialParams.tab)
         if (initialParams.q) setSearchTerm(initialParams.q)
       })
@@ -318,11 +328,15 @@ export function TournamentLookupPage() {
         else next.delete('q')
         if (teamSlug) next.set('team', teamSlug)
         else next.delete('team')
+        if (player) next.set('player', player.player.id)
+        else next.delete('player')
+        if (inkFilter.length) next.set('ink', inkFilter.join(','))
+        else next.delete('ink')
         return next
       },
       { replace: true }
     )
-  }, [currentEventId, activeTab, searchTerm, teamSlug, setSearchParams])
+  }, [currentEventId, activeTab, searchTerm, teamSlug, player, inkFilter, setSearchParams])
 
   // Pedigree badges for the whole Standings list (not just Matches/Bracket)
   // so a caster scanning standings can spot a notable player without
@@ -421,6 +435,7 @@ export function TournamentLookupPage() {
         .then((matches) => setAllMatches(matches))
         .catch(() => setAllMatches([]))
         .finally(() => setMatchesLoading(false))
+      return normalized
     } catch (err) {
       setError(err.message || 'Failed to fetch tournament data')
     } finally {
@@ -498,7 +513,14 @@ export function TournamentLookupPage() {
     }
   }, [allMatches, structure, allStandings, roster])
 
+  const hasBracket = Boolean(allMatches?.some((m) => structure?.eliminationPhaseNames.includes(m.phase_name)))
+  // ponytail: only a Top 8 is projected, as on the DLC hub; a larger cut shows once it is paired.
+  const projectBracket = !hasBracket && structure?.topCutSize === 8 && Boolean(allStandings && rows)
+  const champion = useMemo(() => (hasBracket ? finalResult(allMatches, structure.eliminationPhaseNames) : null), [hasBracket, allMatches, structure])
+  const nameOf = (id) => rows?.find((e) => String(e.player.id) === id)?.user_event_status.best_identifier
+
   const filteredStandings = (rows ?? allStandings)?.filter((entry) => {
+    if (inksById.size && !inkFilter.every((i) => inksById.get(String(entry.player.id))?.includes(i))) return false
     if (!searchTerm) return true
     const q = searchTerm.toLowerCase()
     return (
@@ -764,6 +786,12 @@ export function TournamentLookupPage() {
         </div>
       )}
 
+      {champion && !player && (
+        <ChampionBanner title={`${structure.eventName} Champion`} name={nameOf(champion.winnerId)} href={`/results/players/${champion.winnerId}`}
+          score={champion.score} opponent={nameOf(champion.loserId)} decks={[{ label: 'Deck', inks: inksById.get(champion.winnerId) ?? [] }]}
+          shareUrl="inkbornforge.com/tournament-lookup" shareFilename={shareFilename(structure, 'champion')} />
+      )}
+
       {/* Tab switcher */}
       {(allStandings || roster) && !player && (
         <Tabs className="mb-4">
@@ -787,7 +815,7 @@ export function TournamentLookupPage() {
               )}
             </Tab>
           )}
-          {allMatches?.some((m) => structure?.eliminationPhaseNames.includes(m.phase_name)) && (
+          {(hasBracket || projectBracket) && (
             <Tab active={activeTab === 'bracket'} onClick={() => setActiveTab('bracket')}>
               Bracket
             </Tab>
@@ -833,13 +861,16 @@ export function TournamentLookupPage() {
       {/* Standings table */}
       {allStandings && !player && activeTab === 'standings' && (
         <div className="space-y-3">
-          <Input
-            type="text"
-            placeholder="Search by name…"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full"
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Input
+              type="text"
+              placeholder="Search by name…"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="flex-1 min-w-48"
+            />
+            {inksById.size > 0 && <InkToggles inks={inkFilter} onChange={setInkFilter} />}
+          </div>
           {liveRound && (
             <p className="text-sm text-forge-ink">
               Live: {liveRound.reported} of {liveRound.total} round {liveRound.round} results in. Points, tiebreakers and ranks are recalculated from them; Play Hub publishes its standings when the round ends.
@@ -941,16 +972,20 @@ export function TournamentLookupPage() {
       {/* Bracket tab (elimination phase, visualized as a bracket) */}
       {allStandings && !player && activeTab === 'bracket' && (
         <div className="space-y-3">
-          <EliminationBracket
-            allMatches={allMatches}
-            phaseNames={structure?.eliminationPhaseNames ?? []}
-            notesPathFor={notesPathFor}
-            badges={pairingBadges}
-            favorites={favorites}
-            team={team}
-            toggleFavorite={toggleFavorite}
-            currentEventId={currentEventId}
-          />
+          {projectBracket ? (
+            <ProjectedBracket rows={rows} inksOf={(id) => inksById.get(String(id)) ?? []} hrefOf={(id) => `/results/players/${id}`} />
+          ) : (
+            <EliminationBracket
+              allMatches={allMatches}
+              phaseNames={structure?.eliminationPhaseNames ?? []}
+              notesPathFor={notesPathFor}
+              badges={pairingBadges}
+              favorites={favorites}
+              team={team}
+              toggleFavorite={toggleFavorite}
+              currentEventId={currentEventId}
+            />
+          )}
         </div>
       )}
 

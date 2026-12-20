@@ -21,6 +21,7 @@ import { ProjectedBracket } from '../components/ProjectedBracket'
 import { ChampionBanner } from '../components/ChampionBanner'
 import { PlayerMatchHistory } from '../components/PlayerMatchHistory'
 import { CutOutlook } from '../components/CutOutlook'
+import { MyStanding } from '../components/MyStanding'
 import { TrackedActivity } from '../components/TrackedActivity'
 import { EliminationBracket } from '../components/EliminationBracket'
 import { MatchesTab } from '../components/MatchesTab'
@@ -786,6 +787,7 @@ export function TournamentLookupPage() {
         </div>
       )}
 
+      {!player && <MyStanding standings={rows ?? allStandings} matches={allMatches} structure={structure} onOpen={allStandings ? selectPlayer : undefined} />}
       {champion && !player && (
         <ChampionBanner title={`${structure.eventName} Champion`} name={nameOf(champion.winnerId)} href={`/results/players/${champion.winnerId}`}
           score={champion.score} opponent={nameOf(champion.loserId)} decks={[{ label: 'Deck', inks: inksById.get(champion.winnerId) ?? [] }]}

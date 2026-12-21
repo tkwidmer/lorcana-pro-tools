@@ -43,6 +43,10 @@ export function toBracketMatch(match) {
     match_is_intentional_draw: match.isDraw,
     match_is_unintentional_draw: false,
     winning_player: match.winnerId,
+    games_won_by_winner: match.gamesWonByWinner,
+    games_won_by_loser: match.gamesWonByLoser,
+    // An assigned loss: one player, no bye.
+    match_is_loss: !match.player2 && !match.isBye,
     player_match_relationships: relationships,
   }
 }
@@ -57,7 +61,7 @@ export function toBracketMatch(match) {
 // than 32 an `optional` Top 32 comes before it, decided like Tournament
 // Lookup's: everyone on or above 32nd place's match points. Final ranks below
 // the bracket are the last Swiss round's (DLC London: the same 38 players).
-export function archiveInkData({ event, standings, matches }) {
+export function archiveInkData({ event, standings, matches, eliminationPhaseNames }) {
   const inksById = new Map(standings.filter((s) => s.inks).map((s) => [String(s.playerId), s.inks]))
   const label = (id) => {
     const inks = inksById.get(String(id))
@@ -93,6 +97,7 @@ export function archiveInkData({ event, standings, matches }) {
       gameplayFormat: event.gameplayFormat,
       startingPlayerCount: event.startingPlayerCount,
       topCutSize: event.topCutSize,
+      eliminationPhaseNames,
       cuts: [],
     },
   }

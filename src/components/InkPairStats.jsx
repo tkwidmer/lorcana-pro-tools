@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { renderMetaShareImage, renderMatchupShareImage, renderBestOfShareImage, renderConversionShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
 import { ShareDownloadLink } from './ShareDownloadLink'
 import { InkIcons } from './InkIcons'
-import { inkPairMeta, inkPairMatrix, winRate, bestOfLeaders, bestRankByPair, playerInks, cutQualifiers, conversionFunnel } from '../lib/tournamentInks'
+import { inkPairMeta, inkPairMatrix, winRate, bestOfRows, bestRankByPair, playerInks, cutQualifiers, conversionFunnel } from '../lib/tournamentInks'
 import { fetchAllStandings } from '../lib/tournamentApi'
 import { ordinal } from '../lib/resultsArchive'
 import { winrateCellColor, winrateTextColor } from '../lib/statColors'
@@ -294,10 +294,13 @@ export function InkMatrixTab({ allMatches, structure, standings }) {
   )
 }
 
-// "Best of" promo tracker: the best-ranked player on each of the 15 ink pairs,
-// in standings order, so RPH's tiebreakers settle ties.
+// "Best of" promo tracker: the best-ranked player on each of the 15 ink pairs
+// when the pair went out (bestOfRows()), so RPH's tiebreakers settle ties.
 export function BestOfTab({ standings, inksById, allMatches, structure, standingsLabel }) {
-  const rows = useMemo(() => bestOfLeaders(standings, inksById), [standings, inksById])
+  const rows = useMemo(
+    () => bestOfRows({ standings, inksById, matches: allMatches, eliminationPhaseNames: structure.eliminationPhaseNames }),
+    [standings, inksById, allMatches, structure],
+  )
   const [open, setOpen] = useState(() => new Set())
   const toggle = (key) => setOpen((prev) => {
     const next = new Set(prev)
@@ -313,6 +316,7 @@ export function BestOfTab({ standings, inksById, allMatches, structure, standing
               <tr>
                 <th className="text-left px-4 py-2">Inks</th>
                 <th className="text-left px-4 py-2">Player</th>
+                <th className="text-right px-4 py-2">After</th>
                 <th className="text-right px-4 py-2">Standing</th>
                 <th className="text-right px-4 py-2">Record</th>
               </tr>
@@ -337,6 +341,7 @@ export function BestOfTab({ standings, inksById, allMatches, structure, standing
                         </button>
                       )}
                     </td>
+                    <td className="px-4 py-2.5 text-right font-mono text-gray-500">{r.round ? `R${r.round}` : '—'}</td>
                     <td className="px-4 py-2.5 text-right font-mono text-gray-700">{r.entry ? ordinal(r.entry.rank) : '—'}</td>
                     <td className="px-4 py-2.5 text-right font-mono font-semibold text-gray-900">{r.entry?.match_record ?? '—'}</td>
                   </tr>
@@ -344,6 +349,7 @@ export function BestOfTab({ standings, inksById, allMatches, structure, standing
                     <tr key={e.player.id} className="bg-gray-50 text-gray-600">
                       <td />
                       <td className="px-4 py-1.5 pl-8">{e.user_event_status.best_identifier}</td>
+                      <td />
                       <td className="px-4 py-1.5 text-right font-mono">{ordinal(e.rank)}</td>
                       <td className="px-4 py-1.5 text-right font-mono">{e.match_record}</td>
                     </tr>
@@ -354,7 +360,7 @@ export function BestOfTab({ standings, inksById, allMatches, structure, standing
           </table>
         </div>
         <p className="px-4 py-2 text-xs text-gray-500 border-t border-gray-100">
-          The highest-standing player on each ink pair wins its Best Of promo; players tied on points are separated by RPH's tiebreakers. {standingsLabel}.
+          Each ink pair's Best Of promo goes to its highest-standing player when the pair goes out: After is the last round any of its players played, and Standing and Record are as that round ended. Players tied on points are separated by RPH's tiebreakers. {standingsLabel}.
         </p>
       </div>
       <ShareDownloadLink render={(video) => renderBestOfShareImage({ matches: allMatches, structure, standings, standingsLabel, video })} filename={shareFilename(structure, 'best-of')} />

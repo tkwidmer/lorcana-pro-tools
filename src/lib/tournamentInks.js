@@ -3,6 +3,7 @@
 // ({ parts: [{ value: 'amethyst,ruby' }] }); standings and registrations do
 // not carry it. A player who submitted no deck has no label.
 import { resolveColors, VALID_INKS } from './inkColors'
+import { standingsAfterRound } from './tournamentApi'
 
 export function inksOfRelationship(rel) {
   const value = rel?.user_event_status?.deck_descriptor_label?.parts?.[0]?.value
@@ -128,8 +129,40 @@ export function bestOfLeaders(standings, inksById) {
     .sort((x, y) => (x.entry?.rank ?? Infinity) - (y.entry?.rank ?? Infinity))
 }
 
-// Each pair's best standings rank (Metagame's "Best rank"), from the same
-// leaders as Best Of. Empty before any standings exist.
+// The Best Of rows. A pair's promo is settled when the pair goes out, so its
+// leader is read from the standings as the last round any of its players was
+// in a match ended (a drop, a cut, a bracket loss): later rounds still move
+// those players' tiebreakers, not the promo. A pair playing in the latest
+// round reads `standings` as given. Each row carries that `round`; the pairs
+// that lasted longest come first, then by rank.
+// ponytail: a settled pair's standings are rebuilt from the matches, not read from Play Hub's standings of that round; same leader on all 30 pairs of DLC Tampa's main events, a rank can be one off. Fetch the round's standings if a leader ever differs.
+export function bestOfRows({ standings, inksById, matches, eliminationPhaseNames }) {
+  const lastRound = new Map()
+  for (const m of matches) {
+    for (const rel of m.player_match_relationships) {
+      const inks = inksById.get(String(rel.player.id))
+      if (inks?.length === 2) lastRound.set(pairKey(inks), Math.max(lastRound.get(pairKey(inks)) ?? 0, m.round_number))
+    }
+  }
+  const latest = Math.max(...matches.map((m) => m.round_number))
+  const leaders = new Map()
+  const leaderAfter = (round, key) => {
+    if (!leaders.has(round)) {
+      leaders.set(round, bestOfLeaders(round === latest ? standings : standingsAfterRound(standings, matches, eliminationPhaseNames, round), inksById))
+    }
+    return leaders.get(round).find((r) => r.key === key)
+  }
+  return INK_PAIRS
+    .map((inks) => {
+      const key = pairKey(inks)
+      const round = lastRound.get(key)
+      return round ? { ...leaderAfter(round, key), round } : { key, inks, entry: null, tied: [], round: null }
+    })
+    .sort((x, y) => (y.round ?? 0) - (x.round ?? 0) || (x.entry?.rank ?? Infinity) - (y.entry?.rank ?? Infinity))
+}
+
+// Each pair's best standings rank (Metagame's "Best rank"). Empty before any
+// standings exist.
 export function bestRankByPair(standings, inksById) {
   return new Map(bestOfLeaders(standings, inksById).filter((r) => r.entry).map((r) => [r.key, r.entry.rank]))
 }

@@ -4,7 +4,7 @@
 // tournamentInks.js and teams.js; the pure helpers are exported for tests,
 // the draw functions need a browser canvas.
 import { topCutLabel } from './bracket'
-import { inkPairMeta, inkPairMatrix, winRate, playerInks, bestOfLeaders, bestRankByPair } from './tournamentInks'
+import { inkPairMeta, inkPairMatrix, winRate, playerInks, bestOfRows, bestRankByPair } from './tournamentInks'
 import { ordinal } from './resultsArchive'
 import { teamInitials } from './teams'
 import { INK_2, LINE, PAPER, MUTED, FORGE, WIN, LOSS, DISPLAY, SANS, INK_FILL, layout, loadImage, loadAssets, newCanvas, text, fitText, drawHeader as brandHeader, drawFooter as brandFooter, drawInks, roundRect } from './shareBrand'
@@ -464,9 +464,10 @@ export async function renderTeamsShareImage({ rows, structure, video }) {
   return canvas
 }
 
-// Best Of promo leaders: the best-ranked player on each of the 15 ink pairs.
+// Best Of promo leaders: the best-ranked player on each of the 15 ink pairs
+// when the pair went out.
 export async function renderBestOfShareImage({ matches, structure, standings, standingsLabel, video }) {
-  const rows = bestOfLeaders(standings, playerInks(matches))
+  const rows = bestOfRows({ standings, inksById: playerInks(matches), matches, eliminationPhaseNames: structure.eliminationPhaseNames })
   const { icons, mark } = await loadAssets(rows.map((r) => r.inks))
   const PAD = 56
   const TOP = 236

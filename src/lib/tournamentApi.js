@@ -1,3 +1,5 @@
+import { withTopCut } from './bracket'
+
 // The numeric event id from a Play Hub event URL, or null.
 export function extractEventId(url) {
   const match = String(url ?? '').match(/\/events\/(\d+)/)
@@ -524,6 +526,14 @@ export function liveStandings(published, matches) {
       || b.game_win_percentage - a.game_win_percentage
       || b.opponent_game_win_percentage - a.opponent_game_win_percentage)
     .map((e, i) => ({ ...e, rank: i + 1 }))
+}
+
+// The standings as `round` ended: liveStandings() over the Swiss matches
+// through it, then the top cut as far as the bracket had got.
+export function standingsAfterRound(published, matches, eliminationPhaseNames, round) {
+  const through = matches.filter((m) => m.round_number <= round)
+  const isBracket = (m) => eliminationPhaseNames.includes(m.phase_name)
+  return withTopCut(liveStandings(published, through.filter((m) => !isBracket(m))), through.filter(isBracket))
 }
 
 // Keep backward compat

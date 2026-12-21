@@ -16,6 +16,7 @@ import { ShareDownloadLink } from '../components/ShareDownloadLink'
 import { MatchesTab } from '../components/MatchesTab'
 import { EliminationBracket } from '../components/EliminationBracket'
 import { usePairingBadges } from '../hooks/usePairingBadges'
+import { DqBadge } from '../components/PlayerTags'
 import { renderDeckFieldShareImage, renderArchetypeShareImage, renderArchetypeMatrixShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
 import { casterNotesPath } from '../lib/streamOverlay'
 import { buildCardIndex } from '../lib/cardAnalysis'
@@ -130,7 +131,7 @@ function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf, format
         {WORLDS_PHOTO_IDS.has(id) && <img src={`/worlds/cards/${id}.jpg`} alt="" className="h-64 rounded-lg" />}
         <div className="space-y-3">
           <div>
-            <h2 className="font-display text-3xl uppercase tracking-wide text-gray-900">{entry.user_event_status.best_identifier}</h2>
+            <h2 className="flex items-center gap-2 font-display text-3xl uppercase tracking-wide text-gray-900">{entry.user_event_status.best_identifier}<DqBadge playerId={id} eventId={WORLDS_EVENT_ID} className="font-sans" /></h2>
             <div className="text-gray-500">
               Play Hub: {entry.player.best_identifier} ·{' '}
               <Link to={`/results/players/${id}`} className="text-forge-ink hover:underline">Player page: past events →</Link>
@@ -232,7 +233,7 @@ function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, 
                           ? <img src={`/worlds/photos/${id}.jpg`} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
                           : <div className="h-10 w-10 shrink-0 rounded-full bg-gray-100" />}
                         <div>
-                          <div className="font-medium text-gray-900">{entry.user_event_status.best_identifier}</div>
+                          <div className="flex items-center gap-2 font-medium text-gray-900">{entry.user_event_status.best_identifier}<DqBadge playerId={id} eventId={WORLDS_EVENT_ID} /></div>
                           <div className="text-xs text-gray-400">{entry.player.best_identifier}</div>
                         </div>
                       </div>

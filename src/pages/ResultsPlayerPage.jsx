@@ -154,6 +154,7 @@ function PlayerView({ playerId }) {
   const { record, bestFinish, rivals, inkPairs } = summary
   // Inks are unknown (null) until a source fills them; hide the column until one does.
   const hasInks = inkPairs.length > 0
+  const disqualifications = data.events.filter((e) => e.disqualified).length
   return (
     <div className="w-full px-6 py-8">
       <PageHeader
@@ -163,6 +164,11 @@ function PlayerView({ playerId }) {
             Across {summary.eventsPlayed} imported {summary.eventsPlayed === 1 ? 'event' : 'events'}
             {data.teams?.length > 0 && <TeamBadges teams={data.teams} />}
             {data.otherNames?.length > 0 && <div className="text-sm mt-1">Also played as {data.otherNames.join(', ')}</div>}
+            {disqualifications > 0 && (
+              <div className="mt-2">
+                <Badge tone="alert">Disqualified from {disqualifications} {disqualifications === 1 ? 'event' : 'events'}</Badge>
+              </div>
+            )}
           </>
         }
       />
@@ -263,6 +269,7 @@ function PlayerView({ playerId }) {
                     <td className="py-2 space-x-1 whitespace-nowrap">
                       {e.madeTopCut && <Badge>Top cut</Badge>}
                       {e.wonBestOf && <Badge>Best Of</Badge>}
+                      {e.disqualified && <Badge tone="alert">Disqualified</Badge>}
                     </td>
                   </tr>
                   {open === e.eventId && (

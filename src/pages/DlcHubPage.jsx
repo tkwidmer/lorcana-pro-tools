@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Field'
 import { InkIcons } from '../components/InkIcons'
 import { InkToggles } from '../components/InkToggles'
-import { FavoriteStar, WorldsBadge } from '../components/PlayerTags'
+import { FavoriteStar, WorldsBadge, DqBadge } from '../components/PlayerTags'
 import { MyStanding } from '../components/MyStanding'
 import { PlayerMatchHistory } from '../components/PlayerMatchHistory'
 import { TrackedActivity } from '../components/TrackedActivity'
@@ -107,7 +107,7 @@ function PlayerDeck({ deckId, cardIndex }) {
   return deck ? <DeckView deck={deck} cardIndex={cardIndex} /> : <p className="text-sm text-gray-500">Loading decklist…</p>
 }
 
-function StandingsTable({ rows, inksById, structure, matches, search, onSearchChange, inks, onInksChange, favorites, toggleFavorite, open, setOpen, note, deckIds, cardIndex }) {
+function StandingsTable({ eventId, rows, inksById, structure, matches, search, onSearchChange, inks, onInksChange, favorites, toggleFavorite, open, setOpen, note, deckIds, cardIndex }) {
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const { tiebreakers, topCutSize } = structure
   const term = search.trim().toLowerCase()
@@ -146,7 +146,7 @@ function StandingsTable({ rows, inksById, structure, matches, search, onSearchCh
                     <td className="px-4 py-2 font-mono text-gray-500">{e.rank ?? '—'}</td>
                     <td className="px-4 py-2">
                       <div className="flex flex-wrap items-center gap-x-2 max-sm:w-28 wrap-anywhere font-medium text-gray-900">
-                        {e.user_event_status.best_identifier}<WorldsBadge playerId={e.player.id} />
+                        {e.user_event_status.best_identifier}<WorldsBadge playerId={e.player.id} /><DqBadge playerId={e.player.id} eventId={eventId} />
                         {e.user_event_status.registration_status === 'DROPPED' && <span className="text-xs font-normal text-gray-400">dropped</span>}
                       </div>
                       <div className="text-xs text-gray-400">{e.player.best_identifier}</div>
@@ -317,7 +317,7 @@ export function DlcHubPage() {
       ) : (
         <>
           {tab === 'standings' && (
-            <StandingsTable rows={players} inksById={inksById} structure={live.structure} matches={live.matches} search={search} onSearchChange={(v) => setParam('q', v, '')}
+            <StandingsTable eventId={eventId} rows={players} inksById={inksById} structure={live.structure} matches={live.matches} search={search} onSearchChange={(v) => setParam('q', v, '')}
               inks={inkFilter} onInksChange={(v) => setParam('ink', v.join(','), '')} favorites={favorites} toggleFavorite={toggleFavorite}
               open={openPlayer} setOpen={(id) => setParam('player', id, null)} deckIds={deckIds} cardIndex={cardIndex}
               note={!rows.length ? `${players.length} registered players. Standings start with round 1's first result.`

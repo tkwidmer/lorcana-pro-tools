@@ -188,7 +188,7 @@ export async function getPlayerHistory(rphPlayerId: string) {
   const { data, error } = await supabase
     .from('tournament_history_standings')
     .select(
-      'player_name, rank, match_points, record, made_top_cut, made_day_two, inks, event:tournament_history_events(rph_event_id, event_name, event_date, store_name, top_cut_size, starting_player_count, gameplay_format, event_tier, event_url, best_of_prizing)'
+      'player_name, rank, match_points, record, made_top_cut, made_day_two, inks, disqualified, event:tournament_history_events(rph_event_id, event_name, event_date, store_name, top_cut_size, starting_player_count, gameplay_format, event_tier, event_url, best_of_prizing)'
     )
     .eq('rph_player_id', rphPlayerId)
 
@@ -260,6 +260,31 @@ export async function getAllImportedEventIds(): Promise<Set<string>> {
 // Deliberately excludes 'lcq' (Last Chance Qualifier) — common enough to
 // make the badge meaningless once the archive fills up.
 // TODO(worlds): add 'worlds' once its UUID is known.
+// Marks (or unmarks) a player as disqualified from an event. False when the
+// player has no standing there.
+export async function setStandingDisqualified(eventDbId: string, playerId: string, on: boolean): Promise<boolean> {
+  const supabase = getSupabaseServiceClient()
+  const { data, error } = await supabase
+    .from('tournament_history_standings')
+    .update({ disqualified: on })
+    .eq('event_id', eventDbId)
+    .eq('rph_player_id', playerId)
+    .select('id')
+  if (error) throw error
+  return data.length > 0
+}
+
+// The archived events (Play Hub ids) each disqualified player was disqualified from.
+export async function listDisqualifications(): Promise<Record<string, string[]>> {
+  const supabase = getSupabaseServiceClient()
+  const rows = await fetchAllRanges<{ rph_player_id: string; event: { rph_event_id: string } }>(() =>
+    supabase.from('tournament_history_standings').select('rph_player_id, event:tournament_history_events!inner(rph_event_id)').eq('disqualified', true).order('id')
+  )
+  const players: Record<string, string[]> = {}
+  for (const r of rows) (players[r.rph_player_id] ??= []).push(r.event.rph_event_id)
+  return players
+}
+
 export const NOTABLE_EVENT_TIERS = ['challenge_championship', 'challenge']
 
 // Batched lookup for "Notable Pairing Badges": which of the given players
@@ -375,7 +400,7 @@ export function getEventStandings(eventDbId: string) {
   return fetchAllRanges<any>(() =>
     supabase
       .from('tournament_history_standings')
-      .select('rph_player_id, player_name, rank, match_points, record, made_top_cut, made_day_two, inks')
+      .select('rph_player_id, player_name, rank, match_points, record, made_top_cut, made_day_two, inks, disqualified')
       .eq('event_id', eventDbId)
       .order('rank', { ascending: true, nullsFirst: false })
       .order('id') // stable order across .range() pages

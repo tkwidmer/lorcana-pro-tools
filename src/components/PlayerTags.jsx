@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { WORLDS_2026_PLAYER_IDS, WORLDS_EVENT_ID } from '../lib/worldsHub'
 import { useDisqualifiedPlayers } from '../hooks/useDisqualifiedPlayers'
+import { useQualifications } from '../hooks/useQualifications'
+import { championshipRegion } from '../lib/resultsArchive'
 
 // The favorite toggle and the team-member mark, used by TournamentLookupPage
 // (Standings/Matches/Roster/Favorites/Team tabs) and EliminationBracket —
@@ -91,12 +93,35 @@ export function DqBadge({ playerId, eventId, className = '' }) {
   )
 }
 
-// A Worlds 2026 player, wherever they show up; left off at Worlds itself, where everyone is one.
-export function WorldsBadge({ playerId, eventId, className = '' }) {
-  if (!WORLDS_2026_PLAYER_IDS.has(String(playerId)) || String(eventId) === WORLDS_EVENT_ID) return null
+// A player's invites, wherever they show up: one gold Worlds badge listing the
+// years ("Worlds 26, 27": played Worlds 2026, invited to Worlds 2027) and one
+// dark badge per championship invite ("EU 27"). Worlds 26 is left off at
+// Worlds 2026 itself, where everyone is one.
+const TAG = 'shrink-0 rounded-sm px-1 text-xs font-bold uppercase leading-4 tracking-wide'
+export function QualBadges({ playerId, eventId, className = '' }) {
+  const invites = useQualifications()?.byPlayer.get(String(playerId)) ?? []
+  const played26 = WORLDS_2026_PLAYER_IDS.has(String(playerId))
+  const worlds = [...new Set([
+    ...(played26 && String(eventId) !== WORLDS_EVENT_ID ? [2026] : []),
+    ...invites.filter((q) => q.worlds).map((q) => q.year),
+  ])].sort()
+  const worldsTitle = worlds.map((y) => (y === 2026 && played26 ? 'Played Worlds 2026' : `Qualified for Worlds ${y}`)).join(' · ')
+  const championships = [...new Map(invites.map((q) => [`${q.region}-${q.year}`, q])).values()]
   return (
-    <span title="Played Worlds 2026" className={`shrink-0 rounded-sm bg-forge px-1 text-xs font-bold uppercase leading-4 tracking-wide text-on-forge ${className}`}>
-      Worlds 26
-    </span>
+    <>
+      {worlds.length > 0 && (
+        <span title={worldsTitle} className={`${TAG} bg-forge text-on-forge ${className}`}>
+          Worlds {worlds.map((y) => y % 100).join(', ')}
+        </span>
+      )}
+      {championships.map((q) => {
+        const { code, championship } = championshipRegion(q.region)
+        return (
+          <span key={`${q.region}-${q.year}`} title={`Qualified for the ${q.year} ${championship}`} className={`${TAG} bg-gray-900 text-white ${className}`}>
+            {code} {q.year % 100}
+          </span>
+        )
+      })}
+    </>
   )
 }

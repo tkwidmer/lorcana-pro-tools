@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchArchivePlayer, fetchArchiveEventPlayer } from '../lib/tournamentHistoryApi'
-import { playerSummary, matchOutcome, formatEventDate, ordinal, formatRecord, formatRating } from '../lib/resultsArchive'
+import { playerSummary, matchOutcome, formatEventDate, ordinal, formatRecord, formatRating, qualificationGroups } from '../lib/resultsArchive'
+import { useQualifications } from '../hooks/useQualifications'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Card } from '../components/ui/Card'
 import { Badge } from '../components/ui/Badge'
@@ -12,6 +13,23 @@ import { ArchiveFootnote, ArchiveLoading, ArchiveError } from '../components/Res
 
 const RESULT_CLASS = { win: 'text-green-700', loss: 'text-red-700', draw: 'text-gray-500', bye: 'text-gray-400' }
 const RESULT_LABEL = { win: 'Win', loss: 'Loss', draw: 'Draw', bye: 'Bye' }
+
+// The player's championship and Worlds invites, each with the events that earned it.
+function Qualifications({ playerId }) {
+  const invites = useQualifications()?.byPlayer.get(playerId)
+  if (!invites) return null
+  return (
+    <div className="mt-2 flex flex-col gap-1 text-sm">
+      {qualificationGroups(invites).map((g) => (
+        <div key={g.key}>
+          <Badge tone={g.code === 'Worlds' ? 'forge' : 'neutral'}>Qualified</Badge>{' '}
+          <Link to="/results/qualifications" className="font-semibold hover:underline">{g.year} {g.title}</Link>
+          {' '}({g.players[0].earned.map((e) => `${ordinal(e.rank)} at ${e.event}`).join(', ')})
+        </div>
+      ))}
+    </div>
+  )
+}
 
 // Team Tracker memberships: current teams link to the team, former teams
 // (left, or the team disbanded) sit muted with their years.
@@ -164,6 +182,7 @@ function PlayerView({ playerId }) {
             Across {summary.eventsPlayed} imported {summary.eventsPlayed === 1 ? 'event' : 'events'}
             {data.teams?.length > 0 && <TeamBadges teams={data.teams} />}
             {data.otherNames?.length > 0 && <div className="text-sm mt-1">Also played as {data.otherNames.join(', ')}</div>}
+            <Qualifications playerId={playerId} />
             {disqualifications > 0 && (
               <div className="mt-2">
                 <Badge tone="alert">Disqualified from {disqualifications} {disqualifications === 1 ? 'event' : 'events'}</Badge>

@@ -192,3 +192,60 @@ export function ordinal(n) {
   const suffix = { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'
   return `${n}${suffix}`
 }
+
+// ---- Championship and Worlds invites (api/_lib/qualifications.ts) ----
+
+// The championship circuits: each region's championship and the short code
+// its badge shows. China and Japan run their own circuits, apart from Asia.
+export const CHAMPIONSHIP_REGIONS = {
+  'North America': { code: 'NA', championship: 'North American Championship' },
+  Europe: { code: 'EU', championship: 'European Championship' },
+  Japan: { code: 'JP', championship: 'Japanese Championship' },
+  China: { code: 'CN', championship: 'China Championship' },
+  Asia: { code: 'ASIA', championship: 'Asia Championship' },
+  Oceania: { code: 'OCE', championship: 'Oceania Championship' },
+  Brazil: { code: 'BR', championship: 'Brazilian Championship' },
+}
+
+export function championshipRegion(region) {
+  const found = CHAMPIONSHIP_REGIONS[region]
+  if (!found) throw new Error(`Unknown championship region: ${region}`)
+  return found
+}
+
+// Invites by player id, in the order given. An invite earned off Play Hub has no player id.
+export function qualificationsByPlayer(list) {
+  const byPlayer = new Map()
+  for (const q of list) {
+    if (!q.playerId) continue
+    if (!byPlayer.has(q.playerId)) byPlayer.set(q.playerId, [])
+    byPlayer.get(q.playerId).push(q)
+  }
+  return byPlayer
+}
+
+// A list of invites as what they are for: [{ key, title, year, code, players }],
+// Worlds first, then each region's championship in the list's order. A player
+// shows once per group, under their latest name, with every event that earned
+// it as `earned` [{ event, eventId, rank }]. An invite earned off Play Hub has
+// no player or event id (its player is told apart by name) and, when it is
+// for Worlds only, no region.
+export function qualificationGroups(list) {
+  const groups = new Map()
+  const add = (key, group, q) => {
+    if (!groups.has(key)) groups.set(key, { key, ...group, players: new Map() })
+    const players = groups.get(key).players
+    const id = q.playerId ?? `name:${q.playerName}`
+    if (!players.has(id)) players.set(id, { playerId: q.playerId, playerName: q.playerName, earned: [] })
+    const player = players.get(id)
+    player.playerName = q.playerName
+    player.earned.push({ event: q.event, eventId: q.eventId, rank: q.rank })
+  }
+  for (const q of list) if (q.worlds) add(`worlds-${q.year}`, { title: 'World Championship', year: q.year, code: 'Worlds' }, q)
+  for (const q of list) {
+    if (!q.region) continue
+    const { code, championship } = championshipRegion(q.region)
+    add(`${q.region}-${q.year}`, { title: championship, year: q.year, code }, q)
+  }
+  return [...groups.values()].map((g) => ({ ...g, players: [...g.players.values()] }))
+}

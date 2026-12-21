@@ -86,7 +86,7 @@ export function ResultsPage() {
       <PageHeader
         title="Tournament Results"
         description="Final standings, brackets and player records from every major event in the archive."
-        actions={<Button to="/results/ratings">Player ratings</Button>}
+        actions={<div className="flex flex-wrap gap-2"><Button to="/results/qualifications">Qualified players</Button><Button to="/results/ratings">Player ratings</Button></div>}
       />
       <div className="mb-6">
         <PlayerSearch />

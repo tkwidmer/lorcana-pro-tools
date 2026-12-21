@@ -285,6 +285,21 @@ export async function listDisqualifications(): Promise<Record<string, string[]>>
   return players
 }
 
+// Every final standing of the given events (Play Hub ids), for the invites they earned.
+// ponytail: reads whole fields (about a dozen 1,000-row pages per uncached request), since a
+// points tie has no rank bound; move the rule into SQL if the edge cache stops hiding it.
+export async function listEventStandings(rphEventIds: string[]) {
+  const supabase = getSupabaseServiceClient()
+  return fetchAllRanges<{ rph_player_id: string; player_name: string; rank: number; match_points: number; disqualified: boolean; event: { rph_event_id: string } }>(() =>
+    supabase
+      .from('tournament_history_standings')
+      .select('rph_player_id, player_name, rank, match_points, disqualified, event:tournament_history_events!inner(rph_event_id)')
+      .in('event.rph_event_id', rphEventIds)
+      .not('rank', 'is', null)
+      .order('id')
+  )
+}
+
 export const NOTABLE_EVENT_TIERS = ['challenge_championship', 'challenge']
 
 // Batched lookup for "Notable Pairing Badges": which of the given players

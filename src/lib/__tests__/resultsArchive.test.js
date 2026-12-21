@@ -197,3 +197,41 @@ describe('archiveInkData', () => {
     expect(stages.map((s) => [s.label, s.ids.size, Boolean(s.optional)])).toEqual([['Day 2', 34, false], ['Top 32', 33, true], ['Top 8', 8, false]])
   })
 })
+
+describe('qualificationGroups', () => {
+  const q = (playerId, event, region, rank, worlds = false, playerName = `P${playerId}`) => ({
+    playerId, playerName, eventId: event, event, region, year: 2027, rank, worlds,
+  })
+
+  it('groups invites by what they are for, Worlds first, one row per player', async () => {
+    const { qualificationGroups, qualificationsByPlayer } = await import('../resultsArchive')
+    const list = [
+      q('1', 'London ME1', 'Europe', 1, true, 'Old name'),
+      q('2', 'London ME1', 'Europe', 30),
+      q('1', 'London ME2', 'Europe', 4, false, 'New name'),
+      q('3', 'Bangkok', 'Asia', 16),
+    ]
+    const groups = qualificationGroups(list)
+    expect(groups.map((g) => [g.key, g.code, g.players.length])).toEqual([
+      ['worlds-2027', 'Worlds', 1], ['Europe-2027', 'EU', 2], ['Asia-2027', 'ASIA', 1],
+    ])
+    expect(groups[1].players[0]).toEqual({
+      playerId: '1', playerName: 'New name',
+      earned: [{ event: 'London ME1', eventId: 'London ME1', rank: 1 }, { event: 'London ME2', eventId: 'London ME2', rank: 4 }],
+    })
+    expect(qualificationsByPlayer(list).get('1')).toHaveLength(2)
+    expect(() => qualificationGroups([q('1', 'x', 'Atlantis', 1)])).toThrow('Unknown championship region')
+  })
+
+  it('lists an invite earned off Play Hub by name, a Worlds-only one under Worlds alone', async () => {
+    const { qualificationGroups, qualificationsByPlayer } = await import('../resultsArchive')
+    const off = [
+      { ...q(null, 'DLC Kobe', null, 1, true, 'Midori'), eventId: null },
+      { ...q(null, 'DLC Nanjing', 'China', 1, true, 'Douham'), eventId: null },
+    ]
+    expect(qualificationGroups(off).map((g) => [g.key, g.players.map((p) => p.playerName)])).toEqual([
+      ['worlds-2027', ['Midori', 'Douham']], ['China-2027', ['Douham']],
+    ])
+    expect(qualificationsByPlayer(off).size).toBe(0)
+  })
+})

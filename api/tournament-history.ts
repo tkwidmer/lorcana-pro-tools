@@ -1,6 +1,7 @@
 import { VercelRequest, VercelResponse } from '@vercel/node'
 import { dangerouslyDeleteByTag } from '@vercel/functions'
 import { requireAdmin, requireSession, requireUserWithTier } from './_lib/requireAdmin.js'
+import { QUALIFIERS, OFF_ARCHIVE, qualificationsOf } from './_lib/qualifications.js'
 import {
   fetchEventDetailsServer,
   deriveTournamentStructure,
@@ -33,6 +34,7 @@ import {
   setBestOfPrizing,
   setStandingDisqualified,
   listDisqualifications,
+  listEventStandings,
   getMajorParents,
   recomputeRatings,
   getTopRatings,
@@ -660,6 +662,22 @@ async function handleDisqualifiedPlayers(_req: VercelRequest, res: VercelRespons
   }
 }
 
+// Public: every championship and Worlds invite earned at the season's DLCs and CCQs
+// (api/_lib/qualifications.ts), for the badges beside a player and
+// /results/qualifications. A disqualification mark purges it with the `player` tag.
+async function handleQualifications(_req: VercelRequest, res: VercelResponse) {
+  try {
+    const standings = await listEventStandings(QUALIFIERS.map((q) => q.eventId))
+    const qualifications = [...QUALIFIERS.flatMap((q) => qualificationsOf(q, standings.filter((s) => s.event.rph_event_id === q.eventId))), ...OFF_ARCHIVE]
+    res.setHeader('Cache-Control', PUBLIC_CACHE)
+    res.setHeader('Vercel-Cache-Tag', PLAYER_CACHE_TAG)
+    return res.status(200).json({ qualifications })
+  } catch (err) {
+    console.error('tournament-history qualifications failed:', err instanceof Error ? err.message : err)
+    return res.status(500).json({ error: 'Failed to load qualifications' })
+  }
+}
+
 async function handleRecentImports(req: VercelRequest, res: VercelResponse) {
   const userId = await requireAdmin(req, res)
   if (!userId) return
@@ -1092,6 +1110,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return handleRatings(req, res)
     case 'disqualified-players':
       return handleDisqualifiedPlayers(req, res)
+    case 'qualifications':
+      return handleQualifications(req, res)
     case 'teams':
       return handleTeams(req, res)
     case 'team':

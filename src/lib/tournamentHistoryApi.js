@@ -130,6 +130,11 @@ export async function setStandingDisqualified(eventId, playerId, on) {
   })
 }
 
+// Public: { playerIds } of every player marked disqualified from an archived event.
+export async function fetchDisqualifiedPlayers() {
+  return publicFetch('?endpoint=disqualified-players')
+}
+
 // Matches the server's generated `player_pair` column format (LEAST:GREATEST)
 // so client-computed pair keys always agree with the DB's — see
 // supabase/migrations/008_tournament_history.sql.

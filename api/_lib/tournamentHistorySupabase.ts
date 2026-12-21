@@ -274,11 +274,19 @@ export async function setStandingDisqualified(eventDbId: string, playerId: strin
   return data.length > 0
 }
 
+// Every player marked disqualified from at least one archived event.
+export async function listDisqualifiedPlayerIds(): Promise<string[]> {
+  const supabase = getSupabaseServiceClient()
+  const rows = await fetchAllRanges<{ rph_player_id: string }>(() =>
+    supabase.from('tournament_history_standings').select('rph_player_id').eq('disqualified', true).order('id')
+  )
+  return [...new Set(rows.map((r) => r.rph_player_id))]
+}
+
 export const NOTABLE_EVENT_TIERS = ['challenge_championship', 'challenge']
 
 // Batched lookup for "Notable Pairing Badges": which of the given players
-// have made top cut at a notable-tier event (pedigree), which were marked
-// disqualified from any imported event (disqualified), and which of the
+// have made top cut at a notable-tier event (pedigree), and which of the
 // given pairs have met before in any imported event (rivalry). Response is
 // sparse — callers should treat a missing key as false.
 //
@@ -294,7 +302,7 @@ export async function getPairingBadges(playerIds: string[], pairKeys: string[], 
     .in('player_pair', pairKeys)
   if (excludeRphEventId) rivalryQuery = rivalryQuery.neq('event.rph_event_id', excludeRphEventId)
 
-  const [pedigreeResult, rivalryResult, disqualifiedResult] = await Promise.all([
+  const [pedigreeResult, rivalryResult] = await Promise.all([
     playerIds.length === 0
       ? Promise.resolve({ data: [], error: null })
       : supabase
@@ -304,13 +312,9 @@ export async function getPairingBadges(playerIds: string[], pairKeys: string[], 
           .eq('made_top_cut', true)
           .in('event.event_tier', NOTABLE_EVENT_TIERS),
     pairKeys.length === 0 ? Promise.resolve({ data: [], error: null }) : rivalryQuery,
-    playerIds.length === 0
-      ? Promise.resolve({ data: [], error: null })
-      : supabase.from('tournament_history_standings').select('rph_player_id').in('rph_player_id', playerIds).eq('disqualified', true),
   ])
   if (pedigreeResult.error) throw pedigreeResult.error
   if (rivalryResult.error) throw rivalryResult.error
-  if (disqualifiedResult.error) throw disqualifiedResult.error
 
   const pedigree: Record<string, true> = {}
   for (const row of pedigreeResult.data ?? []) pedigree[(row as any).rph_player_id] = true
@@ -318,9 +322,7 @@ export async function getPairingBadges(playerIds: string[], pairKeys: string[], 
   for (const row of rivalryResult.data ?? []) {
     if ((row as any).player_pair) rivalry[(row as any).player_pair] = true
   }
-  const disqualified: Record<string, true> = {}
-  for (const row of disqualifiedResult.data ?? []) disqualified[(row as any).rph_player_id] = true
-  return { pedigree, rivalry, disqualified }
+  return { pedigree, rivalry }
 }
 
 export async function listRecentImports(limit = 20) {

@@ -1,4 +1,5 @@
 import { WORLDS_2026_PLAYER_IDS, WORLDS_EVENT_ID } from '../lib/worldsHub'
+import { useDisqualifiedPlayers } from '../hooks/useDisqualifiedPlayers'
 
 // The favorite toggle and the team-member mark, used by TournamentLookupPage
 // (Standings/Matches/Roster/Favorites/Team tabs) and EliminationBracket —
@@ -33,7 +34,8 @@ export function TeamBadge({ className = '' }) {
 
 // A player an admin marked disqualified from an archived event. The fact
 // only: which event is on their results page, and no reason is recorded.
-export function DqBadge({ className = '' }) {
+export function DqBadge({ playerId, className = '' }) {
+  if (!useDisqualifiedPlayers()?.has(String(playerId))) return null
   return (
     <span
       title="Disqualified from a past event (see their results page)"

@@ -32,7 +32,6 @@ function rivalryCacheKey(excludeEventId, pairKey) {
 
 export function usePairingBadges() {
   const pedigreeCache = useRef(new Map()) // playerId -> bool
-  const disqualifiedCache = useRef(new Map()) // playerId -> bool, filled with pedigreeCache
   const rivalryCache = useRef(new Map()) // "excludeEventId|pairKey" -> bool
   const inFlight = useRef(new Set()) // signatures of in-flight requests
   const [, setVersion] = useState(0)
@@ -56,9 +55,8 @@ export function usePairingBadges() {
       inFlight.current.add(signature)
 
       fetchPairingBadges(idsBatch, keysBatch, excludeEventId)
-        .then(({ pedigree = {}, rivalry = {}, disqualified = {} }) => {
+        .then(({ pedigree = {}, rivalry = {} }) => {
           for (const id of idsBatch) pedigreeCache.current.set(id, Boolean(pedigree[id]))
-          for (const id of idsBatch) disqualifiedCache.current.set(id, Boolean(disqualified[id]))
           for (const key of keysBatch) rivalryCache.current.set(rivalryCacheKey(excludeEventId, key), Boolean(rivalry[key]))
           setVersion((v) => v + 1)
         })
@@ -73,11 +71,10 @@ export function usePairingBadges() {
   }, [])
 
   const hasPedigree = useCallback((playerId) => pedigreeCache.current.get(playerId) === true, [])
-  const wasDisqualified = useCallback((playerId) => disqualifiedCache.current.get(playerId) === true, [])
   const hasRivalry = useCallback(
     (pairKey, excludeEventId = null) => rivalryCache.current.get(rivalryCacheKey(excludeEventId, pairKey)) === true,
     []
   )
 
-  return { ensureBadges, hasPedigree, wasDisqualified, hasRivalry }
+  return { ensureBadges, hasPedigree, hasRivalry }
 }

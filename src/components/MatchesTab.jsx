@@ -266,7 +266,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                                   />
                                 )}
                                 {p1OnTeam && <TeamBadge />}
-                                {p1 && badges?.wasDisqualified(p1.player.id) && <DqBadge />}
+                                {p1 && <DqBadge playerId={p1.player.id} />}
                                 {p1HasPedigree && (
                                   <span title="Made top cut at a Challenge or Challenge Championship">🏆</span>
                                 )}
@@ -299,7 +299,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                                     {p2.user_event_status.best_identifier}
                                   </Link>
                                 ) : '—'}
-                                {p2 && !isBye && badges?.wasDisqualified(p2.player.id) && <DqBadge />}
+                                {p2 && !isBye && <DqBadge playerId={p2.player.id} />}
                                 {p2HasPedigree && (
                                   <span title="Made top cut at a Challenge or Challenge Championship">🏆</span>
                                 )}

@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Field'
 import { InkIcons } from '../components/InkIcons'
 import { InkToggles } from '../components/InkToggles'
-import { FavoriteStar, WorldsBadge } from '../components/PlayerTags'
+import { FavoriteStar, WorldsBadge, DqBadge } from '../components/PlayerTags'
 import { MyStanding } from '../components/MyStanding'
 import { PlayerMatchHistory } from '../components/PlayerMatchHistory'
 import { TrackedActivity } from '../components/TrackedActivity'
@@ -146,7 +146,7 @@ function StandingsTable({ rows, inksById, structure, matches, search, onSearchCh
                     <td className="px-4 py-2 font-mono text-gray-500">{e.rank ?? '—'}</td>
                     <td className="px-4 py-2">
                       <div className="flex flex-wrap items-center gap-x-2 max-sm:w-28 wrap-anywhere font-medium text-gray-900">
-                        {e.user_event_status.best_identifier}<WorldsBadge playerId={e.player.id} />
+                        {e.user_event_status.best_identifier}<WorldsBadge playerId={e.player.id} /><DqBadge playerId={e.player.id} />
                         {e.user_event_status.registration_status === 'DROPPED' && <span className="text-xs font-normal text-gray-400">dropped</span>}
                       </div>
                       <div className="text-xs text-gray-400">{e.player.best_identifier}</div>

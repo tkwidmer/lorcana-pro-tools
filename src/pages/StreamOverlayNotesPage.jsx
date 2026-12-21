@@ -10,6 +10,7 @@ import { buildCardIndex, deckCardEntries } from '../lib/cardAnalysis'
 import { useCards } from '../hooks/useCards'
 import { CardGrid } from '../components/CardGrid'
 import { ordinal } from '../lib/resultsArchive'
+import { DqBadge } from '../components/PlayerTags'
 import { InkIcon } from '../components/InkIcons'
 
 // Caster notes for one stream table: the same public row the OBS view
@@ -118,6 +119,7 @@ export function StreamOverlayNotesPage() {
           <div key={i} className={i === 1 ? 'lg:order-3' : ''}>
             <div className="flex items-center gap-3">
               <h2 className="font-display text-3xl uppercase tracking-wide">{p.name || `Player ${i + 1}`}</h2>
+              {card && <DqBadge playerId={card.players[i].playerId} />}
               <span className="text-lg text-gray-600 tabular-nums">{p.record}</span>
               <span className="flex gap-1">{p.inks.map(ink => <InkIcon key={ink} color={ink} size={22} />)}</span>
             </div>

@@ -7,7 +7,7 @@
 ALTER TABLE public.tournament_history_standings
   ADD COLUMN IF NOT EXISTS disqualified boolean NOT NULL DEFAULT false;
 
--- The pairing-badges lookup: which of these players has a disqualification.
+-- The disqualified-players read: every player with a disqualification.
 CREATE INDEX IF NOT EXISTS tournament_history_standings_disqualified_idx
   ON public.tournament_history_standings (rph_player_id)
   WHERE disqualified;

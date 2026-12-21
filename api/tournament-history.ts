@@ -32,7 +32,7 @@ import {
   getPairBestRank,
   setBestOfPrizing,
   setStandingDisqualified,
-  listDisqualifiedPlayerIds,
+  countDisqualifications,
   getMajorParents,
   recomputeRatings,
   getTopRatings,
@@ -646,14 +646,14 @@ async function handleDisqualify(req: VercelRequest, res: VercelResponse) {
   }
 }
 
-// Public: the ids of every player marked disqualified, for the DQ tag beside
+// Public: each disqualified player's id and count of events, for the DQ tag beside
 // a player on the live pages. Purged by a mark through the `player` tag.
 async function handleDisqualifiedPlayers(_req: VercelRequest, res: VercelResponse) {
   try {
-    const playerIds = await listDisqualifiedPlayerIds()
+    const counts = await countDisqualifications()
     res.setHeader('Cache-Control', PUBLIC_CACHE)
     res.setHeader('Vercel-Cache-Tag', PLAYER_CACHE_TAG)
-    return res.status(200).json({ playerIds })
+    return res.status(200).json({ counts })
   } catch (err) {
     console.error('tournament-history disqualified-players failed:', err instanceof Error ? err.message : err)
     return res.status(500).json({ error: 'Failed to load disqualified players' })

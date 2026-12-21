@@ -10,7 +10,7 @@ import { buildCardIndex, deckCardEntries } from '../lib/cardAnalysis'
 import { useCards } from '../hooks/useCards'
 import { CardGrid } from '../components/CardGrid'
 import { ordinal } from '../lib/resultsArchive'
-import { DqBadge } from '../components/PlayerTags'
+import { useDisqualifiedPlayers } from '../hooks/useDisqualifiedPlayers'
 import { InkIcon } from '../components/InkIcons'
 
 // Caster notes for one stream table: the same public row the OBS view
@@ -34,6 +34,7 @@ export function StreamOverlayNotesPage() {
   const [searchParams] = useSearchParams()
   const tableId = searchParams.get('table') ?? ''
   const id1 = searchParams.get('p1')
+  const disqualifications = useDisqualifiedPlayers()
   const id2 = searchParams.get('p2')
   const matchup = Boolean(!tableId && id1 && id2)
   const [row, setRow] = useState(null)
@@ -119,13 +120,15 @@ export function StreamOverlayNotesPage() {
           <div key={i} className={i === 1 ? 'lg:order-3' : ''}>
             <div className="flex items-center gap-3">
               <h2 className="font-display text-3xl uppercase tracking-wide">{p.name || `Player ${i + 1}`}</h2>
-              {card && <DqBadge playerId={card.players[i].playerId} />}
               <span className="text-lg text-gray-600 tabular-nums">{p.record}</span>
               <span className="flex gap-1">{p.inks.map(ink => <InkIcon key={ink} color={ink} size={22} />)}</span>
             </div>
             {card && (
               <div className="text-sm text-gray-600">
                 {card.players[i].majorsPlayed} majors · {card.players[i].dlcs} DLC{card.players[i].dlcs === 1 ? '' : 's'} · {card.players[i].championships} championship{card.players[i].championships === 1 ? '' : 's'} · {card.players[i].topCutCount} top cut{card.players[i].topCutCount === 1 ? '' : 's'} · {card.players[i].dayTwoCount} Day 2{card.players[i].dayTwoCount === 1 ? '' : 's'}
+                {disqualifications?.has(String(card.players[i].playerId)) && (
+                  <span className="text-red-700"> · {disqualifications.get(String(card.players[i].playerId))} disqualification{disqualifications.get(String(card.players[i].playerId)) === 1 ? '' : 's'}</span>
+                )}
               </div>
             )}
 

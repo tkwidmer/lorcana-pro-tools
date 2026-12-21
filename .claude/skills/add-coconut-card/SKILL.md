@@ -1,6 +1,6 @@
 ---
 name: add-coconut-card
-description: Add a new [Format Coconut] card: art, data, duels.ink id, and the counts in tests and docs that silently fail. Use when the user says "add this coconut card" or shares new Coconut card art.
+description: Add a new [Format Coconut] card or sync the set with Nathan Trippe's Drive folder: art, data, duels.ink id, and the counts in tests and docs that silently fail. Use when the user says "add this coconut card", "update the coconut cards", mentions a Coconut buff or nerf, or shares new Coconut card art.
 ---
 
 # Add a [Format Coconut] card
@@ -12,6 +12,35 @@ but there are four hardcoded counts that break if you miss them, and two
 fields you must verify rather than read off the art.
 
 Read `docs/agents/coconut.md` first if you haven't this session.
+
+## Syncing the set ("update the coconut cards")
+
+When the user asks for an update without naming cards, or says some were
+buffed or nerfed, do not go by their memory of which. Diff the print sheet
+against the repo:
+
+```bash
+pip install -q pymupdf pillow
+python3 .claude/skills/add-coconut-card/sync.py <scratch dir>
+```
+
+It downloads the sheet, pairs front N with the card whose `duelsId` is
+`coconut-0NN`, and prints `same`, `CHANGED` or `NEW` for each:
+
+1. **CHANGED**: read `<scratch dir>/<id>.png` (old rules text above the new)
+   and rewrite that card's `ability` from it (step 4). A face can change with
+   its text intact (a re-crop), which needs the new image and no data edit.
+   Rerun with `--write` to copy the changed faces in.
+2. **NEW**: read `<scratch dir>/new-<NN>.jpg` and take that card through
+   steps 1 to 7. The file is already the 750x1050 JPEG to copy in step 3.
+3. Rerun the script: every line must say `same`. Then steps 7 to 9.
+
+Tell the user every card that changed, with its old and new text: they asked
+because they could not remember the list.
+
+A card in the "Individual Coconuts" folder but not on the sheet, or on
+duels.ink but in neither (it runs ahead of the art), is one the script cannot
+see. List that folder as shown below and compare the count.
 
 ## What you need from the user
 
@@ -97,7 +126,7 @@ const id = fullName.toLowerCase()
 
 Check the result against `public/coconut-cards/` — every existing card's id is
 this function applied to its `baseFullName`, so if yours doesn't round-trip for
-the current 25, the rule has drifted and the filename will be wrong.
+every current card, the rule has drifted and the filename will be wrong.
 
 ### 3. Save the art
 
@@ -119,7 +148,11 @@ sheet's own faces were produced. Swap in the sheet's copy once it ships. If the 
 already JPEG at the right size, copy it byte-for-byte rather than re-encoding.
 
 Reject a face stamped **"FOR BETA TEST ONLY"** or obviously greyed out — that's
-an older revision. The current faces are full colour with no watermark.
+an older revision. The current faces are full colour with no watermark. The
+exception is when the user hands you one as a stand-in for a card whose full
+art is not out (Scrooge McDuck was added this way): use it, say so in a
+comment on the entry, and `sync.py` will flag it CHANGED once the sheet has
+the real face.
 
 ### 4. Transcribe the printed ability
 
@@ -199,11 +232,11 @@ These are the easy ones to miss:
 
 | File | What |
 |---|---|
-| `src/lib/__tests__/coconutFormat.test.js` | `expect(COCONUT_CARDS.length).toBe(25)` |
-| `src/lib/__tests__/coconutDecklistText.test.js` | the two `toBe(29)` duels.ink id assertions — only if you set a `duelsId` |
-| `docs/agents/coconut.md` | "all 25", "25 beta Coconut cards", "so all 25 are bundled", "Add all 25" |
+| `src/lib/__tests__/coconutFormat.test.js` | `expect(COCONUT_CARDS.length).toBe(31)` |
+| `src/lib/__tests__/coconutDecklistText.test.js` | the two `toBe(31)` duels.ink id assertions — only if you set a `duelsId` |
+| `docs/agents/coconut.md` | "All 31 cards", "the 31 beta Coconut cards", "so all 31 are bundled", "Add all 31" |
 
-Also refresh that doc's "catalog runs to `coconut-029`" line.
+Also refresh that doc's "catalog runs to `coconut-031`" line.
 
 ### 8. Verify
 

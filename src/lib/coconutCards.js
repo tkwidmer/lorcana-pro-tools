@@ -34,7 +34,7 @@ export const COCONUT_CARDS = [
     baseFullName: 'Pocahontas - Peacekeeper',
     inks: ['amber'],
     duelsId: 'coconut-017',
-    ability: "Once during your turn, you may choose a character. Until the start of your next turn, they get +1 ◇ and can't challenge and must quest if able.",
+    ability: "At the end of your turn, if none of your characters challenged this turn and 1 or more quested this turn, chosen opposing character gains Adventurous until the start of your next turn and you gain 1 ◇. (They can't challenge and must quest each turn if able.)",
   },
   {
     id: 'stitch-rock-star',
@@ -161,7 +161,7 @@ export const COCONUT_CARDS = [
     baseFullName: 'John Silver - Greedy Treasure Seeker',
     inks: ['steel'],
     duelsId: 'coconut-013',
-    ability: 'Each of your locations gains Resist +1 for each character there.',
+    ability: "Once during your turn, whenever a character quests while at a location, you may discard your hand. If you do, draw cards equal to that character's ◇.",
   },
   {
     id: 'scar-finally-king',
@@ -192,7 +192,7 @@ export const COCONUT_CARDS = [
     baseFullName: 'Aladdin & Genie - Mischievous Pals',
     inks: ['amethyst', 'emerald'],
     duelsId: 'coconut-023',
-    ability: "Whenever you draw a card during your turn, if it's the third card you drew this turn, gain 2 lore.",
+    ability: "During your turn, whenever you draw a card, if it's the third card you drew this turn, gain 1 lore. If you have a character named Aladdin and a character named Genie in play, gain 2 lore instead.",
   },
   {
     id: 'belle-and-beast-certain-as-the-sun',
@@ -282,7 +282,27 @@ export const COCONUT_CARDS = [
     baseFullName: 'Judy Hopps - Uncovering Clues',
     inks: ['sapphire'],
     duelsId: 'coconut-029',
-    ability: 'Whenever one of your Detective characters quests, you may pay 2 ink to put the top card of your deck into your inkwell facedown and exerted.',
+    ability: 'Whenever you play a Detective character, you may look at the top card of your deck. Put it on either the top or the bottom of your deck.',
+  },
+  {
+    id: 'maui-half-shark',
+    name: 'Maui',
+    version: 'Half-Shark',
+    baseFullName: 'Maui - Half-Shark',
+    inks: ['ruby'],
+    duelsId: 'coconut-030',
+    ability: 'During your turn, you pay 1 ink less for the first action with cost 4 or more you play.',
+  },
+  {
+    // Placeholder face: the greyscale "FOR BETA TEST ONLY" print, until the
+    // full-art one is on the print sheet (sync.py will then report it CHANGED).
+    id: 'scrooge-mcduck-reformed-ebenezer',
+    name: 'Scrooge McDuck',
+    version: 'Reformed Ebenezer',
+    baseFullName: 'Scrooge McDuck - Reformed Ebenezer',
+    inks: ['sapphire'],
+    duelsId: 'coconut-031',
+    ability: 'If a player would put a facedown card from under a character or location into their discard, they may put it into their hand instead.',
   },
 ]
 

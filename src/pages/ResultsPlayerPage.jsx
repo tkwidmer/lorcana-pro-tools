@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { fetchArchivePlayer, fetchArchiveEventPlayer } from '../lib/tournamentHistoryApi'
+import { fetchArchivePlayer, fetchArchiveEventPlayer, SHOW_DISQUALIFICATIONS } from '../lib/tournamentHistoryApi'
 import { playerSummary, matchOutcome, formatEventDate, ordinal, formatRecord, formatRating, qualificationGroups } from '../lib/resultsArchive'
 import { useQualifications } from '../hooks/useQualifications'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -172,7 +172,7 @@ function PlayerView({ playerId }) {
   const { record, bestFinish, rivals, inkPairs } = summary
   // Inks are unknown (null) until a source fills them; hide the column until one does.
   const hasInks = inkPairs.length > 0
-  const disqualifications = data.events.filter((e) => e.disqualified).length
+  const disqualifications = SHOW_DISQUALIFICATIONS ? data.events.filter((e) => e.disqualified).length : 0
   return (
     <div className="w-full px-6 py-8">
       <PageHeader
@@ -288,7 +288,7 @@ function PlayerView({ playerId }) {
                     <td className="py-2 space-x-1 whitespace-nowrap">
                       {e.madeTopCut && <Badge>Top cut</Badge>}
                       {e.wonBestOf && <Badge>Best Of</Badge>}
-                      {e.disqualified && <Badge tone="alert">Disqualified</Badge>}
+                      {SHOW_DISQUALIFICATIONS && e.disqualified && <Badge tone="alert">Disqualified</Badge>}
                     </td>
                   </tr>
                   {open === e.eventId && (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchRatings, searchRatings } from '../lib/tournamentHistoryApi'
+import { fetchRatings, searchRatings, SHOW_DISQUALIFICATIONS } from '../lib/tournamentHistoryApi'
 import { formatEventDate, formatRating, formatRecord, ratingDelta } from '../lib/resultsArchive'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Card } from '../components/ui/Card'
@@ -60,7 +60,7 @@ export function ResultsRatingsPage() {
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500">
         <Link to="/results" className="hover:underline">← All results</Link>
         <Link to="/results/qualifications" className="hover:underline">Qualified players</Link>
-        <Link to="/results/disqualifications" className="hover:underline">Disqualified players</Link>
+        {SHOW_DISQUALIFICATIONS && <Link to="/results/disqualifications" className="hover:underline">Disqualified players</Link>}
       </div>
 
       <p className="text-sm text-gray-500 my-6 max-w-3xl">

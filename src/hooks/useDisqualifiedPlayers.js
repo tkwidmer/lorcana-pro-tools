@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchDisqualifiedPlayers } from '../lib/tournamentHistoryApi'
+import { fetchDisqualifiedPlayers, SHOW_DISQUALIFICATIONS } from '../lib/tournamentHistoryApi'
 
 // A Map of player id to the Play Hub ids of the archived events they were
 // marked disqualified from: one public read per page load, shared by every DqBadge
@@ -11,7 +11,7 @@ let request = null
 export function useDisqualifiedPlayers() {
   const [map, setMap] = useState(players)
   useEffect(() => {
-    if (players) return
+    if (!SHOW_DISQUALIFICATIONS || players) return
     request ??= fetchDisqualifiedPlayers().then((r) => (players = new Map(Object.entries(r.players))))
     let live = true
     request.then((s) => { if (live) setMap(s) }).catch((err) => console.error('Failed to load disqualified players:', err))

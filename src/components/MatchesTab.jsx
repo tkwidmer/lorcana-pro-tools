@@ -10,7 +10,7 @@ import { Link } from 'react-router-dom'
 import { Input } from './ui/Field'
 import { Badge } from './ui/Badge'
 import { InkIcons } from './InkIcons'
-import { FavoriteStar, TeamBadge, WorldsBadge, DqBadge } from './PlayerTags'
+import { FavoriteStar, TeamBadge, QualBadges, DqBadge } from './PlayerTags'
 import { pairKeyOf } from '../lib/tournamentHistoryApi'
 import { inksOfRelationship } from '../lib/tournamentInks'
 import { scoutedBy } from '../lib/scoutedInks'
@@ -275,7 +275,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                                     {p1.user_event_status.best_identifier}
                                   </Link>
                                 ) : '—'}
-                                {p1 && <WorldsBadge playerId={p1.player.id} eventId={currentEventId} />}
+                                {p1 && <QualBadges playerId={p1.player.id} eventId={currentEventId} />}
                                 {p1 && inkMark(p1, 'ml-1')}
                               </span>
                             </td>
@@ -293,7 +293,7 @@ export function MatchesTab({ allMatches, matchesLoading, notesPathFor, favorites
                             <td className="px-4 py-2.5 text-right max-sm:col-start-2 max-sm:row-start-2 max-sm:text-left">
                               <span className={`inline-flex items-center justify-end gap-1 font-medium max-sm:flex-row-reverse ${p2Won ? 'text-green-700' : isDraw ? 'text-gray-700' : 'text-gray-400'}`}>
                                 {p2 && !isBye && inkMark(p2, 'mr-1')}
-                                {p2 && !isBye && <WorldsBadge playerId={p2.player.id} eventId={currentEventId} />}
+                                {p2 && !isBye && <QualBadges playerId={p2.player.id} eventId={currentEventId} />}
                                 {p2 ? (
                                   <Link to={`/results/players/${p2.player.id}`} className="hover:underline">
                                     {p2.user_event_status.best_identifier}

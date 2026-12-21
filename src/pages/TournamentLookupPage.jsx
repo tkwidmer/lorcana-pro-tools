@@ -26,7 +26,7 @@ import { MyStanding } from '../components/MyStanding'
 import { TrackedActivity } from '../components/TrackedActivity'
 import { EliminationBracket } from '../components/EliminationBracket'
 import { MatchesTab } from '../components/MatchesTab'
-import { FavoriteStar, TeamBadge, WorldsBadge, DqBadge } from '../components/PlayerTags'
+import { FavoriteStar, TeamBadge, QualBadges, DqBadge } from '../components/PlayerTags'
 import { usePairingBadges } from '../hooks/usePairingBadges'
 import { fetchTeams } from '../lib/tournamentHistoryApi'
 import { teamLiveSummary, teamsAtEvent, topTeamsByBestPlacement } from '../lib/teams'
@@ -172,7 +172,7 @@ function RosterTable({ entries, favorites, team, toggleFavorite, onSelectPlayer,
                     >
                       {entry.user_event_status.best_identifier}
                     </Link>
-                    <WorldsBadge playerId={entry.player.id} eventId={eventId} />
+                    <QualBadges playerId={entry.player.id} eventId={eventId} />
                     <DqBadge playerId={entry.player.id} eventId={eventId} />
                     <InkIcons colors={inksById?.get(String(entry.player.id))} size={16} />
                     {dropped && (
@@ -968,7 +968,7 @@ export function TournamentLookupPage() {
                               >
                                 {entry.user_event_status.best_identifier}
                               </Link>
-                              <WorldsBadge playerId={entry.player.id} eventId={currentEventId} />
+                              <QualBadges playerId={entry.player.id} eventId={currentEventId} />
                               <DqBadge playerId={entry.player.id} eventId={currentEventId} />
                               <InkIcons colors={inksById.get(String(entry.player.id))} size={16}
                                 className={rawInksById.has(String(entry.player.id)) ? '' : 'rounded-full border border-dashed border-gray-400 px-1 py-0.5'} />
@@ -1349,7 +1349,7 @@ export function TournamentLookupPage() {
                     onToggle={() => toggleFavorite(player.player.id, player.user_event_status.best_identifier)}
                   />
                   {team[String(player.player.id)] && <TeamBadge />}
-                  <WorldsBadge playerId={player.player.id} eventId={currentEventId} />
+                  <QualBadges playerId={player.player.id} eventId={currentEventId} />
                   <DqBadge playerId={player.player.id} eventId={currentEventId} />
                 </h2>
                 <p className="text-sm text-gray-500 mt-1">

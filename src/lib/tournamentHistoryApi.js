@@ -130,6 +130,11 @@ export async function setStandingDisqualified(eventId, playerId, on) {
   })
 }
 
+// Public: { qualifications }, every championship and Worlds invite earned at the season's DLCs and CCQs.
+export async function fetchQualifications() {
+  return publicFetch('?endpoint=qualifications')
+}
+
 // Public: { players }, the Play Hub ids of the archived events each disqualified player was disqualified from, by player id.
 export async function fetchDisqualifiedPlayers() {
   return publicFetch('?endpoint=disqualified-players')

@@ -155,4 +155,4 @@ Scheduled GitHub Actions: `tournament-tracker-tick.yml` and `metafy-reconcile-ti
 
 ### Ink icons
 
-`public/ink/{amber,amethyst,emerald,ruby,sapphire,steel}.png`, rendered through `components/InkIcons.jsx` or a direct `<img>`; normalize raw color strings with `resolveColors()` first. `public/ink/pairs/<ink>-<ink>.png` holds the 15 two-ink pairs as one half-and-half icon each (the first ink's left half, the second's right; inks in `resolveColors()` order, so `resolveColors(inks).join('-')` is the file name; 1200px, amethyst's frame fitted to the others'). Nothing renders them yet.
+`public/ink/{amber,amethyst,emerald,ruby,sapphire,steel}.png` (1800px, one shared frame; amethyst's source art is 1200px with a larger frame and is fitted to the others'), rendered through `components/InkIcons.jsx` or a direct `<img>`; normalize raw color strings with `resolveColors()` first. `public/ink/pairs/<ink>-<ink>.png` holds the 15 two-ink pairs as one half-and-half icon each (the first ink's left half, the second's right; inks in `resolveColors()` order, so `resolveColors(inks).join('-')` is the file name; 1200px, cut from the six icons). Nothing renders them yet.

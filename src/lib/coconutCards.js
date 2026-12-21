@@ -293,6 +293,17 @@ export const COCONUT_CARDS = [
     duelsId: 'coconut-030',
     ability: 'During your turn, you pay 1 ink less for the first action with cost 4 or more you play.',
   },
+  {
+    // Placeholder face: the greyscale "FOR BETA TEST ONLY" print, until the
+    // full-art one is on the print sheet (sync.py will then report it CHANGED).
+    id: 'scrooge-mcduck-reformed-ebenezer',
+    name: 'Scrooge McDuck',
+    version: 'Reformed Ebenezer',
+    baseFullName: 'Scrooge McDuck - Reformed Ebenezer',
+    inks: ['sapphire'],
+    duelsId: 'coconut-031',
+    ability: 'If a player would put a facedown card from under a character or location into their discard, they may put it into their hand instead.',
+  },
 ]
 
 // Real beta [Format Coconut] card art, bundled locally rather than fetched from

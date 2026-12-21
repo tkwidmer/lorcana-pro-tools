@@ -134,8 +134,8 @@ describe('duels.ink interop', () => {
 
   it('gives every duels.ink-carried card a distinct coconut-NNN id', () => {
     const ids = COCONUT_CARDS.map(c => c.duelsId).filter(Boolean)
-    expect(ids.length).toBe(30)
-    expect(new Set(ids).size).toBe(30)
+    expect(ids.length).toBe(31)
+    expect(new Set(ids).size).toBe(31)
     for (const id of ids) expect(id).toMatch(/^coconut-\d{3}$/)
   })
 })

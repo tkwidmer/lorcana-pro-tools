@@ -148,7 +148,11 @@ sheet's own faces were produced. Swap in the sheet's copy once it ships. If the 
 already JPEG at the right size, copy it byte-for-byte rather than re-encoding.
 
 Reject a face stamped **"FOR BETA TEST ONLY"** or obviously greyed out — that's
-an older revision. The current faces are full colour with no watermark.
+an older revision. The current faces are full colour with no watermark. The
+exception is when the user hands you one as a stand-in for a card whose full
+art is not out (Scrooge McDuck was added this way): use it, say so in a
+comment on the entry, and `sync.py` will flag it CHANGED once the sheet has
+the real face.
 
 ### 4. Transcribe the printed ability
 
@@ -228,9 +232,9 @@ These are the easy ones to miss:
 
 | File | What |
 |---|---|
-| `src/lib/__tests__/coconutFormat.test.js` | `expect(COCONUT_CARDS.length).toBe(30)` |
-| `src/lib/__tests__/coconutDecklistText.test.js` | the two `toBe(30)` duels.ink id assertions — only if you set a `duelsId` |
-| `docs/agents/coconut.md` | "All 30 cards", "the 30 beta Coconut cards", "so all 30 are bundled", "Add all 30" |
+| `src/lib/__tests__/coconutFormat.test.js` | `expect(COCONUT_CARDS.length).toBe(31)` |
+| `src/lib/__tests__/coconutDecklistText.test.js` | the two `toBe(31)` duels.ink id assertions — only if you set a `duelsId` |
+| `docs/agents/coconut.md` | "All 31 cards", "the 31 beta Coconut cards", "so all 31 are bundled", "Add all 31" |
 
 Also refresh that doc's "catalog runs to `coconut-031`" line.
 

@@ -274,15 +274,15 @@ export async function setStandingDisqualified(eventDbId: string, playerId: strin
   return data.length > 0
 }
 
-// How many archived events each disqualified player was disqualified from.
-export async function countDisqualifications(): Promise<Record<string, number>> {
+// The archived events (Play Hub ids) each disqualified player was disqualified from.
+export async function listDisqualifications(): Promise<Record<string, string[]>> {
   const supabase = getSupabaseServiceClient()
-  const rows = await fetchAllRanges<{ rph_player_id: string }>(() =>
-    supabase.from('tournament_history_standings').select('rph_player_id').eq('disqualified', true).order('id')
+  const rows = await fetchAllRanges<{ rph_player_id: string; event: { rph_event_id: string } }>(() =>
+    supabase.from('tournament_history_standings').select('rph_player_id, event:tournament_history_events!inner(rph_event_id)').eq('disqualified', true).order('id')
   )
-  const counts: Record<string, number> = {}
-  for (const r of rows) counts[r.rph_player_id] = (counts[r.rph_player_id] ?? 0) + 1
-  return counts
+  const players: Record<string, string[]> = {}
+  for (const r of rows) (players[r.rph_player_id] ??= []).push(r.event.rph_event_id)
+  return players
 }
 
 export const NOTABLE_EVENT_TIERS = ['challenge_championship', 'challenge']

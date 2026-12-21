@@ -32,13 +32,15 @@ export function TeamBadge({ className = '' }) {
   )
 }
 
-// A player an admin marked disqualified from an archived event. The fact
-// only: which event is on their results page, and no reason is recorded.
-export function DqBadge({ playerId, className = '' }) {
-  if (!useDisqualifiedPlayers()?.has(String(playerId))) return null
+// A player an admin marked disqualified in the archive. The fact only: no
+// reason is recorded. With `eventId` (standings) it shows only for a
+// disqualification at that event; without (pairings) for one at any event.
+export function DqBadge({ playerId, eventId, className = '' }) {
+  const events = useDisqualifiedPlayers()?.get(String(playerId))
+  if (!events || (eventId && !events.includes(String(eventId)))) return null
   return (
     <span
-      title="Disqualified from a past event (see their results page)"
+      title={eventId ? 'Disqualified from this event' : 'Disqualified from an event (see their results page)'}
       className={`shrink-0 rounded-sm bg-red-50 px-1 text-xs font-bold uppercase leading-4 tracking-wide text-red-700 ${className}`}
     >
       DQ

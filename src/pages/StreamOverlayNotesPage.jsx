@@ -127,7 +127,7 @@ export function StreamOverlayNotesPage() {
               <div className="text-sm text-gray-600">
                 {card.players[i].majorsPlayed} majors · {card.players[i].dlcs} DLC{card.players[i].dlcs === 1 ? '' : 's'} · {card.players[i].championships} championship{card.players[i].championships === 1 ? '' : 's'} · {card.players[i].topCutCount} top cut{card.players[i].topCutCount === 1 ? '' : 's'} · {card.players[i].dayTwoCount} Day 2{card.players[i].dayTwoCount === 1 ? '' : 's'}
                 {disqualifications?.has(String(card.players[i].playerId)) && (
-                  <span className="text-red-700"> · {disqualifications.get(String(card.players[i].playerId))} disqualification{disqualifications.get(String(card.players[i].playerId)) === 1 ? '' : 's'}</span>
+                  <span className="text-red-700"> · {disqualifications.get(String(card.players[i].playerId)).length} disqualification{disqualifications.get(String(card.players[i].playerId)).length === 1 ? '' : 's'}</span>
                 )}
               </div>
             )}

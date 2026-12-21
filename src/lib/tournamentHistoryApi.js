@@ -130,7 +130,7 @@ export async function setStandingDisqualified(eventId, playerId, on) {
   })
 }
 
-// Public: { counts }, the number of archived events each disqualified player was disqualified from, by player id.
+// Public: { players }, the Play Hub ids of the archived events each disqualified player was disqualified from, by player id.
 export async function fetchDisqualifiedPlayers() {
   return publicFetch('?endpoint=disqualified-players')
 }

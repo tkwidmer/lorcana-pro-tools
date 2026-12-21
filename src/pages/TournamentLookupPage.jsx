@@ -173,7 +173,7 @@ function RosterTable({ entries, favorites, team, toggleFavorite, onSelectPlayer,
                       {entry.user_event_status.best_identifier}
                     </Link>
                     <WorldsBadge playerId={entry.player.id} eventId={eventId} />
-                    <DqBadge playerId={entry.player.id} />
+                    <DqBadge playerId={entry.player.id} eventId={eventId} />
                     <InkIcons colors={inksById?.get(String(entry.player.id))} size={16} />
                     {dropped && (
                       <span className="text-xs text-gray-400 font-normal">dropped</span>
@@ -969,7 +969,7 @@ export function TournamentLookupPage() {
                                 {entry.user_event_status.best_identifier}
                               </Link>
                               <WorldsBadge playerId={entry.player.id} eventId={currentEventId} />
-                              <DqBadge playerId={entry.player.id} />
+                              <DqBadge playerId={entry.player.id} eventId={currentEventId} />
                               <InkIcons colors={inksById.get(String(entry.player.id))} size={16}
                                 className={rawInksById.has(String(entry.player.id)) ? '' : 'rounded-full border border-dashed border-gray-400 px-1 py-0.5'} />
                               {dropped && (
@@ -1350,7 +1350,7 @@ export function TournamentLookupPage() {
                   />
                   {team[String(player.player.id)] && <TeamBadge />}
                   <WorldsBadge playerId={player.player.id} eventId={currentEventId} />
-                  <DqBadge playerId={player.player.id} />
+                  <DqBadge playerId={player.player.id} eventId={currentEventId} />
                 </h2>
                 <p className="text-sm text-gray-500 mt-1">
                   Rank #{tiebreakers.rank} of {allStandings?.length}

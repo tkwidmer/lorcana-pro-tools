@@ -95,7 +95,7 @@ export function StockDecksPage() {
             {pairs.map(pair => (
               <section key={pair.key}>
                 <h2 className="flex items-center gap-2 font-display text-xl uppercase tracking-wide text-gray-900 mb-3">
-                  <InkIcons colors={pair.colors} size={24} />
+                  <InkIcons colors={pair.colors} size={32} pair />
                   {pair.colors.map(capitalize).join(' / ')}
                 </h2>
                 <div className="grid gap-4 max-sm:gap-2 md:grid-cols-2 xl:grid-cols-3">

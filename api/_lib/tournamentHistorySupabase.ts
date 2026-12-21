@@ -188,7 +188,7 @@ export async function getPlayerHistory(rphPlayerId: string) {
   const { data, error } = await supabase
     .from('tournament_history_standings')
     .select(
-      'player_name, rank, match_points, record, made_top_cut, made_day_two, inks, event:tournament_history_events(rph_event_id, event_name, event_date, store_name, top_cut_size, starting_player_count, gameplay_format, event_tier, event_url, best_of_prizing)'
+      'player_name, rank, match_points, record, made_top_cut, made_day_two, inks, disqualified, event:tournament_history_events(rph_event_id, event_name, event_date, store_name, top_cut_size, starting_player_count, gameplay_format, event_tier, event_url, best_of_prizing)'
     )
     .eq('rph_player_id', rphPlayerId)
 
@@ -260,10 +260,25 @@ export async function getAllImportedEventIds(): Promise<Set<string>> {
 // Deliberately excludes 'lcq' (Last Chance Qualifier) — common enough to
 // make the badge meaningless once the archive fills up.
 // TODO(worlds): add 'worlds' once its UUID is known.
+// Marks (or unmarks) a player as disqualified from an event. False when the
+// player has no standing there.
+export async function setStandingDisqualified(eventDbId: string, playerId: string, on: boolean): Promise<boolean> {
+  const supabase = getSupabaseServiceClient()
+  const { data, error } = await supabase
+    .from('tournament_history_standings')
+    .update({ disqualified: on })
+    .eq('event_id', eventDbId)
+    .eq('rph_player_id', playerId)
+    .select('id')
+  if (error) throw error
+  return data.length > 0
+}
+
 export const NOTABLE_EVENT_TIERS = ['challenge_championship', 'challenge']
 
 // Batched lookup for "Notable Pairing Badges": which of the given players
-// have made top cut at a notable-tier event (pedigree), and which of the
+// have made top cut at a notable-tier event (pedigree), which were marked
+// disqualified from any imported event (disqualified), and which of the
 // given pairs have met before in any imported event (rivalry). Response is
 // sparse — callers should treat a missing key as false.
 //
@@ -279,7 +294,7 @@ export async function getPairingBadges(playerIds: string[], pairKeys: string[], 
     .in('player_pair', pairKeys)
   if (excludeRphEventId) rivalryQuery = rivalryQuery.neq('event.rph_event_id', excludeRphEventId)
 
-  const [pedigreeResult, rivalryResult] = await Promise.all([
+  const [pedigreeResult, rivalryResult, disqualifiedResult] = await Promise.all([
     playerIds.length === 0
       ? Promise.resolve({ data: [], error: null })
       : supabase
@@ -289,9 +304,13 @@ export async function getPairingBadges(playerIds: string[], pairKeys: string[], 
           .eq('made_top_cut', true)
           .in('event.event_tier', NOTABLE_EVENT_TIERS),
     pairKeys.length === 0 ? Promise.resolve({ data: [], error: null }) : rivalryQuery,
+    playerIds.length === 0
+      ? Promise.resolve({ data: [], error: null })
+      : supabase.from('tournament_history_standings').select('rph_player_id').in('rph_player_id', playerIds).eq('disqualified', true),
   ])
   if (pedigreeResult.error) throw pedigreeResult.error
   if (rivalryResult.error) throw rivalryResult.error
+  if (disqualifiedResult.error) throw disqualifiedResult.error
 
   const pedigree: Record<string, true> = {}
   for (const row of pedigreeResult.data ?? []) pedigree[(row as any).rph_player_id] = true
@@ -299,7 +318,9 @@ export async function getPairingBadges(playerIds: string[], pairKeys: string[], 
   for (const row of rivalryResult.data ?? []) {
     if ((row as any).player_pair) rivalry[(row as any).player_pair] = true
   }
-  return { pedigree, rivalry }
+  const disqualified: Record<string, true> = {}
+  for (const row of disqualifiedResult.data ?? []) disqualified[(row as any).rph_player_id] = true
+  return { pedigree, rivalry, disqualified }
 }
 
 export async function listRecentImports(limit = 20) {
@@ -375,7 +396,7 @@ export function getEventStandings(eventDbId: string) {
   return fetchAllRanges<any>(() =>
     supabase
       .from('tournament_history_standings')
-      .select('rph_player_id, player_name, rank, match_points, record, made_top_cut, made_day_two, inks')
+      .select('rph_player_id, player_name, rank, match_points, record, made_top_cut, made_day_two, inks, disqualified')
       .eq('event_id', eventDbId)
       .order('rank', { ascending: true, nullsFirst: false })
       .order('id') // stable order across .range() pages

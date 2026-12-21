@@ -121,6 +121,15 @@ export async function setEventBestOfPrizing(eventId, on) {
   })
 }
 
+// Admin: mark or unmark a player as disqualified from an archived event.
+export async function setStandingDisqualified(eventId, playerId, on) {
+  return apiFetch('?endpoint=disqualify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eventId, playerId, on }),
+  })
+}
+
 // Matches the server's generated `player_pair` column format (LEAST:GREATEST)
 // so client-computed pair keys always agree with the DB's — see
 // supabase/migrations/008_tournament_history.sql.

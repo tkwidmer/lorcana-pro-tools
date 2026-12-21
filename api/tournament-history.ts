@@ -31,6 +31,7 @@ import {
   getPlayerMatches,
   getPairBestRank,
   setBestOfPrizing,
+  setStandingDisqualified,
   getMajorParents,
   recomputeRatings,
   getTopRatings,
@@ -423,6 +424,7 @@ async function handleEvent(req: VercelRequest, res: VercelResponse) {
         madeTopCut: Boolean(s.made_top_cut),
         madeDayTwo: Boolean(s.made_day_two),
         inks: s.inks,
+        disqualified: Boolean(s.disqualified),
       })),
       bracket: bracketRows.map((m: any) => matchShape(m, eventId)),
     })
@@ -490,6 +492,7 @@ async function handlePlayer(req: VercelRequest, res: VercelResponse) {
       madeTopCut: Boolean(r.made_top_cut),
       inks: r.inks ?? null,
       wonBestOf: bestOf[i],
+      disqualified: Boolean(r.disqualified),
       topCutSize: r.event?.top_cut_size ?? null,
       startingPlayerCount: r.event?.starting_player_count ?? null,
     }))
@@ -620,6 +623,25 @@ async function handleBestOfPrizing(req: VercelRequest, res: VercelResponse) {
   } catch (err) {
     console.error('tournament-history best-of-prizing failed:', err instanceof Error ? err.message : err)
     return res.status(500).json({ error: 'Failed to save Best Of prizing' })
+  }
+}
+
+// Admin: mark or unmark a player as disqualified from an archived event.
+async function handleDisqualify(req: VercelRequest, res: VercelResponse) {
+  if (!(await requireAdmin(req, res))) return
+  const { eventId, playerId, on } = req.body ?? {}
+  if (typeof eventId !== 'string' || !ID_RE.test(eventId)) return res.status(400).json({ error: 'Invalid eventId' })
+  if (typeof playerId !== 'string' || !ID_RE.test(playerId)) return res.status(400).json({ error: 'Invalid playerId' })
+  if (typeof on !== 'boolean') return res.status(400).json({ error: 'on must be a boolean' })
+  try {
+    const row = await getEventByRphId(eventId)
+    if (!row) return res.status(404).json({ error: 'Event not found' })
+    if (!(await setStandingDisqualified(row.id, playerId, on))) return res.status(404).json({ error: 'Player not in this event' })
+    await dangerouslyDeleteByTag([eventCacheTag(eventId), PLAYER_CACHE_TAG])
+    return res.status(200).json({ disqualified: on })
+  } catch (err) {
+    console.error('tournament-history disqualify failed:', err instanceof Error ? err.message : err)
+    return res.status(500).json({ error: 'Failed to save disqualification' })
   }
 }
 
@@ -1011,7 +1033,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const endpoint = str(req.query.endpoint)
 
   const teamPost = endpoint && Object.hasOwn(TEAM_POST_ENDPOINTS, endpoint) ? TEAM_POST_ENDPOINTS[endpoint] : undefined
-  if (endpoint === 'import' || endpoint === 'recompute-ratings' || endpoint === 'ink-pairs' || endpoint === 'best-of-prizing' || teamPost) {
+  if (endpoint === 'import' || endpoint === 'recompute-ratings' || endpoint === 'ink-pairs' || endpoint === 'best-of-prizing' || endpoint === 'disqualify' || teamPost) {
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'POST')
       return res.status(405).json({ error: 'Method not allowed' })
@@ -1019,6 +1041,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (teamPost) return teamPost(req, res)
     if (endpoint === 'ink-pairs') return handleInkPairs(req, res)
     if (endpoint === 'best-of-prizing') return handleBestOfPrizing(req, res)
+    if (endpoint === 'disqualify') return handleDisqualify(req, res)
     return endpoint === 'import' ? handleImport(req, res) : handleRecomputeRatings(req, res)
   }
 

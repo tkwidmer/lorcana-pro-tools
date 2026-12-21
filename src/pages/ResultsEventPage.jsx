@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { fetchArchiveEvent, fetchArchiveEventMatches, uploadEventInkPairs, setEventBestOfPrizing } from '../lib/tournamentHistoryApi'
+import { fetchArchiveEvent, fetchArchiveEventMatches, uploadEventInkPairs, setEventBestOfPrizing, setStandingDisqualified } from '../lib/tournamentHistoryApi'
 import { useSupporter } from '../hooks/useSupporter'
 import { toBracketMatch, formatEventDate, archiveInkData } from '../lib/resultsArchive'
 import { EliminationBracket } from '../components/EliminationBracket'
@@ -244,6 +244,7 @@ function EventView({ eventId }) {
   const [tab, setTab] = useState('standings')
   const [filter, setFilter] = useState('')
   const { isAdmin } = useSupporter()
+  const [dqError, setDqError] = useState(null)
   // Every match of the event, loaded once, the first time an ink tab opens.
   const [matches, setMatches] = useState(null)
   const inkTab = INK_TABS.some(([key]) => key === tab)
@@ -276,6 +277,16 @@ function EventView({ eventId }) {
   const applyInks = (updates) => {
     const byId = new Map(updates.map((u) => [u.playerId, u.inks]))
     setData((d) => ({ ...d, standings: d.standings.map((s) => (byId.has(s.playerId) ? { ...s, inks: byId.get(s.playerId) } : s)) }))
+  }
+  // Admin: mark or unmark a disqualification; shown from the save's own response, like inks.
+  const toggleDisqualified = async (s) => {
+    setDqError(null)
+    try {
+      const { disqualified } = await setStandingDisqualified(eventId, s.playerId, !s.disqualified)
+      setData((d) => ({ ...d, standings: d.standings.map((row) => (row.playerId === s.playerId ? { ...row, disqualified } : row)) }))
+    } catch (err) {
+      setDqError(err.message)
+    }
   }
   const hasBracket = bracket.length > 0
   // Inks are unknown (null) until a source fills them; hide the column until one does.
@@ -357,12 +368,21 @@ function EventView({ eventId }) {
                     )}
                     <td className="py-1.5 pr-4 tabular-nums whitespace-nowrap">{s.record ?? '—'}</td>
                     <td className="py-1.5 pr-4 text-right tabular-nums">{s.matchPoints ?? '—'}</td>
-                    <td className="py-1.5 whitespace-nowrap">{s.madeTopCut && <Badge>Top cut</Badge>}</td>
+                    <td className="py-1.5 space-x-1 whitespace-nowrap">
+                      {s.madeTopCut && <Badge>Top cut</Badge>}
+                      {s.disqualified && <Badge tone="alert">Disqualified</Badge>}
+                      {isAdmin && (
+                        <button type="button" onClick={() => toggleDisqualified(s)} className="text-xs text-gray-400 hover:text-gray-900 hover:underline">
+                          {s.disqualified ? 'Clear DQ' : 'Mark DQ'}
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          {dqError && <p className="text-sm text-red-700 py-2">{dqError}</p>}
           {standings.length === 0 && <p className="text-sm text-gray-500 py-4">No players match.</p>}
         </Card>
       )}

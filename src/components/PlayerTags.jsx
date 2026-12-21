@@ -31,6 +31,19 @@ export function TeamBadge({ className = '' }) {
   )
 }
 
+// A player an admin marked disqualified from an archived event. The fact
+// only: which event is on their results page, and no reason is recorded.
+export function DqBadge({ className = '' }) {
+  return (
+    <span
+      title="Disqualified from a past event (see their results page)"
+      className={`shrink-0 rounded-sm bg-red-50 px-1 text-xs font-bold uppercase leading-4 tracking-wide text-red-700 ${className}`}
+    >
+      DQ
+    </span>
+  )
+}
+
 // A Worlds 2026 player, wherever they show up; left off at Worlds itself, where everyone is one.
 export function WorldsBadge({ playerId, eventId, className = '' }) {
   if (!WORLDS_2026_PLAYER_IDS.has(String(playerId)) || String(eventId) === WORLDS_EVENT_ID) return null

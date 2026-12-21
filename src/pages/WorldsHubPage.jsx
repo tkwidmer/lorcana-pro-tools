@@ -298,7 +298,7 @@ function DeckFieldTable({ decks, structure }) {
               <tr key={r.key} className="border-t border-gray-100">
                 <td className="px-4 py-2.5">
                   <span className="inline-flex items-center gap-2">
-                    <InkIcons colors={r.inks} size={18} />
+                    <InkIcons colors={r.inks} size={26} pair />
                     <span className="max-sm:hidden capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
                   </span>
                 </td>
@@ -363,7 +363,7 @@ function ArchetypeTable({ rows, total, structure, showWinRate }) {
             <tr key={r.key} className="border-t border-gray-100">
               <td className="px-4 py-2.5">
                 <span className="inline-flex items-center gap-2">
-                  <InkIcons colors={r.inks} size={18} />
+                  <InkIcons colors={r.inks} size={26} pair />
                   {r.name
                     ? <span className="text-gray-900 font-medium">{r.name}</span>
                     : <span className="text-gray-500"><span className="capitalize">{r.inks.join('/')}</span>, no archetype</span>}
@@ -405,7 +405,7 @@ function ArchetypeMatrix({ rows, cells, showWinRate, structure }) {
                   <div className="flex flex-col items-center gap-1.5">
                     {/* Rotated a quarter turn left, so the name reads upward. */}
                     <span className={`[writing-mode:vertical-rl] rotate-180 whitespace-nowrap ${c.name ? 'text-gray-900 font-medium' : 'text-gray-500'}`}>{label(c)}</span>
-                    <InkIcons colors={c.inks} size={14} className="justify-center" />
+                    <InkIcons colors={c.inks} size={22} pair className="justify-center" />
                   </div>
                 </th>
               ))}
@@ -416,7 +416,7 @@ function ArchetypeMatrix({ rows, cells, showWinRate, structure }) {
               <tr key={row.key}>
                 <th className="px-2 py-1 text-left font-normal whitespace-nowrap">
                   <span className="inline-flex items-center gap-1.5">
-                    <InkIcons colors={row.inks} size={16} />
+                    <InkIcons colors={row.inks} size={24} pair />
                     <span className={row.name ? 'text-gray-900 font-medium' : 'text-gray-500'}>{label(row)}</span>
                     <span className="font-mono text-gray-400">{row.players}</span>
                   </span>

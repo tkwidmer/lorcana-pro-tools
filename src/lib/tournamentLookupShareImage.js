@@ -7,7 +7,7 @@ import { topCutLabel } from './bracket'
 import { inkPairMeta, inkPairMatrix, winRate, playerInks, bestOfRows, bestRankByPair } from './tournamentInks'
 import { ordinal } from './resultsArchive'
 import { teamInitials } from './teams'
-import { INK_2, LINE, PAPER, MUTED, FORGE, WIN, LOSS, DISPLAY, SANS, INK_FILL, layout, loadImage, loadAssets, newCanvas, text, fitText, drawHeader as brandHeader, drawFooter as brandFooter, drawInks, roundRect } from './shareBrand'
+import { INK_2, LINE, PAPER, MUTED, FORGE, WIN, LOSS, DISPLAY, SANS, INK_FILL, layout, loadImage, loadAssets, newCanvas, text, fitText, drawHeader as brandHeader, drawFooter as brandFooter, drawInks, drawInkPair, roundRect } from './shareBrand'
 
 const URL_TEXT = 'inkbornforge.com/tournament-lookup'
 const FEW = 5 // cells under this many matches are drawn faded
@@ -107,7 +107,7 @@ export async function renderMetaShareImage({ matches, structure, standings, firs
     const y = TOP + i * ROW
     const mid = y + ROW / 2
     if (i % 2 === 0) { ctx.fillStyle = INK_2; ctx.fillRect(PAD, y, W - PAD * 2, ROW) }
-    drawInks(ctx, icons, r.inks, PAD + 10, mid, 30)
+    drawInkPair(ctx, icons, r.inks, PAD + 10, mid, 30)
     text(ctx, pairName(r.inks), NAME_X, mid, { font: `600 24px ${DISPLAY}`, baseline: 'middle' })
     if (video) {
       const len = Math.max(4, (r.share / maxShare) * BAR_W)
@@ -251,7 +251,7 @@ export async function renderMatchupShareImage({ matches, structure, standings, v
   }
   pairs.forEach((p, j) => {
     const cx = colX(j) + CELL / 2
-    drawInks(ctx, icons, p.inks, cx - (p.inks.length * 30 - 4) / 2, HEAD_TOP + 28, 26)
+    drawInkPair(ctx, icons, p.inks, cx - (p.inks.length * 30 - 4) / 2, HEAD_TOP + 28, 26)
     text(ctx, pairAbbr(p.inks), cx, HEAD_TOP + 66, { font: `600 18px ${DISPLAY}`, align: 'center' })
     text(ctx, p.share < 1 ? '<1%' : `${Math.round(p.share)}%`, cx, HEAD_TOP + 86, { font: `400 15px ${SANS}`, color: MUTED, align: 'center' })
   })
@@ -262,7 +262,7 @@ export async function renderMatchupShareImage({ matches, structure, standings, v
     const mid = y + ROW / 2
     ctx.fillStyle = INK_2
     roundRect(ctx, PAD, y, LABEL_W, ROW, 4); ctx.fill()
-    drawInks(ctx, icons, row.inks, PAD + 10, mid, 26)
+    drawInkPair(ctx, icons, row.inks, PAD + 10, mid, 26)
     const labelX = PAD + 14 + inksWidth([row], 26)
     text(ctx, fitText(ctx, pairName(row.inks), LABEL_W - (labelX - PAD) - 8, `600 21px ${DISPLAY}`), labelX, mid - 4, { font: `600 21px ${DISPLAY}` })
     text(ctx, `${row.players} players · ${row.share < 1 ? '<1' : Math.round(row.share)}%`, labelX, mid + 20, { font: `400 15px ${SANS}`, color: MUTED })
@@ -487,7 +487,7 @@ export async function renderBestOfShareImage({ matches, structure, standings, st
     const y = TOP + i * ROW
     const mid = y + ROW / 2
     if (i % 2 === 0) { ctx.fillStyle = INK_2; ctx.fillRect(PAD, y, W - PAD * 2, ROW) }
-    drawInks(ctx, icons, r.inks, PAD + 10, mid, 30)
+    drawInkPair(ctx, icons, r.inks, PAD + 10, mid, 30)
     const name = r.entry ? r.entry.user_event_status.best_identifier : 'No player yet'
     const others = r.tied.length ? `(and ${r.tied.length} other${r.tied.length === 1 ? '' : 's'})` : ''
     ctx.font = `400 20px ${SANS}`
@@ -537,7 +537,7 @@ export async function renderConversionShareImage({ funnel, labels, structure, vi
     const y = TOP + i * ROW
     const mid = y + ROW / 2
     if (i % 2 === 0) { ctx.fillStyle = INK_2; ctx.fillRect(PAD, y, W - PAD * 2, ROW) }
-    drawInks(ctx, icons, r.inks, PAD + 10, mid, 30)
+    drawInkPair(ctx, icons, r.inks, PAD + 10, mid, 30)
     text(ctx, pairName(r.inks), NAME_X, mid, { font: `600 24px ${DISPLAY}`, baseline: 'middle' })
     const cell = { font: `600 24px ${DISPLAY}`, align: 'right', baseline: 'middle' }
     text(ctx, String(r.players), DAY1_X, mid, cell)

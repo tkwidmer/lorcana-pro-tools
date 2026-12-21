@@ -39,12 +39,17 @@ export function InkIcon({ color, size = 20, className = '', label }) {
 
 // Renders one icon per ink in `colors`. Accepts an array of ink names, a
 // "/"-or-"-"-delimited string (e.g. "Amber-Steel"), and either raw or
-// display names ("red" resolves to "ruby") via resolveColors().
-export function InkIcons({ colors, size = 20, className = '', emptyFallback = null, sort = false }) {
+// display names ("red" resolves to "ruby") via resolveColors(). With `pair`,
+// exactly two inks draw as their one half-and-half icon.
+export function InkIcons({ colors, size = 20, className = '', emptyFallback = null, sort = false, pair = false }) {
   const list = Array.isArray(colors) ? colors : [colors]
   const names = resolveOrdered(list)
   if (sort) names.sort()
   if (!names.length) return emptyFallback
+  if (pair && names.length === 2) {
+    const label = names.join(' / ')
+    return <img src={`/ink/pairs/${[...names].sort().join('-')}.png`} alt={label} title={label} className={`inline-block flex-shrink-0 ${className}`.trim()} style={{ width: size, height: size }} />
+  }
   return (
     <span className={`inline-flex items-center gap-1 ${className}`.trim()}>
       {names.map((name) => (

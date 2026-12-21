@@ -154,6 +154,24 @@ export function HomePage() {
           </div>
         </section>
       ))}
+
+      <section>
+        <div className="flex items-baseline gap-3 border-b-2 border-gray-900 pb-2 mb-5">
+          <h2 className="font-display text-xl font-medium uppercase tracking-wide text-gray-900">
+            Community
+          </h2>
+          <span className="text-sm text-gray-500">Join the InkbornForge Discord</span>
+        </div>
+        <iframe
+          src="https://discord.com/widget?id=1562596904410423336&theme=dark"
+          title="InkbornForge Discord"
+          width="350"
+          height="500"
+          loading="lazy"
+          sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"
+          className="max-w-full border-0 rounded-lg"
+        />
+      </section>
     </div>
   )
 }

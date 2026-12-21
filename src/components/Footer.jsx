@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { METAFY_URL } from '../lib/access'
 
 const SUBSTACK_URL = 'https://inkbornforge.substack.com'
+const DISCORD_URL = 'https://discord.com/invite/ErQrXyXa'
 
 // Site-wide footer — mirrors Nav's border/spacing/link conventions. Hidden on
 // /lore-tracker and the Decklist Inspector's OBS overlay view for the same
@@ -32,6 +33,15 @@ export function Footer() {
           >
             <img src="/substack-icon.svg" alt="" className="h-4 w-4" />
             Substack
+          </a>
+          <a
+            href={DISCORD_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 transition-colors"
+          >
+            <img src="/discord-icon.svg" alt="" className="h-4 w-4" />
+            Discord
           </a>
           <a
             href={METAFY_URL}

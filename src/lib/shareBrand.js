@@ -62,11 +62,16 @@ export function loadImage(src) {
   return imageCache.get(src)
 }
 
-// Fonts, the mark and the ink icons for these ink lists.
+const pairFile = (inks) => [...inks].sort().join('-')
+
+// Fonts, the mark and the ink icons for these ink lists; a two-ink list also
+// loads its half-and-half icon, keyed by its file name.
 export async function loadAssets(inkLists) {
   await Promise.all(['600 20px Oswald', '700 20px Oswald', '400 20px "Source Sans 3"', '600 20px "Source Sans 3"'].map((f) => document.fonts.load(f)))
   const inks = [...new Set(inkLists.flat())]
   const icons = Object.fromEntries(await Promise.all(inks.map(async (i) => [i, await loadImage(`/ink/${i}.png`)])))
+  const pairs = [...new Set(inkLists.filter((l) => l.length === 2).map(pairFile))]
+  Object.assign(icons, Object.fromEntries(await Promise.all(pairs.map(async (p) => [p, await loadImage(`/ink/pairs/${p}.png`)]))))
   return { icons, mark: await loadImage('/inkborn_forge_mark.png') }
 }
 
@@ -156,6 +161,14 @@ export function drawInks(ctx, icons, inks, x, yMid, size) {
   inks.forEach((ink, i) => {
     if (icons[ink]) ctx.drawImage(icons[ink], x + i * (size + 4), yMid - size / 2, size, size)
   })
+}
+
+// drawInks for an ink-pair row: two inks draw as their one half-and-half
+// icon, centred in the room the two icons would take.
+export function drawInkPair(ctx, icons, inks, x, yMid, size) {
+  if (inks.length !== 2) return drawInks(ctx, icons, inks, x, yMid, size)
+  const s = size * 1.45
+  ctx.drawImage(icons[pairFile(inks)], x + size + 2 - s / 2, yMid - s / 2, s, s)
 }
 
 export function roundRect(ctx, x, y, w, h, r) {

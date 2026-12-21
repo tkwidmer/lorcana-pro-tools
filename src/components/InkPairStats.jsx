@@ -113,7 +113,7 @@ export function ConversionTable({ allMatches, structure, stages, cutNote }) {
                 <tr key={r.key} className="border-t border-gray-100">
                   <td className="px-4 py-2.5">
                     <span className="inline-flex items-center gap-2">
-                      <InkIcons colors={r.inks} size={18} />
+                      <InkIcons colors={r.inks} size={26} pair />
                       <span className="max-sm:hidden capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
                     </span>
                   </td>
@@ -189,7 +189,7 @@ export function InkMetaTab({ allMatches, structure, standings, stages: givenStag
                 <tr key={r.key} className="border-t border-gray-100">
                   <td className="px-4 py-2.5">
                     <span className="inline-flex items-center gap-2">
-                      <InkIcons colors={r.inks} size={18} />
+                      <InkIcons colors={r.inks} size={26} pair />
                       <span className="max-sm:hidden capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
                     </span>
                   </td>
@@ -242,7 +242,7 @@ export function InkMatrixTab({ allMatches, structure, standings }) {
               {standings && <th className="max-sm:hidden px-2 py-1 pr-4 text-right text-gray-500 font-normal">Best</th>}
               {pairs.map((p) => (
                 <th key={p.key} className="px-1 py-1" title={p.inks.join(' / ')}>
-                  <InkIcons colors={p.inks} size={16} className="justify-center" />
+                  <InkIcons colors={p.inks} size={24} pair className="justify-center" />
                 </th>
               ))}
             </tr>
@@ -252,7 +252,7 @@ export function InkMatrixTab({ allMatches, structure, standings }) {
               <tr key={row.key}>
                 <th className="sticky left-0 bg-paper px-2 py-1 text-left whitespace-nowrap" title={row.inks.join(' / ')}>
                   <span className="inline-flex items-center gap-1">
-                    <InkIcons colors={row.inks} size={16} />
+                    <InkIcons colors={row.inks} size={24} pair />
                     <span className="font-mono text-gray-400 font-normal">{row.players}</span>
                   </span>
                 </th>
@@ -326,7 +326,7 @@ export function BestOfTab({ standings, inksById, allMatches, structure, standing
                 <Fragment key={r.key}>
                   <tr className="border-t border-gray-100">
                     <td className="px-4 py-2.5" title={r.inks.join(' / ')}>
-                      <InkIcons colors={r.inks} size={22} />
+                      <InkIcons colors={r.inks} size={30} pair />
                     </td>
                     <td className={`px-4 py-2.5 ${r.entry ? 'font-medium text-gray-900' : 'text-gray-400'}`}>
                       {r.entry ? r.entry.user_event_status.best_identifier : 'No player yet'}

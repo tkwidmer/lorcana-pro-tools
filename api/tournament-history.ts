@@ -341,7 +341,7 @@ async function handleSearchPlayers(req: VercelRequest, res: VercelResponse) {
   try {
     const players = await searchPlayers(q.trim())
     res.setHeader('Cache-Control', SEARCH_CACHE)
-    return res.status(200).json({ players })
+    return res.status(200).json({ players, list })
   } catch (err) {
     console.error('tournament-history search-players failed:', err instanceof Error ? err.message : err)
     return res.status(500).json({ error: 'Failed to search players' })
@@ -650,14 +650,17 @@ async function handleDisqualify(req: VercelRequest, res: VercelResponse) {
   }
 }
 
-// Public: each disqualified player's id and the events they were disqualified from, for the DQ tag beside
-// a player on the live pages. Purged by a mark through the `player` tag.
+// Public: each disqualified player's id and the events they were disqualified from (`players`), for the DQ tag
+// beside a player on the live pages, and every disqualification with its names (`list`), for
+// /results/disqualifications. Purged by a mark through the `player` tag.
 async function handleDisqualifiedPlayers(_req: VercelRequest, res: VercelResponse) {
   try {
-    const players = await listDisqualifications()
+    const list = await listDisqualifications()
+    const players: Record<string, string[]> = {}
+    for (const d of list) (players[d.playerId] ??= []).push(d.eventId)
     res.setHeader('Cache-Control', PUBLIC_CACHE)
     res.setHeader('Vercel-Cache-Tag', PLAYER_CACHE_TAG)
-    return res.status(200).json({ players })
+    return res.status(200).json({ players, list })
   } catch (err) {
     console.error('tournament-history disqualified-players failed:', err instanceof Error ? err.message : err)
     return res.status(500).json({ error: 'Failed to load disqualified players' })

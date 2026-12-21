@@ -135,7 +135,8 @@ export async function fetchQualifications() {
   return publicFetch('?endpoint=qualifications')
 }
 
-// Public: { players }, the Play Hub ids of the archived events each disqualified player was disqualified from, by player id.
+// Public: { players, list }: the Play Hub ids of the archived events each disqualified player was disqualified
+// from, by player id, and every disqualification as { playerId, playerName, eventId, eventName, eventDate }.
 export async function fetchDisqualifiedPlayers() {
   return publicFetch('?endpoint=disqualified-players')
 }

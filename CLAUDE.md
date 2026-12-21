@@ -90,6 +90,7 @@ Pages in `src/pages/` are self-contained; shared logic lives in `src/lib/` as pu
 | `/dlc` | `DlcHubPage` | The current DLC's major events (`CURRENT_DLC` in `dlcHub.js`): registrations then live standings with the top cut, pairings, bracket, ink meta, top cards and decklists once Play Hub publishes the lists, Best Of, teams; home page banner until a week after its last day |
 | `/results`, `/results/events/:id`, `/results/players/:id` | `Results*Page` | Public Tournament History archive |
 | `/results/qualifications` | `ResultsQualificationsPage` | Who has earned an invite to Worlds or a region's championship this season, derived from the archive: `api/_lib/qualifications.ts` classifies each imported event and applies its region's rule |
+| `/results/disqualifications` | `ResultsDisqualificationsPage` | Every disqualification marked in the archive: player, event and date |
 | `/results/ratings` | `ResultsRatingsPage` | Glicko player ratings over the archive, top 100 established players, and a name search over every rated player |
 | `/teams`, `/teams/:slug`, `/teams/:slug/manage` | `TeamsPage`, `TeamPage`, `TeamManagePage` | Team Tracker: directory, a team's roster and archive results and the live majors its players are in, and the roster editor (admin or the team's manager) |
 | `/lore-tracker` | `LoreTrackerPage` | Mobile lore counter |

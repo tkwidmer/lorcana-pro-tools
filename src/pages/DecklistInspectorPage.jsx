@@ -4,7 +4,10 @@ import { parseDeckList } from '../lib/parseDeckList'
 import { buildCardIndex, toSimpleName } from '../lib/cardAnalysis'
 import { resolveColors, VALID_INKS, INK_HEX } from '../lib/inkColors'
 import { BUCKET_ORDER, BUCKET_LABEL, encodeDeckParam, buildBuckets } from '../lib/decklistShared'
+import { deckInks } from '../lib/streamOverlay'
+import { generateDecklistShareImage } from '../lib/decklistShareImage'
 import { CardBar } from '../components/DecklistCardBar'
+import { ShareCardModal } from '../components/ShareCardModal'
 import { PageHeader } from '../components/ui/PageHeader'
 
 const SAMPLE = `4x Maui - Hero to All
@@ -168,6 +171,7 @@ export function DecklistInspectorPage() {
   const [editing, setEditing] = useState(() => !lsGet(DECK_TEXT_KEY, ''))
   const [selectedKeys, setSelectedKeys] = useState([])
   const [linkCopied, setLinkCopied] = useState(false)
+  const [shareCard, setShareCard] = useState(null)
 
   function updateDeckText(value) {
     setDeckText(value)
@@ -248,6 +252,30 @@ export function DecklistInspectorPage() {
     }))
     return { buckets: withSegments, inks }
   }, [matchedEntries])
+
+  async function openShareImage() {
+    const inks = deckInks(matchedEntries)
+    const input = {
+      deckName: inks.join(' / '),
+      entries: matchedEntries.map(({ card, name, count }) => ({
+        fullName: card.fullName,
+        name,
+        cost: card.cost,
+        type: card.type,
+        color: resolveColors(card.colors?.length ? card.colors : [card.color])[0],
+        qty: count,
+        imageUrl: card.images?.full,
+        inkwell: card.inkwell,
+      })),
+    }
+    const canvas = await generateDecklistShareImage(input)
+    setShareCard({
+      canvas,
+      imageUrl: canvas.toDataURL('image/jpeg', 0.92),
+      filename: `${inks.join('-')}-decklist.jpg`,
+      video: () => generateDecklistShareImage({ ...input, video: true }),
+    })
+  }
 
   const selected = selectedKeys.map(k => matchedEntries.find(e => e.key === k)).filter(Boolean)
 
@@ -351,13 +379,22 @@ export function DecklistInspectorPage() {
           )}
 
           {matchedEntries.length > 0 && (
-            <button
-              type="button"
-              onClick={copyOverlayLink}
-              className="text-xs font-medium text-gray-500 hover:text-gray-900 underline underline-offset-2"
-            >
-              {linkCopied ? 'Link copied!' : 'Copy OBS overlay link'}
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={copyOverlayLink}
+                className="text-xs font-medium text-gray-500 hover:text-gray-900 underline underline-offset-2"
+              >
+                {linkCopied ? 'Link copied!' : 'Copy OBS overlay link'}
+              </button>
+              <button
+                type="button"
+                onClick={openShareImage}
+                className="text-xs font-medium text-gray-500 hover:text-gray-900 underline underline-offset-2"
+              >
+                Share image
+              </button>
+            </div>
           )}
         </div>
 
@@ -415,6 +452,16 @@ export function DecklistInspectorPage() {
           </div>
         </div>
       </div>
+
+      {shareCard && (
+        <ShareCardModal
+          shareCard={shareCard}
+          onClose={() => setShareCard(null)}
+          title="Share decklist"
+          altText="Decklist share image"
+          maxWidthClass="sm:max-w-2xl"
+        />
+      )}
     </div>
   )
 }

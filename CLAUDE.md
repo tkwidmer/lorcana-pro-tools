@@ -69,7 +69,7 @@ Pages in `src/pages/` are self-contained; shared logic lives in `src/lib/` as pu
 | `/scouting/game/:uuid` | `ScoutedGamePage` | One scraped game replay |
 | `/players/:name` | `PlayerProfilePage` | Unified opponent profile (scouted games + imported gamelogs) |
 | `/deck-comparison` | `DeckComparisonPage` | Diff two pasted decklists |
-| `/decklist-inspector`, `/decklist-inspector/overlay` | `DecklistInspectorPage`, `DecklistOverlayPage` | Creator decklist view and its OBS overlay (overlay unguarded by design) |
+| `/decklist-inspector`, `/decklist-inspector/overlay` | `DecklistInspectorPage`, `DecklistOverlayPage` | Creator decklist view with a share image of the deck (4:5 and 16:9), and its OBS overlay (overlay unguarded by design) |
 | `/stream-overlay`, `/view`, `/control`, `/notes` | `StreamOverlay*Page` | Tournament stream overlay: panel (gated), OBS view, tablet controller, caster notes (the last three unguarded) |
 | `/settings` | `SettingsPage` | duels.ink tokens, the Play Hub account link (archive name search → `rph_links`), the Metafy card (`MetafyAccessSteps`, Connect / Disconnect, upgrade link), dark mode, the Scouting team card |
 | `/scouting/join/:token` | `ScoutingJoinPage` | Join a scouting team from its invite link (sign-in needed, not supporter-gated) |
@@ -119,7 +119,7 @@ Supporter-gated routes are the `SUPPORTER_PATHS` set in `src/lib/access.js` (`Su
 | Stream Overlay | `streamOverlay.js` (pure, tested), `streamTables.js` (Supabase) |
 | Content | `siteSections.js` (the catalog; new tools need an `icon` in `toolIcons.js`, a test enforces it), `blog.js`, `blogPost.js`, `blogMeta.js`, `frontmatter.js`, `metaDigest.js` (the weekly meta digest post), `rules/` |
 | Coconut | `coconutCards.js`, `coconutFormat.js`, `coconutDecklistText.js` |
-| Share images (canvas) | `shareBrand.js` (the shared InkbornForge look and the two formats: 4:5 social, 16:9 video with a webcam corner), `tournamentShareImage.js`, `metaSynthesisShareImage.js`, `coconutShareImage.js`, `tournamentLookupShareImage.js` (Tournament Lookup's Metagame, Matchups, Best Of and Teams as PNGs) |
+| Share images (canvas) | `shareBrand.js` (the shared InkbornForge look and the two formats: 4:5 social, 16:9 video with a webcam corner), `tournamentShareImage.js`, `metaSynthesisShareImage.js`, `coconutShareImage.js`, `decklistShareImage.js` (the Decklist Inspector's deck as card art, built from the Coconut image's drawing helpers), `tournamentLookupShareImage.js` (Tournament Lookup's Metagame, Matchups, Best Of and Teams as PNGs) |
 
 ### Design system
 

@@ -40,7 +40,7 @@ function proxiedImageUrl(url) {
 
 const IMAGE_TIMEOUT_MS = 8000
 const imageCache = new Map()
-function loadImage(url) {
+export function loadCardImage(url) {
   if (!url) return Promise.resolve(null)
   if (imageCache.has(url)) return imageCache.get(url)
   const promise = new Promise((resolve) => {
@@ -54,12 +54,12 @@ function loadImage(url) {
   return promise
 }
 
-function drawStat(ctx, x, y, value, label) {
+export function drawStat(ctx, x, y, value, label) {
   text(ctx, String(value), x, y, { font: `700 36px ${DISPLAY}`, color: PAPER })
   text(ctx, label.toUpperCase(), x, y + 22, { font: `500 15px ${DISPLAY}`, color: MUTED })
 }
 
-function drawCurve(ctx, x, y, w, h, curve) {
+export function drawCurve(ctx, x, y, w, h, curve) {
   const max = Math.max(1, ...CURVE_BUCKETS.map(b => curve[b]))
   const barW = w / CURVE_BUCKETS.length
   CURVE_BUCKETS.forEach((b, i) => {
@@ -75,7 +75,7 @@ function drawCurve(ctx, x, y, w, h, curve) {
 // showBadges is off for the featured Coconut card — it isn't "in the deck"
 // at some cost/quantity in the traditional sense, it's the format anchor
 // that's always in effect, so it gets pure art with no cost pip or count.
-function drawCard(ctx, img, entry, x, y, w, h, showBadges = true) {
+export function drawCard(ctx, img, entry, x, y, w, h, showBadges = true) {
   roundRect(ctx, x, y, w, h, Math.max(3, w * 0.05))
   ctx.save()
   ctx.clip()
@@ -127,19 +127,14 @@ function drawCard(ctx, img, entry, x, y, w, h, showBadges = true) {
   ctx.textBaseline = 'alphabetic'
 }
 
-// entries: [{ fullName, name, cost, type, color, qty, imageUrl, inkwell }] — the
-// Coconut card's linked base card stays in this list like any other card (it's
-// still part of the 60, at its real cost and quantity); the featured artwork
-// is a separate, badge-free "built around this" image, not a stand-in for
-// that card's normal grid slot.
-export async function generateCoconutDeckShareImage({ deckName, coconutName, coconutImageUrl, entries, video }) {
-  const sorted = [...entries].sort((a, b) => (a.cost - b.cost) || a.fullName.localeCompare(b.fullName))
-
+// The stat strip and cost curve of a deck's entries: total, each card type
+// present, uninkable copies.
+export function deckStats(entries) {
   let totalCards = 0
   let uninkable = 0
   const typeCounts = {}
   const curve = Object.fromEntries(CURVE_BUCKETS.map(b => [b, 0]))
-  for (const e of sorted) {
+  for (const e of entries) {
     totalCards += e.qty
     typeCounts[e.type] = (typeCounts[e.type] ?? 0) + e.qty
     if (e.inkwell === false) uninkable += e.qty
@@ -148,11 +143,23 @@ export async function generateCoconutDeckShareImage({ deckName, coconutName, coc
   const statOrder = ['Character', 'Action', 'Song', 'Item', 'Location']
   const stats = [['Cards', totalCards], ...statOrder.filter(t => typeCounts[t]).map(t => [`${t}${typeCounts[t] === 1 ? '' : 's'}`, typeCounts[t]])]
   if (uninkable) stats.push(['Uninkable', uninkable])
+  return { stats, curve }
+}
+
+// entries: [{ fullName, name, cost, type, color, qty, imageUrl, inkwell }] — the
+// Coconut card's linked base card stays in this list like any other card (it's
+// still part of the 60, at its real cost and quantity); the featured artwork
+// is a separate, badge-free "built around this" image, not a stand-in for
+// that card's normal grid slot.
+export async function generateCoconutDeckShareImage({ deckName, coconutName, coconutImageUrl, entries, video }) {
+  const sorted = [...entries].sort((a, b) => (a.cost - b.cost) || a.fullName.localeCompare(b.fullName))
+
+  const { stats, curve } = deckStats(sorted)
 
   const [{ mark }, coconutImg, ...cardImages] = await Promise.all([
     loadAssets([]),
-    loadImage(coconutImageUrl),
-    ...sorted.map(e => loadImage(e.imageUrl)),
+    loadCardImage(coconutImageUrl),
+    ...sorted.map(e => loadCardImage(e.imageUrl)),
   ])
   const header = { mark, title: 'COCONUT DECK', name: deckName, line: `[Format Coconut] · Built around ${coconutName}` }
   const footer = { note: 'Deck built in the InkbornForge Coconut Deck Builder', url: 'inkbornforge.com/coconut-deck-builder' }

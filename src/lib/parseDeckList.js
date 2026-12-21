@@ -1,6 +1,8 @@
 // Parses a pasted decklist ("4x Elsa, Snow Queen" / "4 Elsa, Snow Queen" per
 // line, one card per line) into a Map of name -> total count, merging
-// duplicate lines for the same card name.
+// duplicate lines for the same card name. A trailing printing tag such as
+// "(14-229)" or "(14-RPH-1)", which deck builders add on export, is dropped:
+// no card name ends in parentheses.
 export function parseDeckListToMap(text) {
   const cardMap = new Map()
   for (const raw of text.split('\n')) {
@@ -9,7 +11,7 @@ export function parseDeckListToMap(text) {
     const m = line.match(/^(\d+)x?\s+(.+)$/i)
     if (!m) continue
     const count = parseInt(m[1])
-    const name = m[2].trim()
+    const name = m[2].replace(/\s*\([^()]*\)?$/, '').trim()
     if (!name || count < 1) continue
     cardMap.set(name, (cardMap.get(name) || 0) + count)
   }

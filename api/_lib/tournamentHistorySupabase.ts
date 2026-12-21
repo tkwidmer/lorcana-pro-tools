@@ -108,19 +108,14 @@ export async function setStandingInks(
   if (error) throw error
 }
 
-// The best standings rank on an ink pair at an event: its Best Of leader's.
-export async function getPairBestRank(rphEventId: string, inks: string[]): Promise<number | null> {
+// Stores an event's Best Of winners (rph player ids), replacing any earlier ones.
+export async function setBestOfWinners(eventDbId: string, playerIds: string[]): Promise<void> {
   const supabase = getSupabaseServiceClient()
-  const { data, error } = await supabase
-    .from('tournament_history_standings')
-    .select('rank, event:tournament_history_events!inner(rph_event_id)')
-    .eq('event.rph_event_id', rphEventId)
-    .eq('inks', `{${inks.join(',')}}`)
-    .not('rank', 'is', null)
-    .order('rank')
-    .limit(1)
+  const cleared = await supabase.from('tournament_history_standings').update({ won_best_of: false }).eq('event_id', eventDbId).eq('won_best_of', true)
+  if (cleared.error) throw cleared.error
+  if (playerIds.length === 0) return
+  const { error } = await supabase.from('tournament_history_standings').update({ won_best_of: true }).eq('event_id', eventDbId).in('rph_player_id', playerIds)
   if (error) throw error
-  return data?.[0]?.rank ?? null
 }
 
 export async function setBestOfPrizing(eventDbId: string, on: boolean): Promise<void> {
@@ -189,7 +184,7 @@ export async function getPlayerHistory(rphPlayerId: string) {
   const { data, error } = await supabase
     .from('tournament_history_standings')
     .select(
-      'player_name, rank, match_points, record, made_top_cut, made_day_two, inks, disqualified, event:tournament_history_events(rph_event_id, event_name, event_date, store_name, top_cut_size, starting_player_count, gameplay_format, event_tier, event_url, best_of_prizing)'
+      'player_name, rank, match_points, record, made_top_cut, made_day_two, inks, won_best_of, disqualified, event:tournament_history_events(rph_event_id, event_name, event_date, store_name, top_cut_size, starting_player_count, gameplay_format, event_tier, event_url, best_of_prizing)'
     )
     .eq('rph_player_id', rphPlayerId)
 

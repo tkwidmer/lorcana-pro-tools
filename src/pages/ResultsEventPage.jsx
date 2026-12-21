@@ -207,8 +207,11 @@ const INK_TABS = [['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', '
 
 // Tournament Lookup's ink-pair tabs over the archive. `matches` is null while
 // the event's matches load, an Error if they failed.
-function InkTabs({ tab, event, standings, matches }) {
-  const ink = useMemo(() => Array.isArray(matches) && archiveInkData({ event, standings, matches }), [event, standings, matches])
+function InkTabs({ tab, event, standings, matches, bracket }) {
+  const ink = useMemo(
+    () => Array.isArray(matches) && archiveInkData({ event, standings, matches, eliminationPhaseNames: [...new Set(bracket.map((m) => m.phaseName))] }),
+    [event, standings, matches, bracket],
+  )
   const [showTop32, setShowTop32] = useState(false)
   if (matches instanceof Error) return <p className="text-sm text-red-700">Could not load this event's matches.</p>
   if (!ink) return <ArchiveLoading label="Loading matches…" />
@@ -327,7 +330,7 @@ function EventView({ eventId }) {
           <EliminationBracket allMatches={bracket.map(toBracketMatch)} phaseNames={[...new Set(bracket.map((m) => m.phaseName))]} />
         </Card>
       ) : hasInks && inkTab ? (
-        <InkTabs tab={tab} event={event} standings={data.standings} matches={matches} />
+        <InkTabs tab={tab} event={event} standings={data.standings} matches={matches} bracket={bracket} />
       ) : tab === 'teams' && teams.length > 0 ? (
         <TeamsTab teams={teams} />
       ) : (

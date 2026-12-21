@@ -12,6 +12,7 @@ import {
   eventDateOf,
   eliminationPhaseName,
 } from './_lib/tournamentImport.js'
+import { pairLastRounds, bestOfWinnerIds } from './_lib/bestOf.js'
 import {
   upsertEvent,
   upsertStandings,
@@ -30,7 +31,7 @@ import {
   getEventAllMatches,
   getEventPlayerMatches,
   getPlayerMatches,
-  getPairBestRank,
+  setBestOfWinners,
   setBestOfPrizing,
   setStandingDisqualified,
   listDisqualifications,
@@ -235,6 +236,8 @@ async function handleImport(req: VercelRequest, res: VercelResponse) {
       })
     )
 
+    await refreshBestOf(dbEventId, eventDetails)
+
     return res.status(200).json({
       ok: true,
       eventId,
@@ -365,11 +368,17 @@ function eventShape(r: any) {
   }
 }
 
-// Whether the player won the event's Best Of: it paid Best Of prizing and they
-// are the best-ranked player on their two-ink pair.
-async function wonBestOf(r: any): Promise<boolean> {
-  if (!r.event?.best_of_prizing || r.inks?.length !== 2 || r.rank == null) return false
-  return (await getPairBestRank(r.event.rph_event_id, r.inks)) === r.rank
+// Stores the event's Best Of winners from what the archive holds (ink pairs,
+// matches) and Play Hub's standings of each round a pair went out in.
+async function refreshBestOf(eventDbId: string, eventDetails: any) {
+  const [standings, matches] = await Promise.all([getEventStandings(eventDbId), getEventAllMatches(eventDbId)])
+  const lastRounds = pairLastRounds(standings, matches)
+  const roundIds = new Map<number, string>(
+    (eventDetails?.tournament_phases ?? []).flatMap((p: any) => (p.rounds ?? []).map((r: any) => [r.round_number, String(r.id)]))
+  )
+  const roundStandings = new Map<number, any[]>()
+  await Promise.all([...new Set(lastRounds.values())].map(async (n) => roundStandings.set(n, await fetchFinalStandings(roundIds.get(n)!))))
+  await setBestOfWinners(eventDbId, bestOfWinnerIds(standings, lastRounds, roundStandings))
 }
 
 function matchShape(r: any, eventId: string | null) {
@@ -483,8 +492,7 @@ async function handlePlayer(req: VercelRequest, res: VercelResponse) {
       listTeamsForPlayer(playerId),
     ])
     if (history.length === 0) return res.status(404).json({ error: 'Player not found' })
-    const bestOf = await Promise.all(history.map(wonBestOf))
-    const events = history.map((r: any, i: number) => ({
+    const events = history.map((r: any) => ({
       eventId: r.event?.rph_event_id ?? null,
       eventName: r.event?.event_name ?? null,
       eventDate: r.event?.event_date ?? null,
@@ -496,7 +504,7 @@ async function handlePlayer(req: VercelRequest, res: VercelResponse) {
       record: r.record,
       madeTopCut: Boolean(r.made_top_cut),
       inks: r.inks ?? null,
-      wonBestOf: bestOf[i],
+      wonBestOf: Boolean(r.event?.best_of_prizing && r.won_best_of),
       disqualified: Boolean(r.disqualified),
       topCutSize: r.event?.top_cut_size ?? null,
       startingPlayerCount: r.event?.starting_player_count ?? null,
@@ -605,8 +613,9 @@ async function handleInkPairs(req: VercelRequest, res: VercelResponse) {
     if (!row) return res.status(404).json({ error: 'Event not found' })
     const match = matchDeckInks(await getEventStandings(row.id), decks)
     await setStandingInks(row.id, match.updates)
+    await refreshBestOf(row.id, row.raw_event_details)
     // Delete, not invalidate: invalidate would serve the stale copy once more.
-    await dangerouslyDeleteByTag(eventCacheTag(eventId))
+    await dangerouslyDeleteByTag([eventCacheTag(eventId), PLAYER_CACHE_TAG])
     return res.status(200).json(match)
   } catch (err) {
     console.error('tournament-history ink-pairs failed:', err instanceof Error ? err.message : err)

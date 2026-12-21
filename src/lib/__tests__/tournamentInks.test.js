@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { inksOfRelationship, playerInks, inkPairMeta, inkPairMatrix, inkPairCountLines, cutQualifiers, conversionFunnel, bestOfLeaders, bestRankByPair, INK_PAIRS } from '../tournamentInks'
+import { inksOfRelationship, playerInks, inkPairMeta, inkPairMatrix, inkPairCountLines, cutQualifiers, conversionFunnel, bestOfLeaders, bestOfRows, bestRankByPair, INK_PAIRS } from '../tournamentInks'
 import { metaSlices } from '../streamOverlay'
 
 const rel = (id, inks, order = 1) => ({
@@ -78,6 +78,28 @@ describe('tournamentInks', () => {
       .toEqual(new Map([['emerald/steel', 1], ['amber/emerald', 2]]))
     expect(bestRankByPair(null, inksById).size).toBe(0)
   })
+  it('settles a pair\'s Best Of on the standings of the round the pair went out', () => {
+    const played = (round, winner, loser, lost, inksW, inksL) => match(rel(winner, inksW), rel(loser, inksL, 2), {
+      round_number: round, phase_name: 'Swiss', winning_player: winner, games_won_by_winner: 2, games_won_by_loser: lost,
+    })
+    // 1 and 2 (amber/emerald) both win round 1 and stop: 1 leads on game win %.
+    // Round 2 then lifts 2's opponent, so the final standings put 2 above 1.
+    const rounds = [
+      played(1, 1, 3, 0, 'amber,emerald', 'emerald,steel'),
+      played(1, 2, 4, 1, 'amber,emerald', 'emerald,steel'),
+      played(2, 4, 3, 0, 'emerald,steel', 'emerald,steel'),
+    ]
+    const inksById = playerInks(rounds)
+    const final = [4, 2, 1, 3].map((id, i) => ({ rank: i + 1, match_points: 3, player: { id } }))
+    expect(bestOfLeaders(final, inksById).find((r) => r.key === 'amber/emerald').entry.player.id).toBe(2)
+    const rows = bestOfRows({ standings: final, inksById, matches: rounds, eliminationPhaseNames: [] })
+    expect(rows).toHaveLength(15)
+    expect(rows[0]).toMatchObject({ key: 'emerald/steel', round: 2, entry: { rank: 1, player: { id: 4 } } })
+    expect(rows[1]).toMatchObject({ key: 'amber/emerald', round: 1, entry: { rank: 1, player: { id: 1 }, match_record: '1-0-0' } })
+    expect(rows[1].tied.map((e) => e.player.id)).toEqual([2])
+    expect(rows[2]).toMatchObject({ entry: null, round: null })
+  })
+
   it('picks a cut by points or by rank', () => {
     const standings = [{ player: { id: 1 }, rank: 1, match_points: 21 }, { player: { id: 2 }, rank: 2, match_points: 18 }, { player: { id: 3 }, rank: 3, match_points: 15 }]
     expect([...cutQualifiers(standings, { type: 'points', value: 18 })]).toEqual(['1', '2'])

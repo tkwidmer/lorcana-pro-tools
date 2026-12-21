@@ -54,6 +54,7 @@ import { ResultsEventPage } from './pages/ResultsEventPage'
 import { ResultsPlayerPage } from './pages/ResultsPlayerPage'
 import { ResultsRatingsPage } from './pages/ResultsRatingsPage'
 import { ResultsQualificationsPage } from './pages/ResultsQualificationsPage'
+import { ResultsDisqualificationsPage } from './pages/ResultsDisqualificationsPage'
 import { TeamsPage } from './pages/TeamsPage'
 import { TeamPage } from './pages/TeamPage'
 import { TeamManagePage } from './pages/TeamManagePage'
@@ -149,6 +150,7 @@ function RoutedContent() {
         <Route path="/results/players/:playerId" element={<ResultsPlayerPage />} />
         <Route path="/results/ratings" element={<ResultsRatingsPage />} />
         <Route path="/results/qualifications" element={<ResultsQualificationsPage />} />
+        <Route path="/results/disqualifications" element={<ResultsDisqualificationsPage />} />
         <Route path="/teams" element={<TeamsPage />} />
         <Route path="/teams/:slug" element={<TeamPage />} />
         <Route path="/teams/:slug/manage" element={<TeamManagePage />} />

@@ -275,15 +275,15 @@ export async function setStandingDisqualified(eventDbId: string, playerId: strin
   return data.length > 0
 }
 
-// The archived events (Play Hub ids) each disqualified player was disqualified from.
-export async function listDisqualifications(): Promise<Record<string, string[]>> {
+// Every disqualification in the archive, newest event first.
+export async function listDisqualifications() {
   const supabase = getSupabaseServiceClient()
-  const rows = await fetchAllRanges<{ rph_player_id: string; event: { rph_event_id: string } }>(() =>
-    supabase.from('tournament_history_standings').select('rph_player_id, event:tournament_history_events!inner(rph_event_id)').eq('disqualified', true).order('id')
+  const rows = await fetchAllRanges<{ rph_player_id: string; player_name: string; event: { rph_event_id: string; event_name: string; event_date: string } }>(() =>
+    supabase.from('tournament_history_standings').select('rph_player_id, player_name, event:tournament_history_events!inner(rph_event_id, event_name, event_date)').eq('disqualified', true).order('id')
   )
-  const players: Record<string, string[]> = {}
-  for (const r of rows) (players[r.rph_player_id] ??= []).push(r.event.rph_event_id)
-  return players
+  return rows
+    .map((r) => ({ playerId: r.rph_player_id, playerName: r.player_name, eventId: r.event.rph_event_id, eventName: r.event.event_name, eventDate: r.event.event_date }))
+    .sort((a, b) => b.eventDate.localeCompare(a.eventDate))
 }
 
 // ---- Qualifications (qualifications.ts) ----

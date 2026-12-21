@@ -57,7 +57,11 @@ export function ResultsRatingsPage() {
         title="Player Ratings"
         description="The strongest players in the Tournament History archive, by Glicko rating."
       />
-      <Link to="/results" className="text-sm text-gray-500 hover:underline">← All results</Link>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500">
+        <Link to="/results" className="hover:underline">← All results</Link>
+        <Link to="/results/qualifications" className="hover:underline">Qualified players</Link>
+        <Link to="/results/disqualifications" className="hover:underline">Disqualified players</Link>
+      </div>
 
       <p className="text-sm text-gray-500 my-6 max-w-3xl">
         Glicko rating over imported majors and side events; a player is ranked once their rating deviation is 100 or

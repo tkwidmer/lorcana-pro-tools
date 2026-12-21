@@ -1,7 +1,7 @@
 import { VercelRequest, VercelResponse } from '@vercel/node'
 import { dangerouslyDeleteByTag } from '@vercel/functions'
 import { requireAdmin, requireSession, requireUserWithTier } from './_lib/requireAdmin.js'
-import { QUALIFIERS, OFF_ARCHIVE, qualificationsOf } from './_lib/qualifications.js'
+import { FIRST_SEASON_START, OFF_ARCHIVE, qualifierOf, qualificationsOf, type Qualifier } from './_lib/qualifications.js'
 import {
   fetchEventDetailsServer,
   deriveTournamentStructure,
@@ -34,7 +34,9 @@ import {
   setBestOfPrizing,
   setStandingDisqualified,
   listDisqualifications,
-  listEventStandings,
+  listEventsSince,
+  listStandingsThrough,
+  listStandingsLevelWith,
   getMajorParents,
   recomputeRatings,
   getTopRatings,
@@ -662,16 +664,26 @@ async function handleDisqualifiedPlayers(_req: VercelRequest, res: VercelRespons
   }
 }
 
-// Public: every championship and Worlds invite earned at the season's DLCs and CCQs
-// (api/_lib/qualifications.ts), for the badges beside a player and
+// Public: every championship and Worlds invite the archive's events earned
+// (api/_lib/qualifications.ts classifies each event, so an import adds its
+// invites with no other step), for the badges beside a player and
 // /results/qualifications. A disqualification mark purges it with the `player` tag.
 async function handleQualifications(_req: VercelRequest, res: VercelResponse) {
   try {
-    const standings = await listEventStandings(QUALIFIERS.map((q) => q.eventId))
-    const qualifications = [...QUALIFIERS.flatMap((q) => qualificationsOf(q, standings.filter((s) => s.event.rph_event_id === q.eventId))), ...OFF_ARCHIVE]
+    const events = await listEventsSince(FIRST_SEASON_START)
+    const qualifiers = events.map(qualifierOf).filter((q): q is Qualifier => q !== null)
+    const top = qualifiers.length ? await listStandingsThrough(qualifiers.map((q) => q.eventId), Math.max(...qualifiers.map((q) => q.top))) : []
+    const earned = await Promise.all(qualifiers.map(async (q) => {
+      const standings = top.filter((s) => s.event.rph_event_id === q.eventId)
+      const line = q.ties ? standings.find((s) => s.rank === q.top)?.match_points : undefined
+      const level = line === undefined ? [] : await listStandingsLevelWith(q.eventId, q.top, line)
+      return qualificationsOf(q, [...standings, ...level])
+    }))
+    const archived = new Set(events.map((e) => e.rph_event_id))
+    const offArchive = OFF_ARCHIVE.filter((q) => !q.until || !archived.has(q.until)).map(({ until: _until, ...q }) => q)
     res.setHeader('Cache-Control', PUBLIC_CACHE)
     res.setHeader('Vercel-Cache-Tag', PLAYER_CACHE_TAG)
-    return res.status(200).json({ qualifications })
+    return res.status(200).json({ qualifications: [...earned.flat(), ...offArchive] })
   } catch (err) {
     console.error('tournament-history qualifications failed:', err instanceof Error ? err.message : err)
     return res.status(500).json({ error: 'Failed to load qualifications' })

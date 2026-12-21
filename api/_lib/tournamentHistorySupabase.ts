@@ -1,5 +1,6 @@
 import { getSupabaseServiceClient } from './discordSupabase.js'
 import { rateEvents, ESTABLISHED_RD, type RatedEvent } from './glicko.js'
+import type { ArchiveEvent, FinalStanding } from './qualifications.js'
 
 // Service-role query/upsert helpers for the tournament_history_* tables
 // (supabase/migrations/008_tournament_history.sql). All access goes through
@@ -285,18 +286,36 @@ export async function listDisqualifications(): Promise<Record<string, string[]>>
   return players
 }
 
-// Every final standing of the given events (Play Hub ids), for the invites they earned.
-// ponytail: reads whole fields (about a dozen 1,000-row pages per uncached request), since a
-// points tie has no rank bound; move the rule into SQL if the edge cache stops hiding it.
-export async function listEventStandings(rphEventIds: string[]) {
+// ---- Qualifications (qualifications.ts) ----
+
+// Every archived event from `since` on, as qualifierOf() reads them.
+export async function listEventsSince(since: string) {
   const supabase = getSupabaseServiceClient()
-  return fetchAllRanges<{ rph_player_id: string; player_name: string; rank: number; match_points: number; disqualified: boolean; event: { rph_event_id: string } }>(() =>
+  return fetchAllRanges<ArchiveEvent>(() =>
     supabase
-      .from('tournament_history_standings')
-      .select('rph_player_id, player_name, rank, match_points, disqualified, event:tournament_history_events!inner(rph_event_id)')
-      .in('event.rph_event_id', rphEventIds)
-      .not('rank', 'is', null)
+      .from('tournament_history_events')
+      .select('rph_event_id, event_name, event_date, event_tier, starting_player_count, timezone:raw_event_details->>timezone')
+      .gte('event_date', since)
       .order('id')
+  )
+}
+
+const QUALIFIER_STANDING_COLUMNS = 'rph_player_id, player_name, rank, match_points, disqualified, event:tournament_history_events!inner(rph_event_id)'
+type QualifierStanding = FinalStanding & { event: { rph_event_id: string } }
+
+// The given events' final standings down to `rank`.
+export async function listStandingsThrough(rphEventIds: string[], rank: number) {
+  const supabase = getSupabaseServiceClient()
+  return fetchAllRanges<QualifierStanding>(() =>
+    supabase.from('tournament_history_standings').select(QUALIFIER_STANDING_COLUMNS).in('event.rph_event_id', rphEventIds).lte('rank', rank).order('id')
+  )
+}
+
+// One event's standings below `rank` that are level on `matchPoints` or better.
+export async function listStandingsLevelWith(rphEventId: string, rank: number, matchPoints: number) {
+  const supabase = getSupabaseServiceClient()
+  return fetchAllRanges<QualifierStanding>(() =>
+    supabase.from('tournament_history_standings').select(QUALIFIER_STANDING_COLUMNS).eq('event.rph_event_id', rphEventId).gt('rank', rank).gte('match_points', matchPoints).order('id')
   )
 }
 

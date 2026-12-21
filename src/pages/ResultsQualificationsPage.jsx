@@ -21,11 +21,12 @@ export function ResultsQualificationsPage() {
       <Link to="/results" className="text-sm text-gray-500 hover:underline">← All results</Link>
 
       <p className="text-sm text-gray-500 my-6 max-w-3xl">
-        Worked out from each event's final standings. North America and Europe: everyone level on points with 32nd
-        place in a DLC's Main Event 1, the top 8 of its Main Event 2 and each CCQ's winner. Asia: the top 16 of DLC
-        Bangkok and each CCQ's winner. Oceania: the top 8 of a CCQ. A Main Event 1 or Asian DLC winner is invited to
-        Worlds. Invites that pass down are not tracked, and of the Japanese and Chinese circuits, which are not on
-        Play Hub, only the announced Worlds invites are listed, so this is not an official list.
+        Worked out from the final standings of every qualifier in the archive, and updated as events are imported.
+        North America and Europe: everyone level on points with 32nd place in a DLC's Main Event 1, the top 8 of its
+        Main Event 2 and each CCQ's winner. Asia: the top 16 of a DLC and each CCQ's winner. Oceania: the top 8 of a
+        CCQ. A Main Event 1 or Asian DLC winner is invited to Worlds. An invite is for the region the event was held
+        in. Invites that pass down are not tracked, and events that are not on Play Hub are listed only where their
+        result was announced, so this is not an official list.
       </p>
 
       {!groups ? (

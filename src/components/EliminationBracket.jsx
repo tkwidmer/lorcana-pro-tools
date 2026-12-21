@@ -38,7 +38,7 @@ function BracketMatch({ match, notesPathFor, badges, favorites, team, toggleFavo
           {p1HasPedigree && <span title="Made top cut at a Challenge or Challenge Championship">🏆</span>}
           {p1?.user_event_status.best_identifier ?? '—'}
           {p1 && <WorldsBadge playerId={p1.player.id} eventId={currentEventId} />}
-          {p1 && <DqBadge playerId={p1.player.id} />}
+          {p1 && <DqBadge playerId={p1.player.id} eventId={currentEventId} />}
         </span>
         {!isBye && match.games_won_by_winner != null && (
           <span className="font-mono text-gray-400 shrink-0">{p1Won ? match.games_won_by_winner : match.games_won_by_loser}</span>
@@ -49,7 +49,7 @@ function BracketMatch({ match, notesPathFor, badges, favorites, team, toggleFavo
           {p2HasPedigree && <span title="Made top cut at a Challenge or Challenge Championship">🏆</span>}
           {isBye ? 'BYE' : p2?.user_event_status.best_identifier ?? '—'}
           {p2 && !isBye && <WorldsBadge playerId={p2.player.id} eventId={currentEventId} />}
-          {p2 && !isBye && <DqBadge playerId={p2.player.id} />}
+          {p2 && !isBye && <DqBadge playerId={p2.player.id} eventId={currentEventId} />}
           {p2OnTeam && <TeamBadge />}
           {p2 && !isBye && toggleFavorite && (
             <FavoriteStar active={p2IsFavorite} onToggle={() => toggleFavorite(p2.player.id, p2.user_event_status.best_identifier)} />

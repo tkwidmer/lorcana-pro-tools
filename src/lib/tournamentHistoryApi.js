@@ -135,6 +135,9 @@ export async function fetchQualifications() {
   return publicFetch('?endpoint=qualifications')
 }
 
+// Off: disqualifications are still marked by admins on a results event page, but shown nowhere.
+export const SHOW_DISQUALIFICATIONS = false
+
 // Public: { players, list }: the Play Hub ids of the archived events each disqualified player was disqualified
 // from, by player id, and every disqualification as { playerId, playerName, eventId, eventName, eventDate }.
 export async function fetchDisqualifiedPlayers() {

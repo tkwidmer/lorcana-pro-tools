@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { fetchArchiveEvent, fetchArchiveEventMatches, uploadEventInkPairs, setEventBestOfPrizing, setStandingDisqualified } from '../lib/tournamentHistoryApi'
+import { fetchArchiveEvent, fetchArchiveEventMatches, uploadEventInkPairs, setEventBestOfPrizing, setStandingDisqualified, SHOW_DISQUALIFICATIONS } from '../lib/tournamentHistoryApi'
 import { useSupporter } from '../hooks/useSupporter'
 import { toBracketMatch, formatEventDate, archiveInkData } from '../lib/resultsArchive'
 import { EliminationBracket } from '../components/EliminationBracket'
@@ -373,7 +373,7 @@ function EventView({ eventId }) {
                     <td className="py-1.5 pr-4 text-right tabular-nums">{s.matchPoints ?? '—'}</td>
                     <td className="py-1.5 space-x-1 whitespace-nowrap">
                       {s.madeTopCut && <Badge>Top cut</Badge>}
-                      {s.disqualified && <Badge tone="alert">Disqualified</Badge>}
+                      {SHOW_DISQUALIFICATIONS && s.disqualified && <Badge tone="alert">Disqualified</Badge>}
                       {isAdmin && (
                         <button type="button" onClick={() => toggleDisqualified(s)} className="text-xs text-gray-400 hover:text-gray-900 hover:underline">
                           {s.disqualified ? 'Clear DQ' : 'Mark DQ'}

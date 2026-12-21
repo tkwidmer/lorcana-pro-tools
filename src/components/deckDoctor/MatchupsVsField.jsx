@@ -26,7 +26,7 @@ export function MatchupsVsField({ rows, fieldLabel }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.oppKey} className={`border-b border-gray-100 ${r.belowMin ? 'opacity-50' : ''}`}>
-              <td className="py-1 pr-3"><InkIcons colors={r.oppColors} size={18} /></td>
+              <td className="py-1 pr-3"><InkIcons colors={r.oppColors} size={26} pair /></td>
               <td className="py-1 pr-3 text-right tabular-nums text-gray-900">{r.games}</td>
               <td className="py-1 pr-3 text-right tabular-nums text-gray-900">{r.wins}-{r.losses}</td>
               <td className={`py-1 pr-3 text-right tabular-nums ${winrateTextColor(r.shrunkWinRate)}`}>{fmt(r.shrunkWinRate)}</td>

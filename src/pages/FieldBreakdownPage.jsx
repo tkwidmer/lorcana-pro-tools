@@ -83,7 +83,7 @@ export function FieldBreakdownPage() {
                 {result.field.map((row) => (
                   <tr key={row.pair} className="border-t border-gray-200">
                     <td className="py-1.5">{row.pair}</td>
-                    <td className="py-1.5"><InkIcons colors={row.colors} /></td>
+                    <td className="py-1.5"><InkIcons colors={row.colors} size={28} pair /></td>
                     <td className="py-1.5 text-right tabular-nums">{row.count}</td>
                     <td className="py-1.5 text-right tabular-nums">{Math.round((row.count / lists.length) * 100)}%</td>
                   </tr>
@@ -102,7 +102,7 @@ export function FieldBreakdownPage() {
                   <tr key={d.index} className="border-t border-gray-200 align-top">
                     <td className="py-1.5 tabular-nums text-gray-500">{d.index}</td>
                     <td className="py-1.5">
-                      <InkIcons colors={d.colors} />
+                      <InkIcons colors={d.colors} size={28} pair />
                       {d.unmatched.length > 0 && <div className="text-xs text-red-700">Unmatched: {d.unmatched.join(', ')}</div>}
                     </td>
                     <td className={`py-1.5 text-right tabular-nums${d.cards !== 60 ? ' text-amber-700' : ''}`}>{d.cards}</td>

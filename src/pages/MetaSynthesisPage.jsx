@@ -573,7 +573,7 @@ export function MetaSynthesisPage() {
                       <tr key={a.key} className="border-t border-gray-100">
                         <td className="px-4 py-2">
                           <div className="flex items-center gap-2">
-                            <InkIcons colors={a.colors} size={16} />
+                            <InkIcons colors={a.colors} size={24} pair />
                             <span>{a.name}</span>
                           </div>
                         </td>
@@ -608,7 +608,7 @@ export function MetaSynthesisPage() {
                       <tr key={a.key} className="border-t border-gray-100">
                         <td className="px-4 py-2">
                           <div className="flex items-center gap-2">
-                            <InkIcons colors={a.colors} size={16} />
+                            <InkIcons colors={a.colors} size={24} pair />
                             <span>{a.name}</span>
                           </div>
                         </td>

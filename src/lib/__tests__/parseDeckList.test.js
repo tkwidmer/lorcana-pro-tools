@@ -20,6 +20,11 @@ describe('parseDeckListToMap', () => {
     expect(map.get('Mickey Mouse - True Friend')).toBe(2)
   })
 
+  it('drops a trailing printing tag, closed or cut off', () => {
+    const map = parseDeckListToMap('4 Max Goof - Karaoke Star (14-229)\n2 Everyone Knows Juanita (14-RPH-1)\n4 Malicious, Mean, and Scary (10-231')
+    expect([...map]).toEqual([['Max Goof - Karaoke Star', 4], ['Everyone Knows Juanita', 2], ['Malicious, Mean, and Scary', 4]])
+  })
+
   it('skips a zero count', () => {
     const map = parseDeckListToMap('0x Nothing Card')
     expect(map.size).toBe(0)

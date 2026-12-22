@@ -8,6 +8,7 @@ import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Textarea } from '../components/ui/Field'
 import { InkIcons } from '../components/InkIcons'
+import { trackUsage } from '../lib/usage'
 
 const STORAGE_KEY = 'lorcana_field_breakdown'
 
@@ -33,7 +34,11 @@ export function FieldBreakdownPage() {
     const file = e.target.files[0]
     e.target.value = ''
     if (!file) return
-    try { setText((await roomFromFile(file, cards)).decks.map((d) => d.list).join('\n\n')); setFileError(null) } catch (err) { setFileError(err.message) }
+    try {
+      setText((await roomFromFile(file, cards)).decks.map((d) => d.list).join('\n\n'))
+      setFileError(null)
+      trackUsage('tool_used', { tool: '/field-breakdown', action: 'room_loaded' })
+    } catch (err) { setFileError(err.message) }
   }
   async function copyForOverlay() {
     try {

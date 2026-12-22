@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button'
 import { Input, Textarea } from '../components/ui/Field'
 import { ReviewFlagList } from '../components/ReviewFlagList'
 import { ShareWithCoach } from '../components/ShareWithCoach'
+import { trackUsage } from '../lib/usage'
 
 // Games flagged from the extension popup, or pasted here as duels.ink links
 // (flagsFromLinks). The extension queues flags in
@@ -41,6 +42,7 @@ export function ReviewPage() {
       const queued = e.data.flags
       addFlags(userId, queued)
         .then(() => {
+          trackUsage('tool_used', { tool: '/review', action: 'flag_saved' })
           window.postMessage({ type: 'lorcana_review_ack', keys: queued.map(flagKey) }, '*')
           return reload()
         })
@@ -77,7 +79,11 @@ export function ReviewPage() {
     const pasted = flagsFromLinks(links)
     if (pasted.length === 0) return setError('No duels.ink replay link found. Paste a replay link (https://duels.ink/replay/…), not a /game/ link.')
     setError(null)
-    addFlags(userId, pasted).then(() => { setLinks(''); return reload() }).catch(fail)
+    addFlags(userId, pasted).then(() => {
+      trackUsage('tool_used', { tool: '/review', action: 'flag_saved' })
+      setLinks('')
+      return reload()
+    }).catch(fail)
   }
   // A replay flag resolves from its own replay file: no token, any age.
   useEffect(() => {

@@ -11,6 +11,7 @@ import { SessionList } from '../components/coachingLog/SessionList'
 import { SessionView } from '../components/coachingLog/SessionView'
 import { SessionForm } from '../components/coachingLog/SessionForm'
 import { OpenActionItems } from '../components/coachingLog/OpenActionItems'
+import { trackUsage } from '../lib/usage'
 
 // The unsaved form, `{ id, form }` with id null for a new session: kept as it
 // is typed so a closed tab mid-session doesn't lose the notes.
@@ -58,7 +59,13 @@ export function CoachingLogPage() {
     setSaving(true)
     const saved = editing.id ? updateSession(editing.id, row).then(() => editing.id) : createSession(userId, row).then(s => s.id)
     saved
-      .then(id => { setEditing(null); setQuery(''); select(id); return reload() })
+      .then(id => {
+        trackUsage('tool_used', { tool: '/coaching-log', action: 'session_saved' })
+        setEditing(null)
+        setQuery('')
+        select(id)
+        return reload()
+      })
       .catch(fail)
       .finally(() => setSaving(false))
   }

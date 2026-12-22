@@ -6,6 +6,7 @@ import { COCONUT_CARDS, coconutCardImageUrl } from '../lib/coconutCards'
 import { CoconutArtCredit } from '../components/CoconutArtCredit'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Button } from '../components/ui/Button'
+import { trackUsage } from '../lib/usage'
 
 const CARDS_PER_SHEET = 9
 
@@ -360,7 +361,7 @@ export function ProxyGeneratorPage() {
                 >
                   Clear all
                 </button>
-                <Button variant="primary" onClick={() => window.print()}>
+                <Button variant="primary" onClick={() => { window.print(); trackUsage('tool_used', { tool: '/proxy', action: 'print' }) }}>
                   Print
                 </Button>
               </>

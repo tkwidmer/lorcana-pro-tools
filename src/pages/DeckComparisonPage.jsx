@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { parseDeckListToMap } from '../lib/parseDeckList'
 import { computeDelta } from '../lib/decklistDelta'
 import { PageHeader } from '../components/ui/PageHeader'
+import { useToolUsed } from '../hooks/useToolUsed'
 
 function totalCards(cardMap) {
   let total = 0
@@ -53,6 +54,7 @@ export function DeckComparisonPage() {
 
   const paperTotal = useMemo(() => totalCards(paperMap), [paperMap])
   const newTotal = useMemo(() => totalCards(newMap), [newMap])
+  useToolUsed('/deck-comparison', 'deck_loaded', paperTotal > 0 && newTotal > 0)
 
   const { toAdd, toRemove } = useMemo(
     () => computeDelta(paperMap, newMap),

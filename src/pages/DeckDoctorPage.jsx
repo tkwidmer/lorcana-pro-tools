@@ -24,6 +24,7 @@ import { BuildDiff } from '../components/deckDoctor/BuildDiff'
 import { LiftChecklist } from '../components/deckDoctor/LiftChecklist'
 import { MatchupsVsField } from '../components/deckDoctor/MatchupsVsField'
 import { YourCards } from '../components/deckDoctor/YourCards'
+import { useToolUsed } from '../hooks/useToolUsed'
 
 const QUEUES = [
   { id: 'core-bo1', name: 'Core BO1' }, { id: 'core-bo3', name: 'Core BO3' },
@@ -132,6 +133,7 @@ export function DeckDoctorPage() {
     [mode, pastedEntries, deck],
   )
   const hasList = myCounts.size > 0
+  useToolUsed('/deck-doctor', 'deck_loaded', hasList)
 
   const noProfiles = !!stats && !stats.profiles?.length
   const eraName = stats?.meta?.eras?.currentEra?.name

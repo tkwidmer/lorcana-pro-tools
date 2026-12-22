@@ -17,6 +17,7 @@ import {
   getLegality,
 } from '../lib/cardAnalysis'
 import { PageHeader } from '../components/ui/PageHeader'
+import { useToolUsed } from '../hooks/useToolUsed'
 
 function Badge({ status, rotationRisk }) {
   if (status === null) {
@@ -264,6 +265,7 @@ export function DeckInsightsPage() {
 
   const cards = useMemo(() => parseDeckList(debouncedDeckText), [debouncedDeckText])
   const totalCards = useMemo(() => cards.reduce((s, c) => s + c.count, 0), [cards])
+  useToolUsed('/deck-insights', 'deck_loaded', cards.length > 0)
 
   const brickability = useMemo(() => {
     if (cards.length === 0) return null

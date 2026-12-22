@@ -9,6 +9,7 @@ import { generateDecklistShareImage } from '../lib/decklistShareImage'
 import { CardBar } from '../components/DecklistCardBar'
 import { ShareCardModal } from '../components/ShareCardModal'
 import { PageHeader } from '../components/ui/PageHeader'
+import { useToolUsed } from '../hooks/useToolUsed'
 
 const SAMPLE = `4x Maui - Hero to All
 4x Moana - Of Motunui
@@ -196,6 +197,7 @@ export function DecklistInspectorPage() {
   const cardIndex = useMemo(() => buildCardIndex(cards), [cards])
 
   const parsed = useMemo(() => parseDeckList(deckText), [deckText])
+  useToolUsed('/decklist-inspector', 'deck_loaded', parsed.length > 0)
 
   const entries = useMemo(() => {
     return parsed.map(({ name, count }) => {

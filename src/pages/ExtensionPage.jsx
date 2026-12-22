@@ -3,6 +3,7 @@ import manifest from '../../chrome-extension/manifest.json'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { trackUsage } from '../lib/usage'
 
 const STEPS = [
   'Download the zip and extract it to a folder you will keep.',
@@ -18,7 +19,7 @@ export function ExtensionPage() {
       <PageHeader
         title="Chrome Extension"
         description={`The InkbornForge extension for Chrome and Edge · version ${manifest.version}`}
-        actions={<Button variant="primary" href="/lorcana-extension.zip" download>Download</Button>}
+        actions={<Button variant="primary" href="/lorcana-extension.zip" download onClick={() => trackUsage('tool_used', { tool: '/extension', action: 'zip_downloaded' })}>Download</Button>}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">

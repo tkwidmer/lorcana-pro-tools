@@ -27,6 +27,7 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input, Select, Textarea } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
+import { useToolUsed } from '../hooks/useToolUsed'
 
 // RPH's live channel doesn't broadcast reliably (see the ravensburger-tournament-api
 // skill), so a linked clock is polled. The countdown stays exact between polls;
@@ -72,6 +73,9 @@ export function StreamOverlayPage() {
   const [room, setRoom] = useState(readUploadedRoom)
   const [sending, setSending] = useState(null)
   const [present, setPresent] = useState([])
+  // The operator's own writes only: the RPH poll writes without anyone using the panel.
+  const [saved, setSaved] = useState(false)
+  useToolUsed('/stream-overlay', 'table_saved', saved)
   const { cards } = useCards()
   const cardIndex = useMemo(() => buildCardIndex(cards), [cards])
 
@@ -190,12 +194,12 @@ export function StreamOverlayPage() {
       if (!action) return
       e.preventDefault()
       if (action.nextGame) {
-        resetLore(rowId, controllerKey).catch(failure(setError, rowId, 'next_game_failed'))
+        resetLore(rowId, controllerKey).then(() => setSaved(true)).catch(failure(setError, rowId, 'next_game_failed'))
         return
       }
       if (action.clearFeatured) {
         setTables(ts => ts.map(t => (t.id === rowId ? { ...t, ...CLEAR_FEATURED_PATCH } : t)))
-        updateTable(rowId, CLEAR_FEATURED_PATCH).catch(failure(setError, rowId, 'write_failed'))
+        updateTable(rowId, CLEAR_FEATURED_PATCH).then(() => setSaved(true)).catch(failure(setError, rowId, 'write_failed'))
         return
       }
       if (action.toggleMode || action.toggleDeck || action.toggleCard || action.toggleMeta || action.toggleMatchups || action.toggleStandings) {
@@ -217,9 +221,9 @@ export function StreamOverlayPage() {
                   ? { ...SLOT_OFF, standings_shown: !standingsShown }
                   : { ...SLOT_OFF, deck_shown: deckShown === action.toggleDeck ? 0 : action.toggleDeck }
         setTables(ts => ts.map(t => (t.id === rowId ? { ...t, ...patch } : t)))
-        updateTable(rowId, patch).catch(failure(setError, rowId, 'write_failed'))
+        updateTable(rowId, patch).then(() => setSaved(true)).catch(failure(setError, rowId, 'write_failed'))
       } else {
-        adjustTable(rowId, controllerKey, action.side, action.field, action.delta).catch(failure(setError, rowId, 'tap_failed'))
+        adjustTable(rowId, controllerKey, action.side, action.field, action.delta).then(() => setSaved(true)).catch(failure(setError, rowId, 'tap_failed'))
       }
     }
     window.addEventListener('keydown', onKey)
@@ -229,7 +233,7 @@ export function StreamOverlayPage() {
   // Optimistic local update, then the column write; a failed write surfaces.
   function write(id, patch) {
     patchLocal(id, patch)
-    updateTable(id, patch).catch(failure(setError, id, 'write_failed'))
+    updateTable(id, patch).then(() => setSaved(true)).catch(failure(setError, id, 'write_failed'))
   }
   const setField = (key, value) => write(row.id, { [key]: value })
   const keepRoom = (value) => { storeUploadedRoom(value); setRoom(value) }
@@ -245,7 +249,7 @@ export function StreamOverlayPage() {
     } catch (err) { setError(err.message) }
   }
   const setPlayer = (side, key, value) => write(row.id, { [`p${side}_${key}`]: value })
-  const adjust = (side, field, delta) => adjustTable(row.id, row.controller_key, side, field, delta).catch(failure(setError, row.id, 'tap_failed'))
+  const adjust = (side, field, delta) => adjustTable(row.id, row.controller_key, side, field, delta).then(() => setSaved(true)).catch(failure(setError, row.id, 'tap_failed'))
 
   function linkEvent() {
     const id = extractEventId(eventUrl)
@@ -321,6 +325,7 @@ export function StreamOverlayPage() {
   async function addTable() {
     try {
       const t = await createTable(`Table ${tables.length + 1}`)
+      setSaved(true)
       setTables(ts => [...ts, t])
       setTableId(t.id)
     } catch (e) { setError(e.message) }
@@ -607,7 +612,7 @@ export function StreamOverlayPage() {
             Hotkeys: left player <Kbd>Q</Kbd>/<Kbd>A</Kbd> lore, <Kbd>W</Kbd>/<Kbd>S</Kbd> game wins · right player <Kbd>I</Kbd>/<Kbd>K</Kbd> lore, <Kbd>O</Kbd>/<Kbd>L</Kbd> game wins · <Kbd>B</Kbd> Live / Break · <Kbd>1</Kbd>/<Kbd>2</Kbd> show that player's deck · <Kbd>3</Kbd> player card · <Kbd>4</Kbd> metagame · <Kbd>5</Kbd> matchups · <Kbd>6</Kbd> standings · <Kbd>N</Kbd> next game (lore to 0) · <Kbd>X</Kbd> takes the featured cards off. Click outside any field first.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="primary" onClick={() => resetLore(row.id, row.controller_key).catch(failure(setError, row.id, 'next_game_failed'))}>Next game: lore to 0</Button>
+            <Button size="sm" variant="primary" onClick={() => resetLore(row.id, row.controller_key).then(() => setSaved(true)).catch(failure(setError, row.id, 'next_game_failed'))}>Next game: lore to 0</Button>
             <Button size="sm" onClick={() => write(row.id, swapSidesPatch(row))}>Swap sides</Button>
             <Button size="sm" variant="danger" onClick={() => { if (window.confirm('Clear both players, their decklists and the player card? The event, logos, theme, timer, linked event, round and note stay.')) write(row.id, clearTablePatch()) }}>Clear table</Button>
           </div>

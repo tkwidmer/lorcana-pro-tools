@@ -41,7 +41,7 @@ function event({ rounds = 7, reported = () => false } = {}) {
     totalSwissRounds: 7,
     topCutSize: fixture.topCutSize,
     eliminationPhaseNames: ['Phase 2'],
-    cuts: [],
+    tiedLine: null,
   }
   return { standings, matches, structure, playerId: ME }
 }
@@ -129,8 +129,7 @@ describe('cutOutlook', () => {
 })
 
 // A DLC's Top 32: everyone level on points with 32nd place is in.
-const TIED_32 = [{ cutoff: { type: 'rank', value: 32, ties: true } }]
-const withTies = (e) => ({ ...e, structure: { ...e.structure, cuts: TIED_32 } })
+const withTies = (e) => ({ ...e, structure: { ...e.structure, tiedLine: 32 } })
 
 describe('cutForecast', () => {
   it('gives the share of each final points total inside each line', () => {

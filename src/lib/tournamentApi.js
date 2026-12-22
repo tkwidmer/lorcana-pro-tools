@@ -1,3 +1,4 @@
+import { qualifierOf } from '../../api/_lib/qualifications'
 import { withTopCut } from './bracket'
 
 // The numeric event id from a Play Hub event URL, or null.
@@ -317,6 +318,17 @@ export function getTournamentStructure(eventDetails) {
     // The Swiss phase whose final standings feed the top cut (a DLC's Day 2).
     lastSwissPhaseName: swissPhases.at(-1)?.phase_name ?? null,
     cuts: phaseCuts(phases),
+    // The championship invite line that takes ties: 32 at a North American or
+    // European DLC's Main Event 1, where everyone level on match points with
+    // 32nd place is invited. Null elsewhere: a CCQ's lines are strict.
+    tiedLine: ((q) => (q?.ties ? q.top : null))(qualifierOf({
+      rph_event_id: String(eventDetails.id),
+      event_name: eventDetails.name,
+      event_date: eventDetails.start_datetime?.slice(0, 10),
+      event_tier: null,
+      starting_player_count: eventDetails.starting_player_count,
+      timezone: eventDetails.timezone,
+    })),
     isElimination,
     swissRoundsRemaining,
     phaseRoundsRemaining,

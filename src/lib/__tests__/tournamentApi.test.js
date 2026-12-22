@@ -28,6 +28,17 @@ describe('extractEventId', () => {
 })
 
 describe('getTournamentStructure', () => {
+  it('ties the Top 32 only at a North American or European DLC Main Event 1', () => {
+    const event = (name, timezone) => ({ id: 1, name, timezone, start_datetime: '2026-12-18T15:00:00+00:00', starting_player_count: 500, tournament_phases: [] })
+    const tied = (name, timezone = 'America/New_York') => getTournamentStructure(event(name, timezone)).tiedLine
+    expect(tied('Disney Lorcana Challenge - Friday Main Event 1')).toBe(32)
+    expect(tied('Disney Lorcana Challenge - Main Event 1', 'Europe/London')).toBe(32)
+    expect(tied('Disney Lorcana Challenge - Saturday Main Event 2')).toBeNull()
+    expect(tied('Disney Lorcana Challenge - Main Event 1', 'Asia/Bangkok')).toBeNull()
+    expect(tied('Disney Lorcana Challenge Championship Qualifier (CCQ) - Infinity Constructed')).toBeNull()
+    expect(tied('Desert Valley Showdown CCQ 2 Day Event', 'America/Los_Angeles')).toBeNull()
+  })
+
   it('returns null for missing or empty eventDetails', () => {
     expect(getTournamentStructure(null)).toBeNull()
     expect(getTournamentStructure({})).toBeNull()

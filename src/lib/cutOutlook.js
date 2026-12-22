@@ -67,12 +67,12 @@ const atLeastOf = (points) => {
 
 // The lines to report: 8, 16, 32, 64 and the event's cut, those smaller than
 // the room. `tied` holds the lines that take everyone level on points with
-// their last seat (a DLC's Top 32, from structure.cuts).
+// their last seat: structure.tiedLine, a DLC's Top 32.
 function linesOf(structure, players) {
   const cut = structure.topCutSize ?? null
   return {
     lines: [...new Set([...LINES, ...(cut ? [cut] : [])])].filter((n) => n < players).sort((a, b) => a - b),
-    tied: new Set(structure.cuts.filter((c) => c.cutoff.type === 'rank' && c.cutoff.ties).map((c) => c.cutoff.value)),
+    tied: new Set(structure.tiedLine ? [structure.tiedLine] : []),
   }
 }
 

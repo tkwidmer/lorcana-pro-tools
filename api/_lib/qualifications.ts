@@ -112,6 +112,13 @@ export function qualifierOf(e: ArchiveEvent): Qualifier | null {
   }
 }
 
+// The rank whose invite takes everyone level on match points with it (32 at a
+// North American or European DLC's Main Event 1), or null: a strict event.
+export function tiedLineOf(e: ArchiveEvent): number | null {
+  const q = qualifierOf(e)
+  return q?.ties ? q.top : null
+}
+
 export interface FinalStanding {
   rph_player_id: string
   player_name: string

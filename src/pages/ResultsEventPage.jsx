@@ -225,7 +225,7 @@ function InkTabs({ tab, event, standings, matches, bracket }) {
           allMatches={ink.allMatches}
           structure={ink.structure}
           stages={showTop32 ? ink.stages : cuts}
-          cutNote={`Day 2 is the players who played in the second Swiss phase;${hasTop32 && showTop32 ? " Top 32 is the top 32 and anyone tied on its match points after the last Swiss round;" : ''} the top cut is the players who made the bracket.`}
+          cutNote={`Day 2 is the players who played in the second Swiss phase;${hasTop32 && showTop32 ?  ` Top 32 is the top 32${event.tiedLine === 32 ? ' and anyone tied on its match points' : ''} after the last Swiss round;` : ''} the top cut is the players who made the bracket.`}
         />
       </div>
     )

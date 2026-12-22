@@ -59,7 +59,8 @@ export function toBracketMatch(match) {
 // recorded (Day 2: played in the second Swiss phase; the top cut), for the
 // Conversion tab, each kept only when someone made it. Under a top cut smaller
 // than 32 an `optional` Top 32 comes before it, decided like Tournament
-// Lookup's: everyone on or above 32nd place's match points. Final ranks below
+// Lookup's: the top 32, with everyone on 32nd place's match points where
+// `event.tiedLine` is 32 (a DLC's championship invite). Final ranks below
 // the bracket are the last Swiss round's (DLC London: the same 38 players).
 export function archiveInkData({ event, standings, matches, eliminationPhaseNames }) {
   const inksById = new Map(standings.filter((s) => s.inks).map((s) => [String(s.playerId), s.inks]))
@@ -84,7 +85,7 @@ export function archiveInkData({ event, standings, matches, eliminationPhaseName
   const ids = (pick) => new Set(standings.filter(pick).map((s) => String(s.playerId)))
   const topCut = { label: `Top ${event.topCutSize}`, ids: ids((s) => s.madeTopCut) }
   const top32 = topCut.ids.size > 0 && event.topCutSize < 32 && ranked.some((s) => s.rank === 32)
-    ? { label: 'Top 32', ids: cutQualifiers(ranked, { type: 'rank', value: 32, ties: true }), optional: true }
+    ? { label: 'Top 32', ids: cutQualifiers(ranked, { type: 'rank', value: 32, ties: event.tiedLine === 32 }), optional: true }
     : null
   const stages = [{ label: 'Day 2', ids: ids((s) => s.madeDayTwo) }, top32, topCut].filter((s) => s?.ids.size > 0)
   return {

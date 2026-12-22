@@ -1,4 +1,4 @@
-import { qualifierOf } from '../../api/_lib/qualifications'
+import { tiedLineOf } from '../../api/_lib/qualifications'
 import { withTopCut } from './bracket'
 
 // The numeric event id from a Play Hub event URL, or null.
@@ -152,11 +152,11 @@ export async function fetchUniqueFanCount(events, concurrency = 5) {
 // cutoff (Top 8) or a points cutoff (a DLC's Day 2, 18+). `fromRoundId` is the
 // previous phase's last round once its standings exist, the standings that
 // decide who made the cut; null before then. A rank cut under 32 also gets
-// an `optional` Top 32 before it (Conversion's toggle, off by default): at a
-// DLC Top 32 qualifies for Nationals, but RPH has no phase for it, so it
-// reads the same final Swiss standings, and everyone tied on 32nd place's
-// match points gets the invite (`ties`).
-export function phaseCuts(phases) {
+// an `optional` Top 32 before it (Conversion's toggle, off by default): RPH has
+// no phase for it, so it reads the same final Swiss standings. Where
+// `tiedLine` is 32 (a DLC's championship invite) everyone tied on 32nd
+// place's match points is in it (`ties`); elsewhere it is the strict top 32.
+export function phaseCuts(phases, tiedLine) {
   const swiss = phases.filter((p) => p.round_type === 'SWISS')
   return phases.slice(1).flatMap((phase, k) => {
     const prev = phases[k]
@@ -171,7 +171,7 @@ export function phaseCuts(phases) {
       cutoff: rank ? { type: 'rank', value: rank } : { type: 'points', value: points },
       fromRoundId,
     }
-    return rank && rank < 32 ? [{ label: 'Top 32', cutoff: { type: 'rank', value: 32, ties: true }, fromRoundId, optional: true }, cut] : [cut]
+    return rank && rank < 32 ? [{ label: 'Top 32', cutoff: { type: 'rank', value: 32, ties: tiedLine === 32 }, fromRoundId, optional: true }, cut] : [cut]
   })
 }
 
@@ -296,6 +296,18 @@ export function getTournamentStructure(eventDetails) {
     }
   }
 
+  // The line that takes ties: 32 at a North American or European DLC's Main
+  // Event 1, where everyone level on match points with 32nd place gets the
+  // championship invite. Null elsewhere: a CCQ's lines are strict.
+  const tiedLine = tiedLineOf({
+    rph_event_id: String(eventDetails.id),
+    event_name: eventDetails.name,
+    event_date: eventDetails.start_datetime?.slice(0, 10),
+    event_tier: null,
+    starting_player_count: eventDetails.starting_player_count,
+    timezone: eventDetails.timezone,
+  })
+
   return {
     totalSwissRounds,
     topCutSize,
@@ -317,18 +329,8 @@ export function getTournamentStructure(eventDetails) {
     eliminationPhaseNames: eliminationPhases.map((p) => p.phase_name),
     // The Swiss phase whose final standings feed the top cut (a DLC's Day 2).
     lastSwissPhaseName: swissPhases.at(-1)?.phase_name ?? null,
-    cuts: phaseCuts(phases),
-    // The championship invite line that takes ties: 32 at a North American or
-    // European DLC's Main Event 1, where everyone level on match points with
-    // 32nd place is invited. Null elsewhere: a CCQ's lines are strict.
-    tiedLine: ((q) => (q?.ties ? q.top : null))(qualifierOf({
-      rph_event_id: String(eventDetails.id),
-      event_name: eventDetails.name,
-      event_date: eventDetails.start_datetime?.slice(0, 10),
-      event_tier: null,
-      starting_player_count: eventDetails.starting_player_count,
-      timezone: eventDetails.timezone,
-    })),
+    cuts: phaseCuts(phases, tiedLine),
+    tiedLine,
     isElimination,
     swissRoundsRemaining,
     phaseRoundsRemaining,

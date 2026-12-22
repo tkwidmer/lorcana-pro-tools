@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { SECTIONS } from '../lib/siteSections'
+import { trackUsage } from '../lib/usage'
 import { ToolIcon } from './ToolIcon'
 
 const TOOLS = SECTIONS.flatMap(section =>
@@ -29,6 +30,7 @@ export function ToolSearch({ onClose }) {
   const results = searchTools(query)
 
   const go = tool => {
+    trackUsage('tool_search_pick', { tool: tool.path })
     onClose()
     navigate(tool.path)
   }

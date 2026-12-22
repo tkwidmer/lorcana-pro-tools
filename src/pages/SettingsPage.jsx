@@ -20,6 +20,7 @@ import { Input } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { MetafyAccessSteps } from '../components/MetafyAccessSteps'
 import { METAFY_JOIN_URL } from '../lib/access'
+import { trackUsage } from '../lib/usage'
 import { useRphLink } from '../hooks/useRphLink'
 import { searchTournamentPlayers } from '../lib/tournamentHistoryApi'
 
@@ -384,7 +385,7 @@ export function SettingsPage() {
             description="Supporter access comes from Metafy, but a subscription alone doesn't unlock anything: your Metafy account has to be connected to this one."
           >
             <div className="mb-5">
-              <MetafyAccessSteps signedIn onSettings />
+              <MetafyAccessSteps signedIn onSettings from="settings" />
             </div>
 
             {metafyBanner === 'connected' && (
@@ -411,7 +412,7 @@ export function SettingsPage() {
                   <p className="text-xs text-gray-500 mt-0.5">
                     {metafyStatus.hasAccess
                       ? 'Active subscriber. Supporter tools are unlocked.'
-                      : <>No active subscription to The Forge tier. <a href={METAFY_JOIN_URL} target="_blank" rel="noopener noreferrer" className="text-gray-900 underline hover:text-forge-ink">Subscribe or upgrade on Metafy</a>; access follows within about half an hour, or reconnect to apply it now.</>}
+                      : <>No active subscription to The Forge tier. <a href={METAFY_JOIN_URL} target="_blank" rel="noopener noreferrer" className="text-gray-900 underline hover:text-forge-ink" onClick={() => trackUsage('metafy_click', { from: 'settings' })}>Subscribe or upgrade on Metafy</a>; access follows within about half an hour, or reconnect to apply it now.</>}
                   </p>
                 </div>
                 <Button variant="danger" size="sm" className="mt-3" onClick={handleDisconnectMetafy} disabled={metafyBusy}>

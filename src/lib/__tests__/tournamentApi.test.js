@@ -28,6 +28,17 @@ describe('extractEventId', () => {
 })
 
 describe('getTournamentStructure', () => {
+  it('ties the Top 32 only at a North American or European DLC Main Event 1', () => {
+    const event = (name, timezone) => ({ id: 1, name, timezone, start_datetime: '2026-12-18T15:00:00+00:00', starting_player_count: 500, tournament_phases: [] })
+    const tied = (name, timezone = 'America/New_York') => getTournamentStructure(event(name, timezone)).tiedLine
+    expect(tied('Disney Lorcana Challenge - Friday Main Event 1')).toBe(32)
+    expect(tied('Disney Lorcana Challenge - Main Event 1', 'Europe/London')).toBe(32)
+    expect(tied('Disney Lorcana Challenge - Saturday Main Event 2')).toBeNull()
+    expect(tied('Disney Lorcana Challenge - Main Event 1', 'Asia/Bangkok')).toBeNull()
+    expect(tied('Disney Lorcana Challenge Championship Qualifier (CCQ) - Infinity Constructed')).toBeNull()
+    expect(tied('Desert Valley Showdown CCQ 2 Day Event', 'America/Los_Angeles')).toBeNull()
+  })
+
   it('returns null for missing or empty eventDetails', () => {
     expect(getTournamentStructure(null)).toBeNull()
     expect(getTournamentStructure({})).toBeNull()
@@ -157,6 +168,10 @@ describe('getTournamentStructure', () => {
 // points cutoff; its template group does (Phase 2 needs 18).
 describe('withPhasePoints', () => {
   const london = {
+    id: 1254364,
+    name: 'Disney Lorcana Challenge London - Main Event 1',
+    timezone: 'Europe/London',
+    start_datetime: '2026-11-13T09:00:00+00:00',
     phase_template_group: 'g1',
     tournament_phases: [
       { phase_name: 'Phase 1', order_in_phases: 1, round_type: 'SWISS', number_of_rounds: 8, rounds: [1, 2, 3, 4, 5, 6, 7].map((n) => roundComplete(`r${n}`, n)).concat(roundInProgress('r8', 8)) },
@@ -200,6 +215,11 @@ describe('withPhasePoints', () => {
     const custom = { ...london, phase_template_group: null }
     expect(withPhasePoints(custom, templates)).toBe(custom)
     expect(getTournamentStructure(custom).cuts.map((c) => c.label)).toEqual(['Top 32', 'Top 8'])
+  })
+
+  it('makes the optional Top 32 strict away from a DLC Main Event 1', () => {
+    const ccq = { ...london, name: 'Desert Valley Showdown CCQ 2 Day Event', timezone: 'America/Los_Angeles' }
+    expect(getTournamentStructure(ccq).cuts.find((c) => c.optional).cutoff).toEqual({ type: 'rank', value: 32, ties: false })
   })
 })
 

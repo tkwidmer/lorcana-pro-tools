@@ -187,14 +187,15 @@ describe('archiveInkData', () => {
     expect(data.stages.map((s) => [s.label, [...s.ids]])).toEqual([['Day 2', ['1']]])
   })
 
-  it('adds an optional Top 32 before a smaller top cut: the top 32 and anyone on 32nd place\'s points', () => {
+  it('adds an optional Top 32 before a smaller top cut: strict, or with anyone on 32nd place\'s points at a tied event', () => {
     const standings = Array.from({ length: 34 }, (_, i) => ({
       playerId: String(i + 1), playerName: `P${i + 1}`, rank: i + 1, matchPoints: i < 33 ? 40 - i : 0, record: '', inks: null,
       madeTopCut: i < 8, madeDayTwo: true,
     }))
     standings[32].matchPoints = standings[31].matchPoints // 33rd tied with 32nd
-    const { stages } = archiveInkData({ event: { eventName: 'X', topCutSize: 8 }, standings, matches: [] })
-    expect(stages.map((s) => [s.label, s.ids.size, Boolean(s.optional)])).toEqual([['Day 2', 34, false], ['Top 32', 33, true], ['Top 8', 8, false]])
+    const sizes = (event) => archiveInkData({ event, standings, matches: [] }).stages.map((s) => [s.label, s.ids.size, Boolean(s.optional)])
+    expect(sizes({ eventName: 'X', topCutSize: 8, tiedLine: 32 })).toEqual([['Day 2', 34, false], ['Top 32', 33, true], ['Top 8', 8, false]])
+    expect(sizes({ eventName: 'A CCQ', topCutSize: 8, tiedLine: null })).toEqual([['Day 2', 34, false], ['Top 32', 32, true], ['Top 8', 8, false]])
   })
 })
 

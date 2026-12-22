@@ -1,7 +1,7 @@
 import { VercelRequest, VercelResponse } from '@vercel/node'
 import { dangerouslyDeleteByTag } from '@vercel/functions'
 import { requireAdmin, requireSession, requireUserWithTier } from './_lib/requireAdmin.js'
-import { FIRST_SEASON_START, OFF_ARCHIVE, qualifierOf, qualificationsOf, type Qualifier } from './_lib/qualifications.js'
+import { FIRST_SEASON_START, OFF_ARCHIVE, qualifierOf, qualificationsOf, tiedLineOf, type Qualifier } from './_lib/qualifications.js'
 import {
   fetchEventDetailsServer,
   deriveTournamentStructure,
@@ -427,7 +427,7 @@ async function handleEvent(req: VercelRequest, res: VercelResponse) {
     // Purged by an ink-pair upload for this event and by any team write.
     res.setHeader('Vercel-Cache-Tag', `${eventCacheTag(eventId)},${TEAMS_CACHE_TAG}`)
     return res.status(200).json({
-      event: eventShape(row),
+      event: { ...eventShape(row), tiedLine: tiedLineOf({ ...row, timezone: row.raw_event_details?.timezone ?? null }) },
       teams: teamsAtArchivedEvent(teams, members, standings, row.event_date),
       standings: standings.map((s: any) => ({
         playerId: s.rph_player_id,

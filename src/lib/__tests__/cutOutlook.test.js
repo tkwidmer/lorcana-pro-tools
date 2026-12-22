@@ -1,7 +1,11 @@
-import { describe, it, expect } from 'vitest'
-import { cutOutlook, drawClass } from '../cutOutlook'
+import { describe, it, expect, vi } from 'vitest'
+import { cutForecast, cutOutlook, drawClass, intentionalDraws } from '../cutOutlook'
 import { analyzeId, liveStandings } from '../tournamentApi'
 import fixture from './fixtures/cutOutlookEvent.json'
+
+// Thousands of simulated finishes a test: about half a second each here, and
+// ten times that on a CI runner busy with the other files.
+vi.setConfig({ testTimeout: 30000 })
 
 // Play Hub event 1225619 going into round 7 (see the fixture's note).
 const rel = (id) => ({ player: { id }, user_event_status: { best_identifier: `Player ${id}` } })
@@ -41,6 +45,7 @@ function event({ rounds = 7, reported = () => false } = {}) {
     totalSwissRounds: 7,
     topCutSize: fixture.topCutSize,
     eliminationPhaseNames: ['Phase 2'],
+    tiedLine: null,
   }
   return { standings, matches, structure, playerId: ME }
 }
@@ -124,6 +129,104 @@ describe('cutOutlook', () => {
     const dropped = fixture.standings.find(([, isDropped]) => isDropped)[0]
     expect(cutOutlook({ ...e, playerId: dropped })).toBeNull()
     expect(cutOutlook({ ...e, matches: null })).toBeNull()
+  })
+})
+
+// A DLC's Top 32: everyone level on points with 32nd place is in.
+const withTies = (e) => ({ ...e, structure: { ...e.structure, tiedLine: 32 } })
+
+describe('cutForecast', () => {
+  it('gives the share of each final points total inside each line', () => {
+    const out = cutForecast(event())
+    expect(out.lines).toEqual([8, 16, 32, 64])
+    expect(out.players).toBe(76)
+    expect(out.rows.map((r) => r.points)).toEqual([...out.rows.map((r) => r.points)].sort((a, b) => b - a))
+    out.rows.forEach((r, i) => {
+      expect(r.record).toMatch(/^\d+-\d+-\d+$/)
+      out.lines.forEach((n, k) => {
+        // More points never does worse, and a wider line never takes fewer.
+        if (i) expect(r.chance[n]).toBeLessThanOrEqual(out.rows[i - 1].chance[n])
+        if (k) expect(r.chance[n]).toBeGreaterThanOrEqual(r.chance[out.lines[k - 1]])
+      })
+    })
+    // Ten players went into round 7 on 15 or more: no 12 can make a Top 8 on 15... but a 15 can.
+    expect(out.rows.find((r) => r.points === 15).chance[8]).toBeGreaterThan(0)
+    expect(out.rows.find((r) => r.points === 15).chance[8]).toBeLessThan(0.5)
+    expect(out.rows.find((r) => r.points === 13).chance[8]).toBe(0)
+    expect([15, 16]).toContain(out.lastSeat[8].points)
+    expect(out.rows[0].plus).toBe(true)
+    // Cumulative counts everyone on a total or more: it only grows, by at least the row's own players.
+    out.rows.forEach((r, i) => i && expect(r.cumulative).toBeGreaterThanOrEqual(out.rows[i - 1].cumulative + r.players - 1e-9))
+    expect(out.rows.at(-1).cumulative).toBeLessThanOrEqual(76)
+    expect(out.size).toEqual({})
+  })
+
+  it('checks how many IDs each line holds, and what the draws in have done to it', () => {
+    // Paired, nothing reported: two tables can draw into the Top 8 on 16, and both fit.
+    const { ids, lastSeat } = cutForecast(event())
+    expect(ids[8]).toMatchObject({ total: 16, tables: 2, holds: 2, drawn: 0, open: 2, room: 2, over: false })
+    expect(ids[8].ifAllDraw.lastSeat.points).toBeGreaterThanOrEqual(lastSeat[8].points)
+    for (const n of [16, 32, 64]) expect(ids[n].holds).toBeLessThanOrEqual(ids[n].tables)
+    // As played: both drew, and so did two 15-point tables, so nine players reached 16 for eight seats.
+    const drawn = cutForecast(event({ reported: (row) => row[3] === 0 })).ids[8]
+    expect(drawn).toMatchObject({ drawn: 2, open: 0, room: 0, over: true, ifAllDraw: null })
+    // Before the last round there is nothing to check.
+    expect(cutForecast(event({ rounds: 6 })).ids).toBeNull()
+  })
+
+  it('checks a player\'s own table: safe to draw until the other draws come in', () => {
+    const top = fixture.matches.find(([round, , , winner, , , , intentional]) => round === 7 && winner === 0 && intentional === 1)[1]
+    expect(cutOutlook({ ...event(), playerId: top }).ids[8]).toMatchObject({ mine: true, mineSafe: true })
+    const late = cutOutlook({ ...event({ reported: (row) => row[3] === 0 && row[1] !== top }), playerId: top }).ids[8]
+    expect(late).toMatchObject({ mine: true, mineSafe: false })
+    // 12 points going in: a draw locks no Top 8.
+    expect(cutOutlook({ ...event(), playerId: ME }).ids[8].mine).toBe(false)
+  })
+
+  it('takes everyone level with the last seat on a tied line', () => {
+    const strict = cutForecast(event())
+    const tied = cutForecast(withTies(event()))
+    expect(tied.tied).toEqual([32])
+    expect(tied.lastSeat).toEqual(strict.lastSeat)
+    for (const r of tied.rows) {
+      expect(r.chance[8]).toBe(strict.rows.find((x) => x.points === r.points).chance[8])
+      expect(r.chance[32]).toBeGreaterThanOrEqual(strict.rows.find((x) => x.points === r.points).chance[32])
+    }
+    // The last seat's total gets in whole: 12 points, where a strict Top 32 splits it.
+    expect(tied.rows.find((r) => r.points === 12).chance[32]).toBeGreaterThan(strict.rows.find((r) => r.points === 12).chance[32])
+    expect(tied.size[32][0]).toBeGreaterThanOrEqual(32)
+    expect(tied.size[32][1]).toBeGreaterThanOrEqual(tied.size[32][0])
+  })
+
+  it('reads a tied line by points alone in a player\'s outlook', () => {
+    const e = event()
+    const id = liveStandings(e.standings, e.matches.filter((m) => m.round_number < 7)).find((p) => p.match_points === 9 && p.user_event_status.registration_status !== 'DROPPED').player.id
+    const strict = cutOutlook({ ...e, playerId: id })
+    const tied = cutOutlook({ ...withTies(e), playerId: id })
+    expect(tied.overall[8]).toBe(strict.overall[8])
+    expect(tied.overall[32]).toBeGreaterThan(strict.overall[32])
+  })
+
+  it('holds still, and is hidden when the outlook is', () => {
+    expect(cutForecast(event())).toEqual(cutForecast(event()))
+    expect(cutForecast(event({ reported: () => true }))).toBeNull()
+    const e = event()
+    expect(cutForecast({ ...e, structure: { ...e.structure, lastSwissPhaseName: 'Day Two Swiss' } })).toBeNull()
+  })
+})
+
+describe('intentionalDraws', () => {
+  it('counts flagged IDs and draws reported within 8 minutes of pairings', () => {
+    const at = (minutes) => new Date(Date.UTC(2026, 11, 20, 0, minutes)).toISOString()
+    const m = (updated, extra) => ({ created_at: at(0), updated_at: at(updated), ...extra })
+    const round = [
+      m(3, { match_is_intentional_draw: true }),
+      m(40, { match_is_intentional_draw: true }), // flagged: counts whenever it came in
+      m(7, { match_is_unintentional_draw: true }), // unflagged but early: an ID
+      m(66, { match_is_unintentional_draw: true }), // a real draw
+      m(5, { winning_player: 1 }), // a fast win is not a draw
+    ]
+    expect(intentionalDraws(round)).toEqual([round[0], round[1], round[2]])
   })
 })
 

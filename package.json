@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.106.0",
+    "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.7.5",
     "diff": "^9.0.0",
     "discord-interactions": "^4.4.0",

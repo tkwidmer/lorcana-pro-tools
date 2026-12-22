@@ -351,12 +351,12 @@ export function cutForecast({ standings, matches, structure }) {
   if (!lines.length) return null
   const seed = sim.seedFor('room')
 
-  // Every run's finish, counted: with `mustDraw`, those open tables draw.
-  const tally = (mustDraw) => {
+  // `count` runs' finishes, counted: with `mustDraw`, those open tables draw.
+  const tally = (mustDraw, count = runs) => {
     const totals = new Map() // points → { players, records, inside: { n: players } }
     const seats = Object.fromEntries(lines.map((n) => [n, new Map()]))
     const sizes = Object.fromEntries(lines.map((n) => [n, []]))
-    for (let i = 0; i < runs; i++) {
+    for (let i = 0; i < count; i++) {
       const { stats } = sim.run(mulberry32(seed + i), null, null, mustDraw)
       const groups = new Map()
       for (const id of active) {
@@ -387,12 +387,13 @@ export function cutForecast({ standings, matches, structure }) {
     return { totals, seats, sizes }
   }
   const lastSeatOf = (seats) => {
+    const total = [...seats.values()].reduce((a, b) => a + b, 0)
     const [points, count] = [...seats].sort((a, b) => b[1] - a[1])[0]
-    return { points, chance: count / runs }
+    return { points, chance: count / total }
   }
   const sizeOf = (sizes) => {
     const sorted = [...sizes].sort((a, b) => a - b)
-    return [sorted[Math.floor(runs * 0.1)], sorted[Math.ceil(runs * 0.9) - 1]]
+    return [sorted[Math.floor(sorted.length * 0.1)], sorted[Math.ceil(sorted.length * 0.9) - 1]]
   }
   const { totals, seats, sizes } = tally(null)
 
@@ -413,12 +414,14 @@ export function cutForecast({ standings, matches, structure }) {
 
   // The ID check, with what each line does if every table that can still ID
   // for it draws: where its last seat lands and, for a tied line, how many are in.
-  const tallies = new Map() // lines often share their tables: one run per set
+  // ponytail: an eighth of the runs for each "all draw" scenario, enough for
+  // where a cut lands; lines that share their tables share one.
+  const tallies = new Map()
   const ids = paired && sim.round === totalRounds
     ? Object.fromEntries(Object.entries(idCheck(sim)).map(([n, { mustDraw, ...check }]) => {
       if (!mustDraw.size) return [n, { ...check, ifAllDraw: null }]
       const key = [...mustDraw].sort().join()
-      const all = tallies.get(key) ?? tallies.set(key, tally(mustDraw)).get(key)
+      const all = tallies.get(key) ?? tallies.set(key, tally(mustDraw, Math.ceil(runs / 8))).get(key)
       return [n, { ...check, ifAllDraw: { lastSeat: lastSeatOf(all.seats[n]), size: tied.has(Number(n)) ? sizeOf(all.sizes[n]) : null } }]
     }))
     : null

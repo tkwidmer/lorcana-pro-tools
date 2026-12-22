@@ -80,6 +80,7 @@ function linesOf(structure, players) {
 // Swiss phase with a round still to finish. `run(rng, playerId, forced)` plays
 // the rounds left once and returns every player's record; with a player, the
 // asked round's result is `forced` for them and `natural` is what the dice had.
+// `mustDraw` is a set of open tables (their first player's id) taken as drawn.
 function swissSim({ standings, matches, structure }) {
   if (!standings?.length || !matches || !structure) return null
   if (structure.activePhaseType !== 'SWISS' || structure.activePhaseName !== structure.lastSwissPhaseName) return null
@@ -120,7 +121,7 @@ function swissSim({ standings, matches, structure }) {
     })
   })()
 
-  function run(rng, playerId = null, forced = null) {
+  function run(rng, playerId = null, forced = null, mustDraw = null) {
     // Only players still in play on; everyone else's record is shared, and so
     // is each player's set of past opponents until a tiebreaker needs it.
     const stats = new Map(base)
@@ -147,7 +148,7 @@ function swissSim({ standings, matches, structure }) {
       l.l += 1; l.gamePoints += 3 * loserGames; l.games += 2 + loserGames
     }
 
-    for (const { pair, rate } of openTables) play(pair[0], pair[1], rate, paired && pair.includes(playerId))
+    for (const { pair, rate } of openTables) play(pair[0], pair[1], mustDraw?.has(pair[0]) ? 1 : rate, paired && pair.includes(playerId))
     for (let r = round + 1; r <= totalRounds; r++) {
       // Swiss: by points, shuffled within a points group, neighbours paired.
       // ponytail: no rematch avoidance; add it if finishes look off against real events.
@@ -175,7 +176,7 @@ function swissSim({ standings, matches, structure }) {
   const runs = Math.min(4000, Math.max(250, Math.round(RUN_BUDGET / (active.length * roundsToPlay))))
   // The same data gives the same numbers: `who` is the player, or the room.
   const seedFor = (who) => hash(`${structure.eventId}:${round}:${who}:${decided.length}`)
-  return { round, totalRounds, cut, open, pairOf, active, paired, askedRound, runs, seedFor, run, ...linesOf(structure, active.length) }
+  return { round, totalRounds, cut, swiss, ids, open, pairOf, active, paired, askedRound, runs, seedFor, run, ...linesOf(structure, active.length) }
 }
 
 export function cutOutlook({ standings, matches, structure, playerId }) {
@@ -259,6 +260,70 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
   }
 }
 
+// ID check, for the last Swiss round once it is paired: how many intentional
+// draws each line can hold. A table can ID for a line when, drawing alone, both
+// its players are certain to finish inside it; `holds` is how many of those
+// `tables` (highest first) can draw before one who drew can miss, `total` the
+// lowest match points such a draw lands on. Live: `drawn` of them have drawn,
+// `open` are still playing, `room` more can draw, and `over` says the draws in
+// already leave one of their players able to miss. Exact counting, no
+// simulation; `mustDraw` is the open ones, for the "if they all draw" run. ponytail: every other table is taken to play to a result with
+// its worst winner, and a player level on points with the line's last seat
+// counts as able to miss (tiebreakers are not read) unless the line is tied.
+function idCheck({ swiss, ids, active, round, pairOf, lines, tied }) {
+  const before = swissStats(ids, swiss.filter((m) => m.round_number < round))
+  const now = swissStats(ids, swiss)
+  const tables = swiss.filter((m) => m.round_number === round && m.player_match_relationships.length === 2)
+    .map((m) => {
+      const pair = pairOf(m)
+      const result = matchResultForPlayer(m, pair[0]).result
+      const points = pair.map((id) => before.get(id).points)
+      return { pair, points, final: pair.map((id) => now.get(id).points), open: result === 'IN PROGRESS', drew: result === 'DRAW', drawTotal: Math.min(...points) + 1 }
+    })
+    .sort((a, b) => b.drawTotal - a.drawTotal)
+  const seated = new Set(tables.flatMap((t) => t.pair))
+  const others = active.filter((id) => !seated.has(id)).map((id) => now.get(id).points)
+  // The most players who can finish on `x` or more when `drawn` tables draw:
+  // `live` keeps the results already in, otherwise every table is still to play.
+  const atLeast = (x, drawn, live) => {
+    let count = others.filter((p) => p >= x).length
+    for (const t of tables) {
+      const [a, b] = t.points
+      if (drawn.includes(t)) count += (a + 1 >= x) + (b + 1 >= x)
+      else if (live && !t.open) count += (t.final[0] >= x) + (t.final[1] >= x)
+      else count += Math.max((a + 3 >= x) + (b >= x), (a >= x) + (b + 3 >= x))
+    }
+    return count
+  }
+  const safe = (n, drawn, live) => {
+    const total = Math.min(...drawn.map((t) => t.drawTotal))
+    return tied.has(n) ? atLeast(total + 1, drawn, live) < n : atLeast(total, drawn, live) <= n
+  }
+  // How many of `next`, in order, can draw on top of `drawn`.
+  const fits = (n, drawn, next, live) => {
+    let k = 0
+    while (k < next.length && safe(n, [...drawn, ...next.slice(0, k + 1)], live)) k++
+    return k
+  }
+  return Object.fromEntries(lines.flatMap((n) => {
+    const able = tables.filter((t) => safe(n, [t], false))
+    if (!able.length) return []
+    const drawn = able.filter((t) => t.drew)
+    const open = able.filter((t) => t.open)
+    const over = drawn.length > 0 && !safe(n, drawn, true)
+    return [[n, {
+      total: Math.min(...able.map((t) => t.drawTotal)),
+      tables: able.length,
+      holds: fits(n, [], able, false),
+      drawn: drawn.length,
+      open: open.length,
+      room: over ? 0 : fits(n, drawn, open, true),
+      over,
+      mustDraw: new Set(open.map((t) => t.pair[0])),
+    }]]
+  }))
+}
+
 // Where each line lands for the whole room. `rows` are the final match-point
 // totals that matter, best first, each with its usual record, how many players
 // finish on it (`players`) and on it or more (`cumulative`, the left-out totals
@@ -269,6 +334,7 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
 // more") and below the best total that never makes one. `lastSeat[n]` is the
 // total the line's last seat most often falls on, `size[n]` the 10th to 90th
 // percentile of players inside a tied line. Counts need no tiebreakers.
+// `ids[n]` is the line's ID check (idCheck()) in the last round, else null.
 export function cutForecast({ standings, matches, structure }) {
   const sim = swissSim({ standings, matches, structure })
   if (!sim) return null
@@ -276,37 +342,50 @@ export function cutForecast({ standings, matches, structure }) {
   if (!lines.length) return null
   const seed = sim.seedFor('room')
 
-  const totals = new Map() // points → { players, records, inside: { n: players } }
-  const seats = Object.fromEntries(lines.map((n) => [n, new Map()]))
-  const sizes = Object.fromEntries(lines.map((n) => [n, []]))
-  for (let i = 0; i < runs; i++) {
-    const { stats } = sim.run(mulberry32(seed + i))
-    const groups = new Map()
-    for (const id of active) {
-      const s = stats.get(id)
-      const g = groups.get(s.points) ?? groups.set(s.points, { players: 0, records: new Map() }).get(s.points)
-      const record = `${s.w}-${s.l}-${s.d}`
-      g.players++
-      g.records.set(record, (g.records.get(record) ?? 0) + 1)
-    }
-    let above = 0
-    const size = Object.fromEntries(lines.map((n) => [n, 0]))
-    for (const points of [...groups.keys()].sort((a, b) => b - a)) {
-      const g = groups.get(points)
-      const t = totals.get(points) ?? totals.set(points, { players: 0, records: new Map(), inside: Object.fromEntries(lines.map((n) => [n, 0])) }).get(points)
-      t.players += g.players
-      for (const [record, count] of g.records) t.records.set(record, (t.records.get(record) ?? 0) + count)
-      for (const n of lines) {
-        if (above >= n) continue
-        const inside = tied.has(n) ? g.players : Math.min(g.players, n - above)
-        t.inside[n] += inside
-        size[n] += inside
-        if (above + g.players >= n) seats[n].set(points, (seats[n].get(points) ?? 0) + 1)
+  // Every run's finish, counted: with `mustDraw`, those open tables draw.
+  const tally = (mustDraw) => {
+    const totals = new Map() // points → { players, records, inside: { n: players } }
+    const seats = Object.fromEntries(lines.map((n) => [n, new Map()]))
+    const sizes = Object.fromEntries(lines.map((n) => [n, []]))
+    for (let i = 0; i < runs; i++) {
+      const { stats } = sim.run(mulberry32(seed + i), null, null, mustDraw)
+      const groups = new Map()
+      for (const id of active) {
+        const s = stats.get(id)
+        const g = groups.get(s.points) ?? groups.set(s.points, { players: 0, records: new Map() }).get(s.points)
+        const record = `${s.w}-${s.l}-${s.d}`
+        g.players++
+        g.records.set(record, (g.records.get(record) ?? 0) + 1)
       }
-      above += g.players
+      let above = 0
+      const size = Object.fromEntries(lines.map((n) => [n, 0]))
+      for (const points of [...groups.keys()].sort((a, b) => b - a)) {
+        const g = groups.get(points)
+        const t = totals.get(points) ?? totals.set(points, { players: 0, records: new Map(), inside: Object.fromEntries(lines.map((n) => [n, 0])) }).get(points)
+        t.players += g.players
+        for (const [record, count] of g.records) t.records.set(record, (t.records.get(record) ?? 0) + count)
+        for (const n of lines) {
+          if (above >= n) continue
+          const inside = tied.has(n) ? g.players : Math.min(g.players, n - above)
+          t.inside[n] += inside
+          size[n] += inside
+          if (above + g.players >= n) seats[n].set(points, (seats[n].get(points) ?? 0) + 1)
+        }
+        above += g.players
+      }
+      for (const n of lines) sizes[n].push(size[n])
     }
-    for (const n of lines) sizes[n].push(size[n])
+    return { totals, seats, sizes }
   }
+  const lastSeatOf = (seats) => {
+    const [points, count] = [...seats].sort((a, b) => b[1] - a[1])[0]
+    return { points, chance: count / runs }
+  }
+  const sizeOf = (sizes) => {
+    const sorted = [...sizes].sort((a, b) => a - b)
+    return [sorted[Math.floor(runs * 0.1)], sorted[Math.ceil(runs * 0.9) - 1]]
+  }
+  const { totals, seats, sizes } = tally(null)
 
   let cumulative = 0
   const all = [...totals].sort((a, b) => b[0] - a[0])
@@ -323,6 +402,18 @@ export function cutForecast({ standings, matches, structure }) {
   const last = all.findLastIndex((r) => !every(r, 0))
   const rows = all.slice(first, last + 1).map((r, i) => ({ ...r, plus: i === 0 && every(r, 1) }))
 
+  // The ID check, with what each line does if every table that can still ID
+  // for it draws: where its last seat lands and, for a tied line, how many are in.
+  const tallies = new Map() // lines often share their tables: one run per set
+  const ids = paired && sim.round === totalRounds
+    ? Object.fromEntries(Object.entries(idCheck(sim)).map(([n, { mustDraw, ...check }]) => {
+      if (!mustDraw.size) return [n, { ...check, ifAllDraw: null }]
+      const key = [...mustDraw].sort().join()
+      const all = tallies.get(key) ?? tallies.set(key, tally(mustDraw)).get(key)
+      return [n, { ...check, ifAllDraw: { lastSeat: lastSeatOf(all.seats[n]), size: tied.has(Number(n)) ? sizeOf(all.sizes[n]) : null } }]
+    }))
+    : null
+
   return {
     roundNumber: askedRound,
     totalRounds,
@@ -333,13 +424,8 @@ export function cutForecast({ standings, matches, structure }) {
     tied: [...tied],
     cutLine: sim.cut,
     rows,
-    lastSeat: Object.fromEntries(lines.map((n) => {
-      const [points, count] = [...seats[n]].sort((a, b) => b[1] - a[1])[0]
-      return [n, { points, chance: count / runs }]
-    })),
-    size: Object.fromEntries([...tied].filter((n) => lines.includes(n)).map((n) => {
-      const sorted = sizes[n].sort((a, b) => a - b)
-      return [n, [sorted[Math.floor(runs * 0.1)], sorted[Math.ceil(runs * 0.9) - 1]]]
-    })),
+    lastSeat: Object.fromEntries(lines.map((n) => [n, lastSeatOf(seats[n])])),
+    ids,
+    size: Object.fromEntries([...tied].filter((n) => lines.includes(n)).map((n) => [n, sizeOf(sizes[n])])),
   }
 }

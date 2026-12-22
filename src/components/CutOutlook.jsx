@@ -90,10 +90,38 @@ export function CutOutlook({ standings, matches, structure, playerId }) {
 
 // Where each line will land for the whole room (cutForecast()): of the players
 // finishing on each match-point total, the share inside each line.
+// One line's ID check (cutForecast().ids[n]): the tables that can draw into
+// it, how many it holds, the draws in so far, and where the line lands if the
+// rest of them draw.
+function IdLine({ n, check, forecast }) {
+  const { tables, total, holds, drawn, open, room, over, ifAllDraw } = check
+  const count = (k) => `${k} table${k === 1 ? '' : 's'}`
+  const now = forecast.lastSeat[n].points
+  const sizeNow = forecast.size[n]
+  const range = ([low, high]) => (low === high ? low : `${low} to ${high}`)
+  return (
+    <li>
+      <span className="font-semibold text-gray-900">{lineHead(n, forecast)}</span>{' '}
+      {count(tables)} can ID into it on {total}+ pts, and {holds === tables ? (tables === 1 ? 'it fits' : `all ${tables} fit`) : `only ${holds} can before a player who drew can miss`}.
+      {(drawn > 0 || open < tables) && (
+        <> {drawn} drawn, {open} still playing: {over
+          ? <span className="font-semibold text-red-700">past the limit, a player who drew can miss.</span>
+          : open === 0 ? 'the draws in are safe.' : room === 0
+            ? <span className="font-semibold text-amber-700">one more draw can cost a player who drew.</span>
+            : `room for ${room} more.`}</>
+      )}
+      {ifAllDraw && (
+        <> If the {open === 1 ? '1 table still playing draws' : `${open} tables still playing all draw`}, the last seat {ifAllDraw.lastSeat.points === now ? `stays on ${now}` : <span className="font-semibold text-gray-900">moves from {now} to {ifAllDraw.lastSeat.points}</span>}
+          {ifAllDraw.size && sizeNow && <>, with {range(ifAllDraw.size)} players in (now {range(sizeNow)})</>}.</>
+      )}
+    </li>
+  )
+}
+
 export function CutForecast({ standings, matches, structure }) {
   const forecast = useSimulation(cutForecast, { standings, matches, structure })
   if (!forecast) return null
-  const { rows, lines, cutLine, lastSeat, size } = forecast
+  const { rows, lines, cutLine, lastSeat, size, ids } = forecast
   return (
     <Card className="p-5 mb-4" title="Cut line forecast" description={
       <>Round {forecast.roundNumber} of {forecast.totalRounds} · {forecast.paired ? 'paired' : 'not yet paired'} · {forecast.players} players still in</>
@@ -134,6 +162,17 @@ export function CutForecast({ standings, matches, structure }) {
           </tbody>
         </table>
       </div>
+      {ids && Object.keys(ids).length > 0 && (
+        <div className="mt-4">
+          <h3 className="font-display uppercase tracking-wide text-sm text-gray-900">ID check</h3>
+          <ul className="mt-1 space-y-1 text-sm text-gray-700">
+            {lines.filter((n) => ids[n]).map((n) => <IdLine key={n} n={n} check={ids[n]} forecast={forecast} />)}
+          </ul>
+          <p className="text-xs text-gray-500 mt-2">
+            A table can ID into a line when a draw puts both its players inside it for certain if no other table draws. Counted from the pairings, with every other table playing to its worst result{lines.some((n) => ids[n] && !forecast.tied.includes(n)) ? '; on a line without ties, a player level on points with its last seat counts as able to miss' : ''}.
+          </p>
+        </div>
+      )}
       <p className="text-xs text-gray-500 mt-3">
         {lineNotes(forecast)}
         {Object.entries(size).map(([n, [low, high]]) => `likely ${low === high ? low : `${low} to ${high}`} players in the Top ${n} · `)}

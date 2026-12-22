@@ -157,6 +157,19 @@ describe('cutForecast', () => {
     expect(out.size).toEqual({})
   })
 
+  it('checks how many IDs each line holds, and what the draws in have done to it', () => {
+    // Paired, nothing reported: two tables can draw into the Top 8 on 16, and both fit.
+    const { ids, lastSeat } = cutForecast(event())
+    expect(ids[8]).toMatchObject({ total: 16, tables: 2, holds: 2, drawn: 0, open: 2, room: 2, over: false })
+    expect(ids[8].ifAllDraw.lastSeat.points).toBeGreaterThanOrEqual(lastSeat[8].points)
+    for (const n of [16, 32, 64]) expect(ids[n].holds).toBeLessThanOrEqual(ids[n].tables)
+    // As played: both drew, and so did two 15-point tables, so nine players reached 16 for eight seats.
+    const drawn = cutForecast(event({ reported: (row) => row[3] === 0 })).ids[8]
+    expect(drawn).toMatchObject({ drawn: 2, open: 0, room: 0, over: true, ifAllDraw: null })
+    // Before the last round there is nothing to check.
+    expect(cutForecast(event({ rounds: 6 })).ids).toBeNull()
+  })
+
   it('takes everyone level with the last seat on a tied line', () => {
     const strict = cutForecast(event())
     const tied = cutForecast(withTies(event()))

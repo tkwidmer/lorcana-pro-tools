@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { initTokenSync } from '../lib/duelsApi'
+import { tierLabel, setUsageTier } from '../lib/usage'
 import { AuthContext } from './authContext'
 
 // Single source of truth for auth + supporter state. Runs the Supabase session
@@ -115,6 +116,8 @@ export function AuthProvider({ children }) {
     loadProfile()
     return () => { cancelled = true }
   }, [user, authLoading])
+
+  useEffect(() => setUsageTier(tierLabel(user, tier)), [user, tier])
 
   const value = useMemo(
     () => ({ user, error, authLoading, tier, supporterLoading }),

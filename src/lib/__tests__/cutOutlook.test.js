@@ -1,7 +1,11 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { cutForecast, cutOutlook, drawClass, intentionalDraws } from '../cutOutlook'
 import { analyzeId, liveStandings } from '../tournamentApi'
 import fixture from './fixtures/cutOutlookEvent.json'
+
+// Thousands of simulated finishes a test: about half a second each here, and
+// ten times that on a CI runner busy with the other files.
+vi.setConfig({ testTimeout: 30000 })
 
 // Play Hub event 1225619 going into round 7 (see the fixture's note).
 const rel = (id) => ({ player: { id }, user_event_status: { best_identifier: `Player ${id}` } })

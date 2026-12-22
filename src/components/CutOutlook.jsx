@@ -111,7 +111,7 @@ function IdLine({ n, check, forecast }) {
             : `room for ${room} more.`}</>
       )}
       {ifAllDraw && (
-        <> If the {open === 1 ? '1 table still playing draws' : `${open} tables still playing all draw`}, the last seat {ifAllDraw.lastSeat.points === now ? `stays on ${now}` : <span className="font-semibold text-gray-900">moves from {now} to {ifAllDraw.lastSeat.points}</span>}
+        <> If the {open === 1 ? '1 table still playing draws' : `${open} tables still playing all draw`}, the cut {ifAllDraw.lastSeat.points === now ? `stays on ${now} pts` : <span className="font-semibold text-gray-900">moves from {now} to {ifAllDraw.lastSeat.points} pts</span>}
           {ifAllDraw.size && sizeNow && <>, with {range(ifAllDraw.size)} players in (now {range(sizeNow)})</>}.</>
       )}
     </li>
@@ -152,10 +152,10 @@ export function CutForecast({ standings, matches, structure }) {
               </tr>
             ))}
             <tr className="bg-forge-soft">
-              <td className="py-2 pr-3 pl-2 font-display uppercase tracking-wide text-gray-900" colSpan={3}>Last seat on</td>
+              <td className="py-2 pr-3 pl-2 font-display uppercase tracking-wide text-gray-900" colSpan={3}>Cut falls on</td>
               {lines.map((n) => (
                 <td key={n} className="py-2 px-3 text-right whitespace-nowrap">
-                  <span className="font-mono font-semibold text-gray-900">{lastSeat[n].points}</span> <span className="text-xs text-gray-500">({percent(lastSeat[n].chance)})</span>
+                  <span className="font-mono font-semibold text-gray-900">{lastSeat[n].points}</span> <span className="text-xs text-gray-500">pts ({percent(lastSeat[n].chance)})</span>
                 </td>
               ))}
             </tr>
@@ -169,14 +169,14 @@ export function CutForecast({ standings, matches, structure }) {
             {lines.filter((n) => ids[n]).map((n) => <IdLine key={n} n={n} check={ids[n]} forecast={forecast} />)}
           </ul>
           <p className="text-xs text-gray-500 mt-2">
-            A table can ID into a line when a draw puts both its players inside it for certain if no other table draws. Counted from the pairings, with every other table playing to its worst result{lines.some((n) => ids[n] && !forecast.tied.includes(n)) ? '; on a line without ties, a player level on points with its last seat counts as able to miss' : ''}.
+            A table can ID into a line when a draw puts both its players inside it for certain if no other table draws. Counted from the pairings, with every other table playing to its worst result{lines.some((n) => ids[n] && !forecast.tied.includes(n)) ? '; on a line without ties, a player level on points with the cut counts as able to miss' : ''}.
           </p>
         </div>
       )}
       <p className="text-xs text-gray-500 mt-3">
         {lineNotes(forecast)}
         {Object.entries(size).map(([n, [low, high]]) => `likely ${low === high ? low : `${low} to ${high}`} players in the Top ${n} · `)}
-        Players: how many are expected to finish on that many match points; Cumulative: on that many or more. Each cell: of the players who finish on that total, the share inside the line. Last seat on: the total the line’s final place most often falls on. From {forecast.runs.toLocaleString('en-US')} simulated finishes of the remaining Swiss rounds: real pairings where they exist, coin-flip matches, and draws at the rate tables like these have drawn in past events.
+        Players: how many are expected to finish on that many match points; Cumulative: on that many or more. Each cell: of the players who finish on that total, the share inside the line. Cut falls on: the match points the line’s final place (8th for a Top 8) most often finishes on, and how often. From {forecast.runs.toLocaleString('en-US')} simulated finishes of the remaining Swiss rounds: real pairings where they exist, coin-flip matches, and draws at the rate tables like these have drawn in past events.
       </p>
     </Card>
   )

@@ -341,6 +341,7 @@ Your own game data stays in **your browser** unless the table below says otherwi
 | Metafy link | Supabase: your Metafy user ID and access status only, never your Metafy login |
 | Discord favorites | Supabase, per Discord channel |
 | Tournament History archive | Supabase: public standings and results from major events, imported by admins |
+| Anonymous usage counts (which pages are opened, which features are used) | Vercel Web Analytics: no cookies, no account ID, none of your game data |
 
 Your email is added to the InkbornForge Substack free list when you sign in.
 

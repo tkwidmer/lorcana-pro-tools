@@ -48,6 +48,7 @@ import { loadScouted, saveScouted, loadScoutingTeam } from '../lib/scoutedInksSt
 import { casterNotesPath } from '../lib/streamOverlay'
 import { loadFavorites, toggleFavorite as saveFavoriteToggle } from '../lib/tournamentFavorites'
 import { useAuth } from '../hooks/useAuth'
+import { useToolUsed } from '../hooks/useToolUsed'
 
 const TIEBREAKER_ABBR = { opponent_match_win_percentage: 'OMW', game_win_percentage: 'GW', opponent_game_win_percentage: 'OGW' }
 const rphUrl = (eventId) => `https://tcg.ravensburgerplay.com/events/${eventId}`
@@ -195,6 +196,7 @@ function RosterTable({ entries, favorites, team, toggleFavorite, onSelectPlayer,
 export function TournamentLookupPage() {
   const [eventUrl, setEventUrl] = useState('')
   const [allStandings, setAllStandings] = useState(null)
+  useToolUsed('/tournament-lookup', 'event_loaded', allStandings?.length > 0)
   const [structure, setStructure] = useState(null)
   const [player, setPlayer] = useState(null)
   const [loading, setLoading] = useState(false)

@@ -10,6 +10,8 @@ import { buildCardIdToName } from '../lib/cardIdResolver'
 import { Button } from '../components/ui/Button'
 import { PageHeader } from '../components/ui/PageHeader'
 import { SessionInsights } from '../components/SessionInsights'
+import { useToolUsed } from '../hooks/useToolUsed'
+import { trackUsage } from '../lib/usage'
 
 const DECK_NAMES_KEY = 'lorcana_deck_names'
 const DECK_DETAILS_KEY = 'lorcana_deck_details'
@@ -123,6 +125,7 @@ function ImportGamelogButton({ game }) {
         replay_url: game.replay_id ?? game.replay_url,
       })
       await saveGamelog(id, parsed, logs)
+      trackUsage('tool_used', { tool: '/match-history', action: 'gamelogs_imported' })
       setStatus('done')
       navigate('/analytics')
     } catch {
@@ -348,6 +351,7 @@ export function MatchHistoryPage() {
   const fetchedDeckIds = useRef(new Set())
   const { cards } = useCards()
   const cardIdToName = useMemo(() => buildCardIdToName(cards), [cards])
+  useToolUsed('/match-history', 'history_loaded', games.length > 0)
 
   async function load({ cursor = null, append = false } = {}) {
     if (append) setLoadingMore(true)
@@ -531,6 +535,7 @@ export function MatchHistoryPage() {
     }
     setSelected(new Set())
     if (done > 0) {
+      trackUsage('tool_used', { tool: '/match-history', action: 'gamelogs_imported' })
       navigate('/analytics', { state: { importFailed: errors } })
     } else {
       setTimeout(() => setBulkOp(null), 4000)

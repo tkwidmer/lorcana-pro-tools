@@ -1,7 +1,9 @@
+import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useSupporter } from '../hooks/useSupporter'
 import { METAFY_JOIN_URL, METAFY_PRICE } from '../lib/access'
 import { findTool } from '../lib/siteSections'
+import { trackUsage } from '../lib/usage'
 import { Badge } from './ui/Badge'
 import { MetafyAccessSteps } from './MetafyAccessSteps'
 import { Button } from './ui/Button'
@@ -13,6 +15,8 @@ import { Button } from './ui/Button'
 function Gate({ signedIn, pathname }) {
   const match = findTool(pathname)
   const tool = match?.tool
+  const toolPath = tool?.path ?? '/unknown' // never the pathname: it could hold a name
+  useEffect(() => trackUsage('gate_viewed', { tool: toolPath }), [toolPath])
 
   return (
     <div className="w-full px-6 py-8">
@@ -51,12 +55,12 @@ function Gate({ signedIn, pathname }) {
             One membership opens every supporter tool: deck insights, match history and analytics, coaching
             tools, tournament tools and the stream overlay. How to get in:
           </p>
-          <MetafyAccessSteps signedIn={signedIn} />
+          <MetafyAccessSteps signedIn={signedIn} from="gate" tool={toolPath} />
           <p className="text-gray-900">
             <span className="font-display text-4xl font-medium">{METAFY_PRICE}</span>
             <span className="text-sm text-gray-500"> / month</span>
           </p>
-          <Button variant="primary" href={METAFY_JOIN_URL} target="_blank" rel="noopener noreferrer">
+          <Button variant="primary" href={METAFY_JOIN_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackUsage('metafy_click', { from: 'gate', tool: toolPath })}>
             Become a supporter on Metafy
           </Button>
           {signedIn ? (

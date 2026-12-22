@@ -48,6 +48,9 @@ async function main() {
 
     for (const route of ROUTES) {
       await page.goto(`http://localhost:${PORT}${route}`, { waitUntil: 'networkidle', timeout: 10000 })
+      // Drop the analytics tag <Analytics> injected: saved into the HTML it would
+      // run before the app registers beforeSend and send the raw URL.
+      await page.evaluate(() => document.querySelector('script[src*="/_vercel/insights/"]')?.remove())
       const html = await page.content()
 
       const outDir = route === '/' ? distDir : path.join(distDir, route)

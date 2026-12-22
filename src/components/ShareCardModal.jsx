@@ -7,6 +7,10 @@ import {
   nativeShareImage,
   videoFilename,
 } from '../lib/tournamentShareImage'
+import { trackUsage } from '../lib/usage'
+
+// No `tool`: the modal does not know which page opened it.
+const trackShare = () => trackUsage('tool_used', { action: 'share_image' })
 
 // Modal for sharing a canvas-rendered image (tournament result card, Coconut
 // deck card, etc.) via native share / clipboard copy / download.
@@ -30,6 +34,7 @@ export function ShareCardModal({ shareCard, onClose, title = 'Share card', altTe
     setStatus('sharing')
     try {
       await nativeShareImage(shareCard.canvas, shareCard.filename, shareTitle)
+      trackShare()
       setStatus(null)
     } catch (e) {
       if (e?.name !== 'AbortError') flash('error')
@@ -41,6 +46,7 @@ export function ShareCardModal({ shareCard, onClose, title = 'Share card', altTe
     setStatus('copying')
     try {
       await copyShareImageToClipboard(shareCard.canvas)
+      trackShare()
       flash('copied')
     } catch {
       flash('error')
@@ -49,10 +55,12 @@ export function ShareCardModal({ shareCard, onClose, title = 'Share card', altTe
 
   async function handleDownload() {
     await downloadShareImage(shareCard.canvas, shareCard.filename)
+    trackShare()
   }
 
   async function handleDownloadVideo() {
     await downloadShareImage(await shareCard.video(), videoFilename(shareCard.filename), 'image/png')
+    trackShare()
   }
 
   return (

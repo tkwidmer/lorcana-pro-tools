@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { trackUsage } from '../lib/usage'
 
 export function AuthCallbackPage() {
   const navigate = useNavigate()
@@ -11,6 +12,7 @@ export function AuthCallbackPage() {
         const { data, error } = await supabase.auth.getSession()
         if (error) throw error
         if (data.session) {
+          trackUsage('sign_in')
           navigate('/')
         } else {
           navigate('/login')

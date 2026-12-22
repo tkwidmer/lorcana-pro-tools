@@ -29,6 +29,7 @@ import { TurningPoints } from '../components/analytics/TurningPoints'
 import { Button } from '../components/ui/Button'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Input } from '../components/ui/Field'
+import { trackUsage } from '../lib/usage'
 
 const MY_NAME_KEY = 'lorcana_my_name'
 
@@ -152,6 +153,7 @@ export function AnalyticsPage() {
       } else if (importedGames.length > 0) {
         setError(null)
       }
+      return importedGames.length > 0
     } catch (e) {
       setError(`Failed to import zip: ${e.message}`)
     } finally {
@@ -176,6 +178,7 @@ export function AnalyticsPage() {
       const buf = await file.arrayBuffer()
       await processGzBuffer(buf, file.name)
       await loadGames()
+      return true
     } catch (e) {
       setError(`Failed to import ${file.name}: ${e.message}`)
     } finally {
@@ -184,13 +187,15 @@ export function AnalyticsPage() {
   }
 
   async function processFiles(files) {
+    let added = false
     for (const file of files) {
       if (file.name.endsWith('.zip')) {
-        await processZipFile(file)
+        if (await processZipFile(file)) added = true
       } else if (file.name.endsWith('.gz')) {
-        await processGzFile(file)
+        if (await processGzFile(file)) added = true
       }
     }
+    if (added) trackUsage('tool_used', { tool: '/analytics', action: 'gamelogs_imported' })
   }
 
   const handleDrop = useCallback((e) => {

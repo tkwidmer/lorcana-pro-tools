@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { isSupporterPath, METAFY_URL } from '../lib/access'
+import { trackUsage } from '../lib/usage'
 import { SECTIONS } from '../lib/siteSections'
 import { ToolIcon } from '../components/ToolIcon'
 import { CURRENT_DLC, dlcStatus } from '../lib/dlcHub'
@@ -111,6 +112,7 @@ export function HomePage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
         <PromoCard
           href={METAFY_URL}
+          onClick={() => trackUsage('metafy_click', { from: 'home' })}
           target="_blank"
           rel="noopener noreferrer"
           icon="/metafy-icon.svg"

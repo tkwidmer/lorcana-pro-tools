@@ -8,6 +8,7 @@ import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Textarea } from '../components/ui/Field'
 import { InkIcons } from '../components/InkIcons'
+import { useToolUsed } from '../hooks/useToolUsed'
 
 const STORAGE_KEY = 'lorcana_field_breakdown'
 
@@ -26,6 +27,7 @@ export function FieldBreakdownPage() {
   const cardIndex = useMemo(() => buildCardIndex(cards ?? []), [cards])
   const lists = useMemo(() => splitDeckLists(text), [text])
   const result = useMemo(() => (cards?.length && lists.length ? inkPairField(lists, cardIndex) : null), [cards, cardIndex, lists])
+  useToolUsed('/field-breakdown', 'room_loaded', !!result)
 
   const [copied, setCopied] = useState(false)
   const [fileError, setFileError] = useState(null)
@@ -33,7 +35,10 @@ export function FieldBreakdownPage() {
     const file = e.target.files[0]
     e.target.value = ''
     if (!file) return
-    try { setText((await roomFromFile(file, cards)).decks.map((d) => d.list).join('\n\n')); setFileError(null) } catch (err) { setFileError(err.message) }
+    try {
+      setText((await roomFromFile(file, cards)).decks.map((d) => d.list).join('\n\n'))
+      setFileError(null)
+    } catch (err) { setFileError(err.message) }
   }
   async function copyForOverlay() {
     try {

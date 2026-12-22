@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { METAFY_URL } from '../lib/access'
+import { trackUsage } from '../lib/usage'
 
 const SUBSTACK_URL = 'https://inkbornforge.substack.com'
 const DISCORD_URL = 'https://discord.gg/E8SaUb29Dq'
@@ -45,6 +46,7 @@ export function Footer() {
           </a>
           <a
             href={METAFY_URL}
+            onClick={() => trackUsage('metafy_click', { from: 'footer' })}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 transition-colors"

@@ -151,6 +151,9 @@ describe('cutForecast', () => {
     expect(out.rows.find((r) => r.points === 13).chance[8]).toBe(0)
     expect([15, 16]).toContain(out.lastSeat[8].points)
     expect(out.rows[0].plus).toBe(true)
+    // Cumulative counts everyone on a total or more: it only grows, by at least the row's own players.
+    out.rows.forEach((r, i) => i && expect(r.cumulative).toBeGreaterThanOrEqual(out.rows[i - 1].cumulative + r.players - 1e-9))
+    expect(out.rows.at(-1).cumulative).toBeLessThanOrEqual(76)
     expect(out.size).toEqual({})
   })
 

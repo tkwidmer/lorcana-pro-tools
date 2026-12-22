@@ -104,6 +104,7 @@ export function CutForecast({ standings, matches, structure }) {
             <tr>
               <th className="text-left py-2 pr-3 font-medium whitespace-nowrap">Finish on</th>
               <th className="text-right py-2 px-3 font-medium">Players</th>
+              <th className="text-right py-2 px-3 font-medium">Cumulative</th>
               {lines.map((n) => (
                 <th key={n} className={`text-right py-2 px-3 font-medium whitespace-nowrap ${n === cutLine ? 'text-forge-ink' : ''}`}>{lineHead(n, forecast)}</th>
               ))}
@@ -116,13 +117,14 @@ export function CutForecast({ standings, matches, structure }) {
                   <span className="font-mono font-semibold text-gray-900">{row.points}{row.plus && '+'}</span> <span className="text-xs text-gray-500">pts · {row.record}{row.plus && ' or better'}</span>
                 </td>
                 <td className="py-2 px-3 text-right font-mono text-gray-600">{row.plus ? '' : `~${Math.round(row.players)}`}</td>
+                <td className="py-2 px-3 text-right font-mono text-gray-600">~{Math.round(row.cumulative)}</td>
                 {lines.map((n) => (
                   <td key={n} className={`py-2 px-3 text-right font-mono ${tone(row.chance[n])}`}>{percent(row.chance[n])}</td>
                 ))}
               </tr>
             ))}
             <tr className="bg-forge-soft">
-              <td className="py-2 pr-3 pl-2 font-display uppercase tracking-wide text-gray-900" colSpan={2}>Last seat on</td>
+              <td className="py-2 pr-3 pl-2 font-display uppercase tracking-wide text-gray-900" colSpan={3}>Last seat on</td>
               {lines.map((n) => (
                 <td key={n} className="py-2 px-3 text-right whitespace-nowrap">
                   <span className="font-mono font-semibold text-gray-900">{lastSeat[n].points}</span> <span className="text-xs text-gray-500">({percent(lastSeat[n].chance)})</span>
@@ -135,7 +137,7 @@ export function CutForecast({ standings, matches, structure }) {
       <p className="text-xs text-gray-500 mt-3">
         {lineNotes(forecast)}
         {Object.entries(size).map(([n, [low, high]]) => `likely ${low === high ? low : `${low} to ${high}`} players in the Top ${n} · `)}
-        Each cell: of the players who finish on that many match points, the share inside the line. Last seat on: the total the line’s final place most often falls on. From {forecast.runs.toLocaleString('en-US')} simulated finishes of the remaining Swiss rounds: real pairings where they exist, coin-flip matches, and draws at the rate tables like these have drawn in past events.
+        Players: how many are expected to finish on that many match points; Cumulative: on that many or more. Each cell: of the players who finish on that total, the share inside the line. Last seat on: the total the line’s final place most often falls on. From {forecast.runs.toLocaleString('en-US')} simulated finishes of the remaining Swiss rounds: real pairings where they exist, coin-flip matches, and draws at the rate tables like these have drawn in past events.
       </p>
     </Card>
   )

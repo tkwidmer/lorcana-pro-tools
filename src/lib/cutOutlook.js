@@ -261,7 +261,8 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
 
 // Where each line lands for the whole room. `rows` are the final match-point
 // totals that matter, best first, each with its usual record, how many players
-// finish on it and, per line, the share of them inside: seats left after the
+// finish on it (`players`) and on it or more (`cumulative`, the left-out totals
+// counted) and, per line, the share of them inside: seats left after the
 // players above, or everyone level with the last seat on a tied line. Totals
 // averaging under half a player are left out, and so is everything above the
 // worst total that is always inside every line (`plus` marks that row as "or
@@ -307,14 +308,16 @@ export function cutForecast({ standings, matches, structure }) {
     for (const n of lines) sizes[n].push(size[n])
   }
 
-  const all = [...totals].filter(([, t]) => t.players >= runs / 2)
+  let cumulative = 0
+  const all = [...totals].sort((a, b) => b[0] - a[0])
     .map(([points, t]) => ({
       points,
       record: [...t.records].sort((a, b) => b[1] - a[1])[0][0],
       players: t.players / runs,
+      cumulative: (cumulative += t.players / runs),
       chance: Object.fromEntries(lines.map((n) => [n, t.inside[n] / t.players])),
     }))
-    .sort((a, b) => b.points - a.points)
+    .filter((r) => r.players >= 0.5)
   const every = (row, x) => lines.every((n) => row.chance[n] === x)
   const first = Math.max(0, all.findIndex((r) => !every(r, 1)) - 1)
   const last = all.findLastIndex((r) => !every(r, 0))

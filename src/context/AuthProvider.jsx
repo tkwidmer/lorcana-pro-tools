@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { initTokenSync } from '../lib/duelsApi'
 import { tierLabel, setUsageTier } from '../lib/usage'
@@ -117,7 +117,8 @@ export function AuthProvider({ children }) {
     return () => { cancelled = true }
   }, [user, authLoading])
 
-  useEffect(() => setUsageTier(tierLabel(user, tier)), [user, tier])
+  // Layout effect: runs before the pages' mount effects, which may send events.
+  useLayoutEffect(() => setUsageTier(tierLabel(user, tier)), [user, tier])
 
   const value = useMemo(
     () => ({ user, error, authLoading, tier, supporterLoading }),

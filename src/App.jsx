@@ -186,6 +186,8 @@ function RoutedContent() {
 export default function App() {
   return (
     <BrowserRouter>
+      {/* First: its effect defines window.va before any page's mount effect. */}
+      <Analytics beforeSend={event => scrubEvent(event, APP_ROUTES)} />
       <div className="min-h-screen flex flex-col">
         <Nav />
         <div className="flex-1">
@@ -193,7 +195,6 @@ export default function App() {
         </div>
         <Footer />
       </div>
-      <Analytics beforeSend={event => scrubEvent(event, APP_ROUTES)} />
     </BrowserRouter>
   )
 }

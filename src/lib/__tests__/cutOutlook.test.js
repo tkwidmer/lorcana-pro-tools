@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cutForecast, cutOutlook, drawClass } from '../cutOutlook'
+import { cutForecast, cutOutlook, drawClass, intentionalDraws } from '../cutOutlook'
 import { analyzeId, liveStandings } from '../tournamentApi'
 import fixture from './fixtures/cutOutlookEvent.json'
 
@@ -208,6 +208,21 @@ describe('cutForecast', () => {
     expect(cutForecast(event({ reported: () => true }))).toBeNull()
     const e = event()
     expect(cutForecast({ ...e, structure: { ...e.structure, lastSwissPhaseName: 'Day Two Swiss' } })).toBeNull()
+  })
+})
+
+describe('intentionalDraws', () => {
+  it('counts flagged IDs and draws reported within 8 minutes of pairings', () => {
+    const at = (minutes) => new Date(Date.UTC(2026, 11, 20, 0, minutes)).toISOString()
+    const m = (updated, extra) => ({ created_at: at(0), updated_at: at(updated), ...extra })
+    const round = [
+      m(3, { match_is_intentional_draw: true }),
+      m(40, { match_is_intentional_draw: true }), // flagged: counts whenever it came in
+      m(7, { match_is_unintentional_draw: true }), // unflagged but early: an ID
+      m(66, { match_is_unintentional_draw: true }), // a real draw
+      m(5, { winning_player: 1 }), // a fast win is not a draw
+    ]
+    expect(intentionalDraws(round)).toEqual([round[0], round[1], round[2]])
   })
 })
 

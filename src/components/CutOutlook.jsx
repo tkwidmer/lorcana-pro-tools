@@ -145,7 +145,7 @@ function IdLine({ n, check, forecast }) {
 export function CutForecast({ standings, matches, structure }) {
   const forecast = useSimulation(cutForecast, { standings, matches, structure })
   if (!forecast) return null
-  const { rows, lines, cutLine, lastSeat, size, ids } = forecast
+  const { rows, lines, cutLine, lastSeat, size, ids, draws } = forecast
   return (
     <Card className="p-5 mb-4" title="Cut line forecast" description={
       <>Round {forecast.roundNumber} of {forecast.totalRounds} · {forecast.paired ? 'paired' : 'not yet paired'} · {forecast.players} players still in</>
@@ -189,6 +189,9 @@ export function CutForecast({ standings, matches, structure }) {
       {ids && Object.keys(ids).length > 0 && (
         <div className="mt-4">
           <h3 className="font-display uppercase tracking-wide text-sm text-gray-900">ID check</h3>
+          <p className="mt-1 text-sm text-gray-700">
+            <span className="font-semibold text-gray-900">{draws.intentional} ID{draws.intentional === 1 ? '' : 's'}</span> so far this round, of {draws.all} draw{draws.all === 1 ? '' : 's'} reported: flagged intentional by Play Hub, or reported within {draws.minutes} minutes of pairings.
+          </p>
           <ul className="mt-1 space-y-1 text-sm text-gray-700">
             {lines.filter((n) => ids[n]).map((n) => <IdLine key={n} n={n} check={ids[n]} forecast={forecast} />)}
           </ul>

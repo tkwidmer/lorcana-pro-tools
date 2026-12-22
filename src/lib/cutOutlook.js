@@ -264,6 +264,21 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
   }
 }
 
+// A draw reported this soon after pairings is taken as intentional, whatever
+// Play Hub's flag says: tables that agree a draw at the start often report it
+// as an ordinary one. In the two rounds measured (1225619 round 7, 1323660
+// round 15) every flagged ID came in within 7.6 minutes, five unflagged draws
+// within 7.2, and the next draw of any kind after 65.
+const ID_MINUTES = 8
+
+// The intentional draws among a round's matches: flagged by Play Hub, or
+// reported within ID_MINUTES of the round's first pairing.
+export function intentionalDraws(roundMatches) {
+  const start = Math.min(...roundMatches.map((m) => Date.parse(m.created_at)))
+  return roundMatches.filter((m) => m.match_is_intentional_draw
+    || (m.match_is_unintentional_draw && Date.parse(m.updated_at) - start <= ID_MINUTES * 60000))
+}
+
 // ID check, for the last Swiss round once it is paired: how many intentional
 // draws each line can hold. A table can ID for a line when, drawing alone, both
 // its players are certain to finish inside it; `holds` is how many of those
@@ -426,7 +441,14 @@ export function cutForecast({ standings, matches, structure }) {
     }))
     : null
 
+  const roundMatches = sim.swiss.filter((m) => m.round_number === sim.round)
   return {
+    // In the last round: the draws in so far, and how many of them are IDs.
+    draws: ids && {
+      all: roundMatches.filter((m) => m.match_is_intentional_draw || m.match_is_unintentional_draw).length,
+      intentional: intentionalDraws(roundMatches).length,
+      minutes: ID_MINUTES,
+    },
     roundNumber: askedRound,
     totalRounds,
     paired,

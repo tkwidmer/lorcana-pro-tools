@@ -9,7 +9,7 @@ The site records nothing about how it is used. The owner wants to see which tool
 - Page views per tool, grouped by route.
 - A view-to-click funnel for the supporter gate, per gated tool.
 - A count of real use for tools where opening the page is not using it.
-- Every number split by audience: anonymous, signed in, supporter.
+- Every custom event split by audience: anonymous, signed in, supporter. Page views are not split: Vercel attaches no custom data to a page view, and a second event per navigation would double the volume.
 
 ## Non-goals
 
@@ -50,6 +50,8 @@ One helper, `trackUsage(name, data)` in `src/lib/usage.js`, the only caller of t
 | `tool_search_pick` | `tool` | `ToolSearch`, on picking a result |
 | `tool_used` | `tool`, `action` | each tool's one main action (below) |
 
+For tools that show a result from restored state (a saved decklist, loaded match history), "used" means a result is on screen, counted once per visit. Share images send `action: share_image` without a `tool`.
+
 `tier` is `anon`, `signed-in` or `supporter` (admins count as `supporter`), read from the existing auth and supporter state.
 
 `tool_used` starter list, one action per tool, fired on success only:
@@ -73,7 +75,7 @@ Tools not listed are measured by page views alone; more can be added one line at
 ### Rules
 
 - Event data holds only fixed strings from the tables above. Never a value the user typed or loaded.
-- Nothing is sent from local development or preview deployments (the library's default; do not force production mode).
+- Nothing is sent from local development (the library's default; do not force production mode). Preview deployments may be recorded, tagged with their own environment and kept out of the production view; not verified.
 - A failed or blocked analytics request must never break a page; `trackUsage` does not await or throw into callers.
 
 ### Privacy text

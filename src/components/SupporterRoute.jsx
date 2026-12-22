@@ -15,7 +15,7 @@ import { Button } from './ui/Button'
 function Gate({ signedIn, pathname }) {
   const match = findTool(pathname)
   const tool = match?.tool
-  const toolPath = tool?.path ?? pathname
+  const toolPath = tool?.path ?? '/unknown' // never the pathname: it could hold a name
   useEffect(() => trackUsage('gate_viewed', { tool: toolPath }), [toolPath])
 
   return (

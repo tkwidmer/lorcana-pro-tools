@@ -12,6 +12,8 @@ const ROUTES = [
   { path: '/gamelog' },
   { path: '/stream-overlay' },
   { path: '/stream-overlay/view' },
+  { path: '/stream-overlay/control' },
+  { path: '/stream-overlay/notes' },
   { path: '/decklist-inspector/overlay' },
 ]
 const url = path => `https://www.inkbornforge.com${path}`
@@ -28,6 +30,8 @@ describe('scrubEvent', () => {
   it('keeps the other event fields', () => expect(scrub('/cards').type).toBe('pageview'))
   it('drops the OBS views', () => {
     expect(scrub('/stream-overlay/view')).toBeNull()
+    expect(scrub('/stream-overlay/control')).toBeNull()
+    expect(scrub('/stream-overlay/notes')).toBeNull()
     expect(scrub('/decklist-inspector/overlay')).toBeNull()
   })
   it('keeps the Stream Overlay panel itself', () => expect(scrub('/stream-overlay').url).toBe(url('/stream-overlay')))

@@ -75,7 +75,9 @@ export async function fetchSetChamps() {
   const templates = setChampTemplateIds(await getJson('/events/quick-filters/?game_slug=disney-lorcana'))
   const lists = await Promise.all(templates.map(async (template) => {
     const kind = template === LQ_TEMPLATE ? 'lq' : 'regular'
-    return (await fetchTemplateEvents(template)).map((raw) => normalizeSetChamp(raw, kind))
+    // Play Hub lists the odd event with no start time among the upcoming
+    // ones (one of 3,031 in Dec 2026); the page sorts and shows by start.
+    return (await fetchTemplateEvents(template)).filter((raw) => raw.start_datetime).map((raw) => normalizeSetChamp(raw, kind))
   }))
   return lists.flat()
 }

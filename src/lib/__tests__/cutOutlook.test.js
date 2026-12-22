@@ -166,6 +166,13 @@ describe('cutForecast', () => {
     // As played: both drew, and so did two 15-point tables, so nine players reached 16 for eight seats.
     const drawn = cutForecast(event({ reported: (row) => row[3] === 0 })).ids[8]
     expect(drawn).toMatchObject({ drawn: 2, open: 0, room: 0, over: true, ifAllDraw: null })
+    // A player's own table: table 1 can draw into the Top 8 until the other draws come in.
+    const top = fixture.matches.find(([round, , , winner, , , , intentional]) => round === 7 && winner === 0 && intentional === 1)[1]
+    expect(cutOutlook({ ...event(), playerId: top }).ids[8]).toMatchObject({ mine: true, mineSafe: true })
+    const late = cutOutlook({ ...event({ reported: (row) => row[3] === 0 && row[1] !== top }), playerId: top }).ids[8]
+    expect(late).toMatchObject({ mine: true, mineSafe: false })
+    // 12 points going in: a draw locks no Top 8.
+    expect(cutOutlook({ ...event(), playerId: ME }).ids[8].mine).toBe(false)
     // Before the last round there is nothing to check.
     expect(cutForecast(event({ rounds: 6 })).ids).toBeNull()
   })

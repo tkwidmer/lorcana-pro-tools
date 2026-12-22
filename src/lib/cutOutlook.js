@@ -257,6 +257,10 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
     rows,
     overall: chanceOf(unforced),
     needs,
+    // The ID check for this player's table, while it is still playing the last round.
+    ids: myMatch && sim.round === totalRounds
+      ? Object.fromEntries(Object.entries(idCheck(sim, playerId)).map(([n, check]) => [n, { ...check, mustDraw: undefined }]))
+      : null,
   }
 }
 
@@ -267,10 +271,12 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
 // lowest match points such a draw lands on. Live: `drawn` of them have drawn,
 // `open` are still playing, `room` more can draw, and `over` says the draws in
 // already leave one of their players able to miss. Exact counting, no
-// simulation; `mustDraw` is the open ones, for the "if they all draw" run. ponytail: every other table is taken to play to a result with
+// simulation; `mustDraw` is the open ones, for the "if they all draw" run.
+// With a player whose table is still playing, `mine` says it is one of the
+// line's tables and `mineSafe` that its draw still fits with the draws in. ponytail: every other table is taken to play to a result with
 // its worst winner, and a player level on points with the line's last seat
 // counts as able to miss (tiebreakers are not read) unless the line is tied.
-function idCheck({ swiss, ids, active, round, pairOf, lines, tied }) {
+function idCheck({ swiss, ids, active, round, pairOf, lines, tied }, playerId = null) {
   const before = swissStats(ids, swiss.filter((m) => m.round_number < round))
   const now = swissStats(ids, swiss)
   const tables = swiss.filter((m) => m.round_number === round && m.player_match_relationships.length === 2)
@@ -311,6 +317,7 @@ function idCheck({ swiss, ids, active, round, pairOf, lines, tied }) {
     const drawn = able.filter((t) => t.drew)
     const open = able.filter((t) => t.open)
     const over = drawn.length > 0 && !safe(n, drawn, true)
+    const myTable = open.find((t) => t.pair.includes(playerId))
     return [[n, {
       total: Math.min(...able.map((t) => t.drawTotal)),
       tables: able.length,
@@ -319,6 +326,8 @@ function idCheck({ swiss, ids, active, round, pairOf, lines, tied }) {
       open: open.length,
       room: over ? 0 : fits(n, drawn, open, true),
       over,
+      mine: Boolean(myTable),
+      mineSafe: Boolean(myTable) && safe(n, [...drawn, myTable], true),
       mustDraw: new Set(open.map((t) => t.pair[0])),
     }]]
   }))

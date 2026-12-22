@@ -33,7 +33,8 @@ function useSimulation(simulate, { standings, matches, structure, playerId }) {
 export function CutOutlook({ standings, matches, structure, playerId }) {
   const outlook = useSimulation(cutOutlook, { standings, matches, structure, playerId })
   if (!outlook) return null
-  const { rows, lines, cutLine, overall, needs } = outlook
+  const { rows, lines, cutLine, overall, needs, ids } = outlook
+  const mine = ids ? lines.filter((n) => ids[n]?.mine) : []
   return (
     <Card className="p-5" title="Cut outlook" description={
       <>Round {outlook.roundNumber} of {outlook.totalRounds} · {outlook.opponentName ? `vs ${outlook.opponentName}` : outlook.paired ? 'your result is in' : 'not yet paired'}</>
@@ -80,6 +81,29 @@ export function CutOutlook({ standings, matches, structure, playerId }) {
           </tbody>
         </table>
       </div>
+      {ids && (
+        <div className="mt-4">
+          <h3 className="font-display uppercase tracking-wide text-sm text-gray-900">ID check</h3>
+          {mine.length === 0
+            ? <p className="mt-1 text-sm text-gray-700">A draw at your table does not put both of you inside any line for certain.</p>
+            : (
+              <ul className="mt-1 space-y-1 text-sm text-gray-700">
+                {mine.map((n) => {
+                  const { total, tables, drawn, room, mineSafe } = ids[n]
+                  return (
+                    <li key={n}>
+                      <span className="font-semibold text-gray-900">{lineHead(n, outlook)}</span>{' '}
+                      {mineSafe
+                        ? <><span className="font-semibold text-green-700">A draw is safe:</span> it puts both of you inside on {total}+ pts, whatever the tables still playing do. {tables} table{tables === 1 ? '' : 's'} can ID into it, {drawn} drawn, room for {room} more.</>
+                        : <><span className="font-semibold text-red-700">A draw is no longer safe:</span> with the {drawn} draw{drawn === 1 ? '' : 's'} already in, a player who draws can miss.</>}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          <p className="text-xs text-gray-500 mt-2">Counted from the pairings and the results in, with every other table playing to its worst result{mine.some((n) => !outlook.tied.includes(n)) ? '; on a line without ties, finishing level on points with the cut counts as able to miss' : ''}. The Draw row above gives your chance when a draw is not certain.</p>
+        </div>
+      )}
       <p className="text-xs text-gray-500 mt-3">
         {lineNotes(outlook)}
         Likely needs: the worst final record that makes the line at least half the time, with how often it does. From {outlook.runs.toLocaleString('en-US')} simulated finishes of the remaining Swiss rounds: real pairings where they exist, Play Hub tiebreakers, coin-flip matches, and draws at the rate tables like these have drawn in past events.

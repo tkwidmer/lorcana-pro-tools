@@ -1,7 +1,8 @@
 // Cut Outlook: what a win, a draw and a loss in the round being played each
-// do to one player's chance of finishing inside the Top 8, 16, 32 and 64.
-// A simulation of the Swiss rounds still to play, from the reported matches
-// and the round's real pairings, ranked with Play Hub's own tiebreakers.
+// do to one player's chance of finishing inside the Top 8, 16, 32 and 64
+// (cutOutlook()), and where each of those lines will land for the whole room
+// (cutForecast()). Both run one simulation of the Swiss rounds still to play
+// (swissSim()), from the reported matches and the round's real pairings.
 // Design: docs/superpowers/specs/2026-12-20-cut-outlook-design.md
 import { matchResultForPlayer, swissStats, tiebreakers } from './tournamentApi'
 
@@ -35,8 +36,6 @@ export function drawClass(p1, p2, atLeast, cut) {
   return inside(p1) && inside(p2) ? 'bothInside' : 'other'
 }
 
-// The same data gives the same numbers: seeded from the event, the round, the
-// player and how many results are in.
 function hash(text) {
   let h = 2166136261
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
@@ -66,11 +65,24 @@ const atLeastOf = (points) => {
   }
 }
 
-export function cutOutlook({ standings, matches, structure, playerId }) {
+// The lines to report: 8, 16, 32, 64 and the event's cut, those smaller than
+// the room. `tied` holds the lines that take everyone level on points with
+// their last seat (a DLC's Top 32, from structure.cuts).
+function linesOf(structure, players) {
+  const cut = structure.topCutSize ?? null
+  return {
+    lines: [...new Set([...LINES, ...(cut ? [cut] : [])])].filter((n) => n < players).sort((a, b) => a - b),
+    tied: new Set(structure.cuts.filter((c) => c.cutoff.type === 'rank' && c.cutoff.ties).map((c) => c.cutoff.value)),
+  }
+}
+
+// The simulation both exports share: null unless the event is in its last
+// Swiss phase with a round still to finish. `run(rng, playerId, forced)` plays
+// the rounds left once and returns every player's record; with a player, the
+// asked round's result is `forced` for them and `natural` is what the dice had.
+function swissSim({ standings, matches, structure }) {
   if (!standings?.length || !matches || !structure) return null
   if (structure.activePhaseType !== 'SWISS' || structure.activePhaseName !== structure.lastSwissPhaseName) return null
-  const me = standings.find((e) => e.player.id === playerId)
-  if (!me || !stillIn(me)) return null
 
   const round = structure.activeRoundNumber
   const totalRounds = structure.totalSwissRounds
@@ -89,8 +101,6 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
   // open matches, the next one once they are all in.
   const paired = open.length > 0
   const askedRound = paired ? round : round + 1
-  const myMatch = open.find((m) => pairOf(m).includes(playerId))
-  const results = !paired || myMatch ? ['win', 'draw', 'loss'] : ['in']
 
   const decided = swiss.filter((m) => m.player_match_relationships.length === 2 && !isOpen(m) && !m.match_is_loss)
   const drawn = decided.filter((m) => matchResultForPlayer(m, pairOf(m)[0]).result === 'DRAW').length
@@ -110,19 +120,12 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
     })
   })()
 
-  // One simulated finish: the player's rank and final record. `forced` fixes
-  // the asked round's result for them; `natural` is what the dice had for it.
-  function finish(forced, rng) {
+  function run(rng, playerId = null, forced = null) {
     // Only players still in play on; everyone else's record is shared, and so
     // is each player's set of past opponents until a tiebreaker needs it.
     const stats = new Map(base)
     for (const id of active) stats.set(id, { ...base.get(id), added: [] })
     let natural = null
-    const withOpponents = (id) => {
-      const s = stats.get(id)
-      if (s.added.length) { s.opponents = new Set([...s.opponents, ...s.added]); s.added = [] }
-      return tiebreakers(stats, id)
-    }
     const play = (a, b, rate, forcedHere) => {
       const u = rng()
       const v = rng()
@@ -144,7 +147,7 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
       l.l += 1; l.gamePoints += 3 * loserGames; l.games += 2 + loserGames
     }
 
-    for (const { pair, rate } of openTables) play(pair[0], pair[1], rate, forced !== 'in' && paired && pair.includes(playerId))
+    for (const { pair, rate } of openTables) play(pair[0], pair[1], rate, paired && pair.includes(playerId))
     for (let r = round + 1; r <= totalRounds; r++) {
       // Swiss: by points, shuffled within a points group, neighbours paired.
       // ponytail: no rematch avoidance; add it if finishes look off against real events.
@@ -163,15 +166,46 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
         s.points += 3; s.w += 1; s.gamePoints += 6; s.games += 2
       }
     }
+    return { stats, natural }
+  }
 
+  // Sized to stay near a quarter of a second: the work grows with the players
+  // and the rounds still to play.
+  const roundsToPlay = totalRounds - round + (paired ? 1 : 0)
+  const runs = Math.min(4000, Math.max(250, Math.round(RUN_BUDGET / (active.length * roundsToPlay))))
+  // The same data gives the same numbers: `who` is the player, or the room.
+  const seedFor = (who) => hash(`${structure.eventId}:${round}:${who}:${decided.length}`)
+  return { round, totalRounds, cut, open, pairOf, active, paired, askedRound, runs, seedFor, run, ...linesOf(structure, active.length) }
+}
+
+export function cutOutlook({ standings, matches, structure, playerId }) {
+  const sim = swissSim({ standings, matches, structure })
+  if (!sim) return null
+  const me = standings.find((e) => e.player.id === playerId)
+  if (!me || !stillIn(me)) return null
+  const { totalRounds, cut, open, pairOf, active, paired, askedRound, runs, lines, tied } = sim
+
+  const myMatch = open.find((m) => pairOf(m).includes(playerId))
+  const results = !paired || myMatch ? ['win', 'draw', 'loss'] : ['in']
+
+  // One simulated finish: the player's rank and final record. `pointsRank`
+  // counts only the players on more points: the rank a tied line reads.
+  function finish(forced, rng) {
+    const { stats, natural } = sim.run(rng, forced === 'in' ? null : playerId, forced === 'in' ? null : forced)
+    const withOpponents = (id) => {
+      const s = stats.get(id)
+      if (s.added.length) { s.opponents = new Set([...s.opponents, ...s.added]); s.added = [] }
+      return tiebreakers(stats, id)
+    }
     // Rank among the players still in: points, then OMW, GW, OGW.
     const myPoints = stats.get(playerId).points
     let mine = null
     let rank = 1
+    let pointsRank = 1
     for (const id of active) {
       if (id === playerId) continue
       const points = stats.get(id).points
-      if (points > myPoints) rank++
+      if (points > myPoints) { rank++; pointsRank++ }
       else if (points === myPoints) {
         mine ??= withOpponents(playerId)
         const t = withOpponents(id)
@@ -179,19 +213,14 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
       }
     }
     const { w, l, d } = stats.get(playerId)
-    return { rank, points: myPoints, record: `${w}-${l}-${d}`, natural }
+    return { rank, pointsRank, points: myPoints, record: `${w}-${l}-${d}`, natural }
   }
 
-  // Sized to stay near a quarter of a second: the work grows with the players
-  // and the rounds still to play.
-  const roundsToPlay = totalRounds - round + (paired ? 1 : 0)
-  const runs = Math.min(4000, Math.max(250, Math.round(RUN_BUDGET / (active.length * roundsToPlay))))
-  const seed = hash(`${structure.eventId}:${round}:${playerId}:${decided.length}`)
-  const lines = [...new Set([...LINES, ...(cut ? [cut] : [])])].filter((n) => n < active.length).sort((a, b) => a - b)
+  const seed = sim.seedFor(playerId)
   // The same random stream for each result, so the rows differ by it alone.
   const simulate = (forced) => Array.from({ length: runs }, (_, i) => finish(forced, mulberry32(seed + i)))
-  const chanceOf = (sims) => Object.fromEntries(lines.map((n) => [n, sims.filter((x) => x.rank <= n).length / sims.length]))
-  const sims = Object.fromEntries(results.map((result) => [result, simulate(result === 'in' ? null : result)]))
+  const chanceOf = (sims) => Object.fromEntries(lines.map((n) => [n, sims.filter((x) => (tied.has(n) ? x.pointsRank : x.rank) <= n).length / sims.length]))
+  const sims = Object.fromEntries(results.map((result) => [result, simulate(result)]))
   const rows = results.map((result) => {
     const ranks = sims[result].map((x) => x.rank).sort((a, b) => a - b)
     return { result, chance: chanceOf(sims[result]), finish: [ranks[Math.floor(runs * 0.1)], ranks[Math.ceil(runs * 0.9) - 1]] }
@@ -222,9 +251,92 @@ export function cutOutlook({ standings, matches, structure, playerId }) {
     opponentName: opponent?.user_event_status?.best_identifier ?? null,
     runs,
     lines,
+    tied: [...tied],
     cutLine: cut,
     rows,
     overall: chanceOf(unforced),
     needs,
+  }
+}
+
+// Where each line lands for the whole room. `rows` are the final match-point
+// totals that matter, best first, each with its usual record, how many players
+// finish on it and, per line, the share of them inside: seats left after the
+// players above, or everyone level with the last seat on a tied line. Totals
+// averaging under half a player are left out, and so is everything above the
+// worst total that is always inside every line (`plus` marks that row as "or
+// more") and below the best total that never makes one. `lastSeat[n]` is the
+// total the line's last seat most often falls on, `size[n]` the 10th to 90th
+// percentile of players inside a tied line. Counts need no tiebreakers.
+export function cutForecast({ standings, matches, structure }) {
+  const sim = swissSim({ standings, matches, structure })
+  if (!sim) return null
+  const { askedRound, totalRounds, active, paired, runs, lines, tied } = sim
+  if (!lines.length) return null
+  const seed = sim.seedFor('room')
+
+  const totals = new Map() // points → { players, records, inside: { n: players } }
+  const seats = Object.fromEntries(lines.map((n) => [n, new Map()]))
+  const sizes = Object.fromEntries(lines.map((n) => [n, []]))
+  for (let i = 0; i < runs; i++) {
+    const { stats } = sim.run(mulberry32(seed + i))
+    const groups = new Map()
+    for (const id of active) {
+      const s = stats.get(id)
+      const g = groups.get(s.points) ?? groups.set(s.points, { players: 0, records: new Map() }).get(s.points)
+      const record = `${s.w}-${s.l}-${s.d}`
+      g.players++
+      g.records.set(record, (g.records.get(record) ?? 0) + 1)
+    }
+    let above = 0
+    const size = Object.fromEntries(lines.map((n) => [n, 0]))
+    for (const points of [...groups.keys()].sort((a, b) => b - a)) {
+      const g = groups.get(points)
+      const t = totals.get(points) ?? totals.set(points, { players: 0, records: new Map(), inside: Object.fromEntries(lines.map((n) => [n, 0])) }).get(points)
+      t.players += g.players
+      for (const [record, count] of g.records) t.records.set(record, (t.records.get(record) ?? 0) + count)
+      for (const n of lines) {
+        if (above >= n) continue
+        const inside = tied.has(n) ? g.players : Math.min(g.players, n - above)
+        t.inside[n] += inside
+        size[n] += inside
+        if (above + g.players >= n) seats[n].set(points, (seats[n].get(points) ?? 0) + 1)
+      }
+      above += g.players
+    }
+    for (const n of lines) sizes[n].push(size[n])
+  }
+
+  const all = [...totals].filter(([, t]) => t.players >= runs / 2)
+    .map(([points, t]) => ({
+      points,
+      record: [...t.records].sort((a, b) => b[1] - a[1])[0][0],
+      players: t.players / runs,
+      chance: Object.fromEntries(lines.map((n) => [n, t.inside[n] / t.players])),
+    }))
+    .sort((a, b) => b.points - a.points)
+  const every = (row, x) => lines.every((n) => row.chance[n] === x)
+  const first = Math.max(0, all.findIndex((r) => !every(r, 1)) - 1)
+  const last = all.findLastIndex((r) => !every(r, 0))
+  const rows = all.slice(first, last + 1).map((r, i) => ({ ...r, plus: i === 0 && every(r, 1) }))
+
+  return {
+    roundNumber: askedRound,
+    totalRounds,
+    paired,
+    players: active.length,
+    runs,
+    lines,
+    tied: [...tied],
+    cutLine: sim.cut,
+    rows,
+    lastSeat: Object.fromEntries(lines.map((n) => {
+      const [points, count] = [...seats[n]].sort((a, b) => b[1] - a[1])[0]
+      return [n, { points, chance: count / runs }]
+    })),
+    size: Object.fromEntries([...tied].filter((n) => lines.includes(n)).map((n) => {
+      const sorted = sizes[n].sort((a, b) => a - b)
+      return [n, [sorted[Math.floor(runs * 0.1)], sorted[Math.ceil(runs * 0.9) - 1]]]
+    })),
   }
 }

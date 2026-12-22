@@ -7,6 +7,7 @@ import { Input } from '../components/ui/Field'
 import { InkIcons } from '../components/InkIcons'
 import { InkToggles } from '../components/InkToggles'
 import { FavoriteStar, QualBadges, DqBadge } from '../components/PlayerTags'
+import { CutForecast } from '../components/CutOutlook'
 import { MyStanding } from '../components/MyStanding'
 import { PlayerMatchHistory } from '../components/PlayerMatchHistory'
 import { TrackedActivity } from '../components/TrackedActivity'
@@ -308,6 +309,7 @@ export function DlcHubPage() {
         <MyStanding standings={players} matches={live.matches} structure={live.structure}
           onOpen={(me) => setParams({ event: eventId, q: me.user_event_status.best_identifier, player: String(me.player.id) }, { replace: true })} />
       )}
+      {live && <CutForecast standings={players} matches={live.matches} structure={live.structure} />}
       <Tabs className="mb-4">
         {tabs.map(([key, name]) => <Tab key={key} active={tab === key} onClick={() => setParam('tab', key, 'standings')}>{name}</Tab>)}
       </Tabs>

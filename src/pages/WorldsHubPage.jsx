@@ -30,6 +30,7 @@ import { VALID_INKS } from '../lib/inkColors'
 import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckSummary, withDeckInks, deckField, deckEntries, hasInks, WORLDS_TOP_CUT, cutLine, deckArchetypes, archetypeField, archetypeMatrix, hasFinishedRound } from '../lib/worldsHub'
 import { finalResult, withTopCut } from '../lib/bracket'
 import { ChampionBanner } from '../components/ChampionBanner'
+import { CutForecast } from '../components/CutOutlook'
 import { MyStanding } from '../components/MyStanding'
 import { ProjectedBracket } from '../components/ProjectedBracket'
 import { TeamsTab } from '../components/TeamsTab'
@@ -586,6 +587,7 @@ export function WorldsHubPage() {
         <MyStanding standings={rows} matches={live.matches} structure={{ ...live.structure, topCutSize: WORLDS_TOP_CUT }}
           onOpen={(me) => setParams({ player: String(me.player.id) }, { replace: true })} />
       )}
+      {live && <CutForecast standings={rows} matches={live.matches} structure={{ ...live.structure, topCutSize: WORLDS_TOP_CUT }} />}
       <Tabs className="mb-4">
         {TABS.map(([key, label]) => (
           <Tab key={key} active={tab === key} onClick={() => setTab(key)}>{label}</Tab>

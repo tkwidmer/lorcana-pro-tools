@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cutOutlook, drawClass } from '../cutOutlook'
+import { cutForecast, cutOutlook, drawClass } from '../cutOutlook'
 import { analyzeId, liveStandings } from '../tournamentApi'
 import fixture from './fixtures/cutOutlookEvent.json'
 
@@ -41,6 +41,7 @@ function event({ rounds = 7, reported = () => false } = {}) {
     totalSwissRounds: 7,
     topCutSize: fixture.topCutSize,
     eliminationPhaseNames: ['Phase 2'],
+    cuts: [],
   }
   return { standings, matches, structure, playerId: ME }
 }
@@ -124,6 +125,65 @@ describe('cutOutlook', () => {
     const dropped = fixture.standings.find(([, isDropped]) => isDropped)[0]
     expect(cutOutlook({ ...e, playerId: dropped })).toBeNull()
     expect(cutOutlook({ ...e, matches: null })).toBeNull()
+  })
+})
+
+// A DLC's Top 32: everyone level on points with 32nd place is in.
+const TIED_32 = [{ cutoff: { type: 'rank', value: 32, ties: true } }]
+const withTies = (e) => ({ ...e, structure: { ...e.structure, cuts: TIED_32 } })
+
+describe('cutForecast', () => {
+  it('gives the share of each final points total inside each line', () => {
+    const out = cutForecast(event())
+    expect(out.lines).toEqual([8, 16, 32, 64])
+    expect(out.players).toBe(76)
+    expect(out.rows.map((r) => r.points)).toEqual([...out.rows.map((r) => r.points)].sort((a, b) => b - a))
+    out.rows.forEach((r, i) => {
+      expect(r.record).toMatch(/^\d+-\d+-\d+$/)
+      out.lines.forEach((n, k) => {
+        // More points never does worse, and a wider line never takes fewer.
+        if (i) expect(r.chance[n]).toBeLessThanOrEqual(out.rows[i - 1].chance[n])
+        if (k) expect(r.chance[n]).toBeGreaterThanOrEqual(r.chance[out.lines[k - 1]])
+      })
+    })
+    // Ten players went into round 7 on 15 or more: no 12 can make a Top 8 on 15... but a 15 can.
+    expect(out.rows.find((r) => r.points === 15).chance[8]).toBeGreaterThan(0)
+    expect(out.rows.find((r) => r.points === 15).chance[8]).toBeLessThan(0.5)
+    expect(out.rows.find((r) => r.points === 13).chance[8]).toBe(0)
+    expect([15, 16]).toContain(out.lastSeat[8].points)
+    expect(out.rows[0].plus).toBe(true)
+    expect(out.size).toEqual({})
+  })
+
+  it('takes everyone level with the last seat on a tied line', () => {
+    const strict = cutForecast(event())
+    const tied = cutForecast(withTies(event()))
+    expect(tied.tied).toEqual([32])
+    expect(tied.lastSeat).toEqual(strict.lastSeat)
+    for (const r of tied.rows) {
+      expect(r.chance[8]).toBe(strict.rows.find((x) => x.points === r.points).chance[8])
+      expect(r.chance[32]).toBeGreaterThanOrEqual(strict.rows.find((x) => x.points === r.points).chance[32])
+    }
+    // The last seat's total gets in whole: 12 points, where a strict Top 32 splits it.
+    expect(tied.rows.find((r) => r.points === 12).chance[32]).toBeGreaterThan(strict.rows.find((r) => r.points === 12).chance[32])
+    expect(tied.size[32][0]).toBeGreaterThanOrEqual(32)
+    expect(tied.size[32][1]).toBeGreaterThanOrEqual(tied.size[32][0])
+  })
+
+  it('reads a tied line by points alone in a player\'s outlook', () => {
+    const e = event()
+    const id = liveStandings(e.standings, e.matches.filter((m) => m.round_number < 7)).find((p) => p.match_points === 9 && p.user_event_status.registration_status !== 'DROPPED').player.id
+    const strict = cutOutlook({ ...e, playerId: id })
+    const tied = cutOutlook({ ...withTies(e), playerId: id })
+    expect(tied.overall[8]).toBe(strict.overall[8])
+    expect(tied.overall[32]).toBeGreaterThan(strict.overall[32])
+  })
+
+  it('holds still, and is hidden when the outlook is', () => {
+    expect(cutForecast(event())).toEqual(cutForecast(event()))
+    expect(cutForecast(event({ reported: () => true }))).toBeNull()
+    const e = event()
+    expect(cutForecast({ ...e, structure: { ...e.structure, lastSwissPhaseName: 'Day Two Swiss' } })).toBeNull()
   })
 })
 

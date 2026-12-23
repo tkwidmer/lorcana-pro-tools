@@ -1,5 +1,5 @@
-"""Composite a 1280x720 YouTube thumbnail in one of seven layouts, plus a
-320x180 preview (<out>.small.png) with YouTube's duration badge drawn on.
+"""Composite a 1280x720 YouTube thumbnail in one of eight layouts, plus a
+preview (<out>.small.png) at feed size and at phone size, with YouTube's duration badge drawn on.
 formats.md says which layout and flags build each format.
 
   python3 thumbnail.py --layout house --bg bg.png --hero promo.webp --cards a.jpg b.jpg c.jpg \
@@ -131,6 +131,17 @@ def sticker(canvas, txt, font, corner):
     place(canvas, tag, x if corner == 'left' else W - x, 30 + tag.height / 2, 3 if corner == 'left' else -3)
 
 
+def badge(canvas, txt, font):
+    """The small red episode number, in the same spot on every video of a series."""
+    tag = Image.new('RGBA', (124, 124), (0, 0, 0, 0))
+    d = ImageDraw.Draw(tag)
+    d.rounded_rectangle((0, 0, 123, 123), radius=18, fill=RED)
+    f = fit(txt, font, 92, 80)
+    l, t, r, b = f.getbbox(txt)
+    d.text((62 - (l + r) / 2, 62 - (t + b) / 2), txt, font=f, fill=PAPER)
+    place(canvas, tag, 94, 94, 0)
+
+
 def arrow(canvas, x1, y1, x2, y2, word, font):
     """One solid red marker arrow from (x1, y1) to (x2, y2), its word at the tail."""
     a = math.atan2(y2 - y1, x2 - x1)
@@ -220,10 +231,15 @@ def banner(c, a):
         bottom = text(c, a.line1, fit(a.line1, a.font, W - 60, 150), W // 2, 34, COLORS[a.color], a.box)
     if not a.art:
         n = len(a.cards)
+        if a.icons:
+            bottom += 50  # the icons stand half above the cards
         h = min(H - bottom - 70, int((W - 80 - 24 * (n - 1)) / n * CARD))
         step = min(round(h / CARD) + 40, (W - 80 - h / CARD) / max(1, n - 1))
         for i, path in enumerate(a.cards):
-            place(c, card(path, h), W / 2 + (i - (n - 1) / 2) * step, (bottom + 20 + H) / 2, 0)
+            cx, cy = W / 2 + (i - (n - 1) / 2) * step, (bottom + 20 + H) / 2
+            place(c, card(path, h), cx, cy, 0)
+            if a.icons:
+                place(c, card(a.icons[i], 130, cutout=True), cx, cy - h / 2 - 5, 0)
 
 
 def sandwich(c, a):
@@ -257,6 +273,21 @@ def pile(c, a):
         place(c, card(a.hero, 480, a.cutout), 210, 452, -5, glow=GOLD)
 
 
+def grid(c, a):
+    """Every card laid out in a grid that fills the frame, the hero in the middle."""
+    n = len(a.cards)
+    cols = max(3, round(math.sqrt(n * CARD * W / H)))
+    rows = math.ceil(n / cols)
+    h = int(min((W - 40) / cols * CARD, (H - 20) / rows)) - 14
+    for i, path in enumerate(a.cards):
+        row, col = divmod(i, cols)
+        in_row = min(cols, n - row * cols)
+        x = W / 2 + (col - (in_row - 1) / 2) * (W - 40) / cols
+        place(c, card(path, h), x, H / 2 + (row - (rows - 1) / 2) * (h + 14), 0)
+    c.alpha_composite(Image.new('RGBA', c.size, (0, 0, 0, 95)))  # so the hero leads
+    place(c, card(a.hero, 600, a.cutout), W / 2, H / 2, -4, glow=GOLD)
+
+
 def climb(c, a):
     """Numbered dots on a line rising from red to green, the hero in the middle of the path."""
     def at(t):
@@ -286,9 +317,10 @@ LAYOUTS = {
     'house': (house, range(1, 5), ['hero']),
     'panels': (panels, range(2, 4), []),
     'number': (number, range(0, 1), ['hero', 'line1']),
-    'banner': (banner, range(1, 6), []),
+    'banner': (banner, range(1, 7), []),
     'sandwich': (sandwich, range(2, 3), ['line1']),
     'pile': (pile, range(1, 13), []),
+    'grid': (grid, range(8, 41), ['hero']),
     'climb': (climb, range(0, 1), ['hero']),
 }
 
@@ -297,7 +329,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--layout', required=True, choices=LAYOUTS)
     p.add_argument('--bg', required=True)
-    p.add_argument('--hero', help='the main card (house, number, pile, climb)')
+    p.add_argument('--hero', help='the main card (house, number, pile, grid, climb)')
     p.add_argument('--cards', nargs='+', default=[], help='the other cards, left to right')
     p.add_argument('--cutout', action='store_true', help='the hero (sandwich: both cards) is a transparent PNG of a person')
     p.add_argument('--art', action='store_true', help='panels, banner: fill the frame with the card illustration; a photo or chart is used whole')
@@ -311,6 +343,8 @@ def main():
     p.add_argument('--box', help='one word of the text to put on red')
     p.add_argument('--sticker', help='a red tag of one or two words in a top corner')
     p.add_argument('--corner', choices=['left', 'right'], default='left', help='the sticker\'s corner')
+    p.add_argument('--badge', help='an episode number on a small red square, top left')
+    p.add_argument('--icons', nargs='+', help='banner: one transparent PNG per card, standing on its top edge')
     p.add_argument('--arrow', nargs=4, type=int, metavar=('X1', 'Y1', 'X2', 'Y2'), help='a red marker arrow, tail to tip')
     p.add_argument('--arrow-word', help='one word at the arrow\'s tail')
     p.add_argument('--steps', type=int, default=6, help='climb: how many dots, 5 to 8')
@@ -325,9 +359,9 @@ def main():
     for flag in needs:
         if not getattr(a, flag):
             p.error(f'{a.layout} needs --{flag}')
-    if (a.line1 or a.line2 or any(a.labels) or a.sticker or a.arrow_word or a.layout == 'climb') and not a.font:
+    if (a.line1 or a.line2 or any(a.labels) or a.sticker or a.badge or a.arrow_word or a.layout == 'climb') and not a.font:
         p.error('--font is required with text')
-    for flag in ('labels', 'inks', 'focus'):
+    for flag in ('labels', 'inks', 'focus', 'icons'):
         if getattr(a, flag) and len(getattr(a, flag)) != n:
             p.error(f'--{flag} needs one value per card')
     if a.box and a.box not in ' '.join([a.line1 or '', a.line2 or '', *a.labels]).split():
@@ -336,6 +370,10 @@ def main():
         p.error('--low is for banner with --art and --line1')
     if a.layout == 'banner' and a.art and n != 1:
         p.error('banner --art takes one card')
+    if a.icons and (a.layout != 'banner' or a.art):
+        p.error('--icons is for banner without --art')
+    if a.badge and a.sticker and a.corner == 'left':
+        p.error('--badge takes the top left: use --corner right for the sticker')
     if not 5 <= a.steps <= 8:
         p.error('--steps is 5 to 8')
     a.focus = a.focus or [0.5] * n
@@ -347,12 +385,17 @@ def main():
         arrow(c, *a.arrow, a.arrow_word, a.font)
     if a.sticker:
         sticker(c, a.sticker, a.font, a.corner)
+    if a.badge:
+        badge(c, a.badge, a.font)
     c.convert('RGB').save(a.out)
 
     ImageDraw.Draw(c).rounded_rectangle((BADGE[0], BADGE[1], W - 16, H - 16), radius=10, fill=(0, 0, 0))
     ImageDraw.Draw(c).text((1194, 672), '23:06', font=ImageFont.load_default(42), fill=(255, 255, 255), anchor='mm')
     small = Path(a.out).with_suffix('.small.png')
-    c.convert('RGB').resize((320, 180), Image.LANCZOS).save(small)
+    preview = Image.new('RGB', (460, 180), (255, 255, 255))
+    preview.paste(c.convert('RGB').resize((320, 180), Image.LANCZOS), (0, 0))
+    preview.paste(c.convert('RGB').resize((120, 68), Image.LANCZOS), (330, 56))
+    preview.save(small)
     print(a.out, small)
 
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { generateCoconutDecklistText, parseCoconutDecklist } from '../coconutDecklistText'
+import { generateCoconutDecklistText, parseCoconutDecklist, importOutcome } from '../coconutDecklistText'
 import { COCONUT_CARDS } from '../coconutCards'
 import { MAX_INKS } from '../coconutFormat'
 
@@ -137,5 +137,36 @@ describe('duels.ink interop', () => {
     expect(ids.length).toBe(31)
     expect(new Set(ids).size).toBe(31)
     for (const id of ids) expect(id).toMatch(/^coconut-\d{3}$/)
+  })
+})
+
+describe('importOutcome', () => {
+  const entries = [{ fullName: 'Pawpsicle', qty: 4 }]
+
+  it('fails when no Coconut card was identified, before looking at the cards', () => {
+    const outcome = importOutcome({ coconutCard: null, entries: [], unmatchedNames: [] })
+    expect(outcome.ok).toBe(false)
+    expect(outcome.message).toMatch(/^Could not identify the Coconut card\./)
+    expect(importOutcome({ coconutCard: null, entries, unmatchedNames: [] }).ok).toBe(false)
+  })
+  it('fails when no line matched a card', () => {
+    expect(importOutcome({ coconutCard: nick, entries: [], unmatchedNames: ['Nope'] })).toEqual({
+      ok: false,
+      message: 'No cards in the list could be matched against the card database.',
+    })
+  })
+  it('succeeds with a plain message when every line matched', () => {
+    expect(importOutcome({ coconutCard: nick, entries, unmatchedNames: [] })).toEqual({ ok: true, message: 'Imported successfully.' })
+  })
+  it('reports skipped lines, singular and plural', () => {
+    expect(importOutcome({ coconutCard: nick, entries, unmatchedNames: ['A'] }).message)
+      .toBe('Imported successfully. 1 line could not be matched and were skipped.')
+    expect(importOutcome({ coconutCard: nick, entries, unmatchedNames: ['A', 'B'] }).message)
+      .toBe('Imported successfully. 2 lines could not be matched and were skipped.')
+  })
+  it('agrees with the parser on a garbage paste and on a real list', () => {
+    expect(importOutcome(parseCoconutDecklist('garbage line only', cardsByFullName, c => c.type)).ok).toBe(false)
+    const text = generateCoconutDecklistText({ name: 'D', inks: belle.inks, cards: [{ fullName: 'Belle & Beast - Certain as the Sun', cost: 8, qty: 4 }] }, belle)
+    expect(importOutcome(parseCoconutDecklist(text, cardsByFullName, c => c.type)).ok).toBe(true)
   })
 })

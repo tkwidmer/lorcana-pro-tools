@@ -3,6 +3,24 @@ import { resolveColors, VALID_INKS } from './inkColors'
 export const MIN_DECK_SIZE = 60
 export const MAX_INKS = 3
 
+export const INK_LABELS = {
+  amber: 'Amber',
+  amethyst: 'Amethyst',
+  emerald: 'Emerald',
+  ruby: 'Ruby',
+  sapphire: 'Sapphire',
+  steel: 'Steel',
+}
+
+// Adds or drops one ink of a selection: the Coconut card's own inks stay, and
+// a new one is refused once MAX_INKS are picked.
+export function toggleInkSelection(inks, ink, coconutCard) {
+  if (coconutCard.inks.includes(ink)) return inks
+  if (inks.includes(ink)) return inks.filter(i => i !== ink)
+  if (inks.length >= MAX_INKS) return inks
+  return [...inks, ink]
+}
+
 // Every card in a Coconut deck is limited to 1 copy, except:
 //  - up to 4 copies of the card matching the chosen Coconut card's baseFullName
 //  - up to `coconutCard.extraCopy.maxCopies` copies of an item named

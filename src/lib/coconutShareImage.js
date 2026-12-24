@@ -4,17 +4,13 @@
 // stats + curve on the left, the grid on the right above the webcam band.
 // The grid is sized to fit either way.
 import { INK_2, PAPER, MUTED, FORGE, DISPLAY, SANS, INK_FILL, frame, loadAssets, newCanvas, text, wrapText, drawHeader, drawFooter, roundRect } from './shareBrand'
+import { coconutCardImageUrl, coconutDisplayName } from './coconutCards'
+import { TYPE_ORDER } from './coconutCardFilters'
+import { CURVE_BUCKETS, costBucket, byCostThenName, cardImageUrl } from './coconutDeck'
+import { resolveColors } from './inkColors'
 
-// Cost 7+ all bucket together, matching the mana-curve convention used
-// elsewhere in the app (DrawOddsPage's quest-pressure curves, etc.).
-const CURVE_BUCKETS = [1, 2, 3, 4, 5, 6, 7]
 const PAD = 56
 const CARD = 1.4 // card height / width
-
-function costBucket(cost) {
-  const c = Math.max(1, cost ?? 1)
-  return c >= 7 ? 7 : c
-}
 
 // The column count that gives n cells of the given aspect the biggest size
 // inside w x h.
@@ -140,10 +136,36 @@ export function deckStats(entries) {
     if (e.inkwell === false) uninkable += e.qty
     curve[costBucket(e.cost)] += e.qty
   }
-  const statOrder = ['Character', 'Action', 'Song', 'Item', 'Location']
-  const stats = [['Cards', totalCards], ...statOrder.filter(t => typeCounts[t]).map(t => [`${t}${typeCounts[t] === 1 ? '' : 's'}`, typeCounts[t]])]
+  const stats = [['Cards', totalCards], ...TYPE_ORDER.filter(t => typeCounts[t]).map(t => [`${t}${typeCounts[t] === 1 ? '' : 's'}`, typeCounts[t]])]
   if (uninkable) stats.push(['Uninkable', uninkable])
   return { stats, curve }
+}
+
+// A saved deck as generateCoconutDeckShareImage's input. `cardsByFullName`
+// (indexByFullName) supplies each card's image and inkwell.
+export function shareImageInput(deck, coconutCard, cardsByFullName) {
+  return {
+    deckName: deck.name,
+    coconutName: coconutDisplayName(coconutCard),
+    coconutImageUrl: coconutCardImageUrl(coconutCard.id),
+    entries: deck.cards.map(e => {
+      const real = cardsByFullName.get(e.fullName.toLowerCase())
+      return {
+        fullName: e.fullName,
+        name: e.name,
+        cost: e.cost,
+        type: e.type,
+        color: resolveColors([e.color])[0] ?? null,
+        qty: e.qty,
+        imageUrl: cardImageUrl(real),
+        inkwell: real?.inkwell ?? null,
+      }
+    }),
+  }
+}
+
+export function shareImageFilename(deckName) {
+  return `${deckName.replace(/\s+/g, '-').toLowerCase()}-coconut-deck.jpg`
 }
 
 // entries: [{ fullName, name, cost, type, color, qty, imageUrl, inkwell }] — the
@@ -152,7 +174,7 @@ export function deckStats(entries) {
 // is a separate, badge-free "built around this" image, not a stand-in for
 // that card's normal grid slot.
 export async function generateCoconutDeckShareImage({ deckName, coconutName, coconutImageUrl, entries, video }) {
-  const sorted = [...entries].sort((a, b) => (a.cost - b.cost) || a.fullName.localeCompare(b.fullName))
+  const sorted = [...entries].sort(byCostThenName)
 
   const { stats, curve } = deckStats(sorted)
 

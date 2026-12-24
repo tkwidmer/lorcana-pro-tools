@@ -3,8 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import { useCards } from '../hooks/useCards'
 import { useTransparentBackground } from '../hooks/useTransparentBackground'
 import { buildCardIndex } from '../lib/cardAnalysis'
-import { BUCKET_ORDER, BUCKET_LABEL, decodeDeckParam, buildBuckets, matchDeckList } from '../lib/decklistShared'
-import { CardBar } from '../components/DecklistCardBar'
+import { decodeDeckParam, buildBuckets, matchDeckList } from '../lib/decklistShared'
+import { DecklistBuckets } from '../components/DecklistBuckets'
 
 // A chrome-less, read-only render of a decklist meant to be added as an OBS
 // Browser Source and cropped into a stream scene. Unlike DecklistInspectorPage
@@ -26,20 +26,7 @@ export function DecklistOverlayPage() {
 
   return (
     <div className="w-[340px] px-3 py-3 space-y-2.5">
-      {BUCKET_ORDER.map(type => (
-        buckets[type].length > 0 && (
-          <div key={type}>
-            <h3 className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-1">
-              {BUCKET_LABEL[type]} ({buckets[type].reduce((s, e) => s + e.count, 0)})
-            </h3>
-            <div className="space-y-0.5">
-              {buckets[type].map(entry => (
-                <CardBar key={entry.key} entry={entry} />
-              ))}
-            </div>
-          </div>
-        )
-      ))}
+      <DecklistBuckets buckets={buckets} />
     </div>
   )
 }

@@ -316,3 +316,20 @@ export function coconutCardImageUrl(id) {
 export function getCoconutCard(id) {
   return COCONUT_CARDS.find(c => c.id === id) ?? null
 }
+
+export function coconutDisplayName(coconutCard) {
+  return coconutCard.version ? `${coconutCard.name} – "${coconutCard.version}"` : coconutCard.name
+}
+
+// { [ink]: Coconut cards }, in catalog order. A duo card locks two inks, so
+// it's listed under each of them.
+export function coconutCardsByInk(coconutCards = COCONUT_CARDS) {
+  const byInk = {}
+  for (const c of coconutCards) {
+    for (const ink of c.inks) {
+      byInk[ink] = byInk[ink] ?? []
+      byInk[ink].push(c)
+    }
+  }
+  return byInk
+}

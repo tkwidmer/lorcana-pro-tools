@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { encodeDeckParam, decodeDeckParam, inkFill, textColorFor, buildBuckets, BUCKET_ORDER } from '../decklistShared'
+import { encodeDeckParam, decodeDeckParam, inkFill, textColorFor, buildBuckets, BUCKET_ORDER, resolveDeckList, matchDeckList, countCopies, cardInks } from '../decklistShared'
 
 describe('encodeDeckParam / decodeDeckParam', () => {
   it('round-trips plain text', () => {
@@ -89,5 +89,53 @@ describe('buildBuckets', () => {
     ]
     const buckets = buildBuckets(entries)
     expect(buckets.Item.map(e => e.name)).toEqual(['NoCost', 'HasCost'])
+  })
+})
+
+describe('resolveDeckList / matchDeckList', () => {
+  const elsa = { fullName: 'Elsa - Snow Queen' }
+  const cardIndex = new Map([['elsa snow queen', elsa]])
+  const text = '2 Elsa - Snow Queen\n4x Not A Card\nnot a deck line'
+
+  it('resolveDeckList keeps every parsed line, matched or not', () => {
+    expect(resolveDeckList(text, cardIndex)).toEqual([
+      { key: 'Not A Card', name: 'Not A Card', count: 4, card: undefined },
+      { key: 'Elsa - Snow Queen', name: 'Elsa - Snow Queen', count: 2, card: elsa },
+    ])
+  })
+  it('matchDeckList drops the unmatched lines', () => {
+    expect(matchDeckList(text, cardIndex)).toEqual([{ key: 'Elsa - Snow Queen', name: 'Elsa - Snow Queen', count: 2, card: elsa }])
+  })
+  it('matches by simplified name and keeps the name as pasted', () => {
+    const [entry] = matchDeckList('1 ELSA – snow queen', cardIndex)
+    expect(entry.card).toBe(elsa)
+    expect(entry.name).toBe('ELSA – snow queen')
+  })
+  it('is empty for empty text', () => {
+    expect(resolveDeckList('', cardIndex)).toEqual([])
+    expect(matchDeckList('', cardIndex)).toEqual([])
+  })
+})
+
+describe('countCopies', () => {
+  it('sums entry counts', () => {
+    expect(countCopies([{ count: 4 }, { count: 2 }, { count: 1 }])).toBe(7)
+    expect(countCopies([])).toBe(0)
+  })
+})
+
+describe('cardInks', () => {
+  it('reads a single color string', () => {
+    expect(cardInks({ color: 'Amber' })).toEqual(['amber'])
+  })
+  it('prefers a non-empty colors array, in canonical order', () => {
+    expect(cardInks({ color: 'Ruby-Sapphire', colors: ['Sapphire', 'Ruby'] })).toEqual(['ruby', 'sapphire'])
+  })
+  it('falls back to color when colors is empty, splitting a dual-ink string', () => {
+    expect(cardInks({ color: 'Amber-Steel', colors: [] })).toEqual(['amber', 'steel'])
+  })
+  it('is empty for a card with no ink', () => {
+    expect(cardInks({ color: '' })).toEqual([])
+    expect(cardInks({})).toEqual([])
   })
 })

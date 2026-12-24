@@ -30,7 +30,7 @@ The proposals below each cover one of those gaps.
 | 2 | Game Review Journal | Reflect on decisions | M | Supporter |
 | 3 | Deck Iteration Lab | Measure changes honestly | M | Supporter |
 | 4 | Session & Tilt Insights | Mental game | S | Supporter · **Shipped** |
-| 5 | Rules Trainer | Rules knowledge | M | Free |
+| 5 | Rules Trainer | Rules knowledge | M | Free · ***What changed* shipped** |
 
 ---
 
@@ -224,6 +224,8 @@ Each step can ship as its own PR:
 ---
 
 ## 5. Rules Trainer
+
+> ***What changed* drill shipped** at `/rules/trainer` (`src/lib/rules/trainer.js`, `src/pages/RulesTrainerPage.jsx`): "which wording is current?" cards from each update's changed rules, with Leitner-box progress in localStorage. The interaction flashcards are still open.
 
 **Player problem.** Rules mistakes cost games and create judge calls, and every rules update changes some interactions. The Rules browser already stores every version of the official documents and computes exactly what changed. Right now players can only *read* it; they can't *practise* it.
 

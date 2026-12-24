@@ -11,7 +11,8 @@ layout is ours and is not one of the 24: use it for a deck showcase.
 
 - One idea and at most five words, fewer where the format says so. No text at all
   is a real option when the picture explains itself; strategy and data videos
-  usually need a few words. The video title carries the rest.
+  usually need a few words. The video title carries the rest
+  and never repeats these words (titles.md).
 - Every number, quote and chart is real and in the video.
 - One red accent: a boxed word, a sticker or an arrow. A second one cancels the first.
 - Two sides or panels each get their own color, so they split before anyone reads.

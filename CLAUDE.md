@@ -43,7 +43,7 @@ React 19 + React Router 7 + Tailwind CSS 4 + Vite 8 on Vercel; serverless routes
 | Card Search, card pages, the query syntax | `docs/agents/cards.md` |
 | Any UI change that needs a screenshot or a browser check | `docs/agents/ui-screenshots.md` |
 
-Skills (`.claude/skills/`) hold procedures and upstream API notes: `add-coconut-card` (also syncs the Coconut set with its Drive print sheet), `new-blog-post`, `tournament-history-sync`, `vercel-preview-url`, `vercel-proxy-pattern`, `ravensburger-tournament-api`, `duels-api-docs`, `lorcanajson-docs`, `discord-interactions-docs`, `gamelog-pipeline`, `chrome-extension-mv3`, `indexeddb-schema-map`, `lorcana-coach` (coach a player from their duels.ink games), `youtube-thumbnail` (the channel's thumbnails: the house layout and 24 formats to vary it, real card images composited over a generated ink background).
+Skills (`.claude/skills/`) hold procedures and upstream API notes: `add-coconut-card` (also syncs the Coconut set with its Drive print sheet), `new-blog-post`, `tournament-history-sync`, `vercel-preview-url`, `vercel-proxy-pattern`, `ravensburger-tournament-api`, `duels-api-docs`, `lorcanajson-docs`, `discord-interactions-docs`, `gamelog-pipeline`, `chrome-extension-mv3`, `indexeddb-schema-map`, `lorcana-coach` (coach a player from their duels.ink games), `youtube-thumbnail` (the channel's thumbnails and titles, made as pairs: the house layout and 24 formats to vary it, title patterns, real card images composited over a generated ink background).
 
 ## Architecture
 

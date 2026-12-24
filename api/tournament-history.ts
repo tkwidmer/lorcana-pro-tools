@@ -14,9 +14,6 @@ import {
 } from './_lib/tournamentImport.js'
 import { pairLastRounds, bestOfWinnerIds } from './_lib/bestOf.js'
 import {
-  upsertEvent,
-  upsertStandings,
-  upsertMatches,
   getPlayerHistory,
   getHeadToHead,
   searchPlayers,
@@ -31,20 +28,27 @@ import {
   getEventAllMatches,
   getEventPlayerMatches,
   getPlayerMatches,
-  setBestOfWinners,
-  setBestOfPrizing,
-  setStandingDisqualified,
   listDisqualifications,
   listEventsSince,
   listStandingsThrough,
   listStandingsLevelWith,
   getMajorParents,
+} from './_lib/tournamentHistorySupabase.js'
+import {
+  upsertEvent,
+  upsertStandings,
+  upsertMatches,
+  setBestOfWinners,
+  setBestOfPrizing,
+  setStandingDisqualified,
+  setStandingInks,
+} from './_lib/tournamentHistoryWrites.js'
+import {
   recomputeRatings,
   getTopRatings,
   searchRatings,
   getPlayerRating,
-  setStandingInks,
-} from './_lib/tournamentHistorySupabase.js'
+} from './_lib/tournamentHistoryRatings.js'
 import { matchDeckInks } from './_lib/deckInks.js'
 import { discoverCandidateEvents, filterRealCandidates, filterLiveCandidates } from './_lib/tournamentDiscovery.js'
 import {

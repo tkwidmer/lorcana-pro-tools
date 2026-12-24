@@ -45,6 +45,7 @@ Tools marked **Supporter** need an active supporter account (see [Getting starte
 | Know if a deck list is consistent | [Deck Insights](#deck-insights) | [Winrate Matrix](#winrate-matrix) for how it fares in the meta |
 | Find out which cards in my deck are pulling their weight | [Analytics → Card Impact (WAR)](#analytics) | [Deck Comparison](#deck-comparison) to plan the swaps |
 | Know whether my last deck change actually helped | [Deck Iteration Lab](#deck-iteration-lab) | [Analytics → Card Impact (WAR)](#analytics) for the cards behind it |
+| Remember how to play a matchup just before a round | [Matchup Playbook](#matchup-playbook) | [Practice Plan](#practice-plan) for which matchups to practise |
 | See how I'm doing lately | [Match History](#match-history) | [Analytics](#analytics) trends |
 | Stop making the same mistakes | [Analytics → leak report](#analytics) | [Practice Plan → Skills to drill](#practice-plan) |
 | Scout an opponent | [Scouting Library → Players](#scouting-library) | [Game Scraper](#game-scraper) to capture more games |
@@ -193,6 +194,11 @@ Pick one of your decks from match history (or paste a list) and see it beside th
 `/deck-lab` · Supporter · needs a duels.ink token
 
 Every version of each constructed deck you still have on duels.ink, read from your full match history; sealed and draft games and deleted decks are left out. A version is one distinct list; swapping a card for another printing of it isn't a new version, and going back to an old list reuses its version. Each version shows when you played it, its record and win rate with a 95% range (faded under 10 games), and the cards changed from the previous version. Compare any two versions to see the win-rate difference with its range, a plain verdict (ahead with reasonable confidence, no clear difference, or how many more games each version needs), and both records by opponent colors. `?deck=<deck id>` opens a deck directly.
+
+### Matchup Playbook
+`/matchup-playbook` · Supporter · needs a duels.ink token
+
+Pick one of your decks and get one sheet per opposing ink pair, most common first, to read in the two minutes before a round. Each sheet shows the field's win rate for your archetype in that matchup; your own win rate with this deck, pulled toward the field's while your sample is small, with its 95% range and your record on the play and on the draw; the most-played archetypes in those inks and the cards that lift each one's win rate; your best and worst cards by WAR from the gamelogs you've imported for that matchup, with your record when you kept each in your opening hand and when you sent it back; and a game plan you write yourself, saved in your browser. Rare ink pairs you've barely faced are hidden until you tick Every ink pair. Print gives a paper copy.
 
 ### Gamelog Viewer
 `/gamelog?id=<gamelog id>` · Free · needs a duels.ink token

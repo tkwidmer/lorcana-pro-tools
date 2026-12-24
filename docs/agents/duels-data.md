@@ -109,6 +109,17 @@ The page defaults to the user's own rank band (`fetchCurrentMmr` → `rankTiers.
 
 Every read of the undocumented fields is null-safe and hides its own section. With no profiles for the era the page shows a banner and only the verdict and your own sections. Note on the feed (checked 2026-10-22): an unscoped `period=all_time` call returns no profiles for Set 14, but the era-scoped call `fetchStats` makes (`era=set-14-core`) returns 78; an unknown era key silently falls back to the current era (`meta.eraResolution: 'current'`), and Set 13's key is `set-13`.
 
+## Matchup Playbook
+
+`MatchupPlaybookPage` (`/matchup-playbook`, supporter-gated, Coaching Tools) is one sheet per opposing ink pair for one deck. It computes nothing new: `matchupPlaybook.js` (pure, tested) joins the libs above, and the page loads data exactly as Deck Doctor does (match history, `fetchStats({ queue, period: 'all_time' })`, imported gamelogs by `deck_id`, `fetchPersonalStats()` deck versions).
+
+- **Sheets key on ink pairs**, since that is all a match-history row or gamelog knows about an opponent; the archetypes inside a pair are listed on its sheet. `buildPlaybook()` makes one per two-ink pair in `stats.colorPairs` or in the deck's record, most common first; `common` is false under `MIN_FIELD_SHARE` (3%) of the field unless the player has `MIN_MATCHUP_GAMES` (5) against it, and the page hides those until "Every ink pair" is ticked.
+- **Field** rate: `archetypeVsColorPairs()` for the archetype `assignArchetype()` gives the deck's latest list, else `colorPairField()`.
+- **You**: `personalRecords()` (match-history rows, split by `went_first`), `shrinkWR()` toward the field's rate and `wilsonInterval()` of the raw record. No games gives no estimate; under 5 the sheet says "Small sample" and greys the number.
+- **Their threats**: `opposingArchetypes()`, the pair's two most-played archetypes with `topSignatureCards()`.
+- **Your key cards**: `keyCards()` runs `computeCardImpact()` and `aggregateMulliganWinRates()` over the deck's gamelogs against that pair (`oppInkCombo`); the Kept and Sent columns are win-loss records, not percentages.
+- **Game plan** notes and the chosen deck live in localStorage `lorcana_matchup_playbook` (`{ deckKey, notes: { '<deckKey>|<oppKey>': text } }`). Print uses the `no-print` class on the controls.
+
 ## Deck Iteration Lab
 
 `DeckLabPage` (`/deck-lab`, supporter-gated, Coaching Tools) loads the whole match history (`fetchAllMatchHistory({ limit: 250, maxPages: Infinity, onPage })`, progress shown as it pages) and runs it through `deckVersions.js`: `fromMatchHistoryRow()` → `buildDeckVersions(games, buildCardIdToName(cards))`. Versions are keyed by card *name*, so a reprint or promo swap stays one version (`docs/FEATURE_PROPOSALS.md` §3 has the evidence). A card id missing from LorcanaJSON makes `buildDeckVersions()` throw, and the page shows that error rather than guessing. The timeline and compare views are `components/deckVersions/DeckVersionTimeline` and `DeckVersionCompare`, built to be reused by Match History and Analytics (build steps 4 and 5). Sealed and draft games are dropped first (`isLimited()` from `deckDoctor.js`), and only decks still returned by `fetchDecks()` (your current duels.ink decks, which also supply the names) are shown, since a deck missing there was deleted and isn't being iterated on; a failed `fetchDecks()` is an error, not a silent fallback. Decks are listed most recently played first. `?deck=<your_deck_id>` selects a deck.

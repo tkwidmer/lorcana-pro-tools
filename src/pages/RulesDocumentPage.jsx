@@ -190,6 +190,16 @@ function DocumentVersionView({ doc, docSlug, versionId, versions, chapterSlug, s
     }
   }, [docSlug, versionId])
 
+  // A link to one rule (#rule-<id>, as the Rules Trainer's answers give)
+  // lands before the entries have loaded, so scroll once they have, and again
+  // when a font face first used here has loaded and moved the text.
+  useEffect(() => {
+    if (!version || !window.location.hash) return
+    const scroll = () => document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
+    scroll()
+    document.fonts.ready.then(scroll)
+  }, [version])
+
   if (!version) {
     return (
       <div className="w-full px-6 py-8">

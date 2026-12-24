@@ -36,4 +36,14 @@ Client-side, `routeTitle()`/`routeDescription()` resolve a `/blog/<slug>` path t
 - To add a document, register it in `registry.js` and wire its versions into `index.js`. To add a version, drop a new dated file into that document's `content/` folder.
 - Version *metadata* is synchronous. Entries load lazily (`loadVersion()`/`loadVersionDiff()` via `content/versionLoader.js` + each document's `import.meta.glob`), so one document doesn't pull every version into the bundle. Pages should go through `index.js`, never import content files directly.
 - `diff.js` (`changesById`, `wordDiff`) compares a version against its predecessor. That powers the inline highlighting on `RulesDocumentPage` and the full diff on `RulesChangesPage`.
+- A link to `/rules/<doc>/<chapter>?v=<version>#rule-<id>` scrolls to that rule once the entries load.
+
+## Rules Trainer
+
+`/rules/trainer` (`RulesTrainerPage`, free) is the "What changed" drill: for a document and one of its updates (`?doc=&v=`, default the Comprehensive Rules' latest), each card shows a changed rule's old and new wording in a seeded order and asks which is current; the answer shows the word diff and links to the rule. Only documents with more than one version are offered. Nothing is hand-written: `src/lib/rules/trainer.js` (pure, tested in `rulesTrainer.test.js`) builds the cards from `loadVersionDiff()`'s `changed` list.
+
+- **What makes a card** (`isTrivialChange`): the two wordings must differ in their words once case, punctuation, quote style and whitespace are ignored, and both must be at least 40 characters (drops headings). Added, removed and renumbered rules make no card: there is no second wording to choose against.
+- **Excerpts**: each wording is cut to the changed span plus 20 words either side, so a one-word change in a long rule is readable; the answer shows the full rule.
+- **Repetition**: Leitner boxes over rounds, no dates. A right answer moves a card up a box (max 3), a miss sends it to box 1; box *b* is asked every 2^(b-1) rounds, so a missed card is in the next round and a known one waits. Progress is `{ round, cards: { id: { box, round } } }` per `<doc>:<version>` under the one localStorage key `lorcana_rules_trainer`. The round's order is seeded by document, version and round, so a reload resumes the same round.
+- Still open from proposal 5 (`docs/FEATURE_PROPOSALS.md`): the hand-written interaction flashcards.
 

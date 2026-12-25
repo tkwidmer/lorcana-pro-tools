@@ -65,14 +65,24 @@ export function periodFromWeeks(weekDates) {
   return `weeks:${[...weekDates].sort().join(',')}`
 }
 
+// "Dec 26" or "Dec 26, 2026" from a feed date ("2026-12-26"), read as UTC so
+// the day never shifts with the reader's time zone.
+function shortDate(iso, withYear) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', year: withYear ? 'numeric' : undefined, timeZone: 'UTC',
+  })
+}
+
 // Names a selection of weeks: one week's own label, or "3 weeks (Aug 23 – Sep 12, 2026)"
-// from the first week's start to the last week's end.
+// from the first week's startDate to the last week's endDate. The start
+// carries its year only when the range crosses one.
 export function weeksLabel(selectedWeeks, availableWeeks) {
   const weeks = sortWeeks(selectedWeeks.map(d => availableWeeks.find(w => w.startDate === d)).filter(Boolean))
   if (weeks.length === 0) return 'the selected week'
   if (weeks.length === 1) return weeks[0].label
-  const last = weeks[weeks.length - 1].label
-  return `${weeks.length} weeks (${weeks[0].label.split(' - ')[0]} – ${last.split(' - ')[1] ?? last})`
+  const start = weeks[0].startDate
+  const end = weeks[weeks.length - 1].endDate
+  return `${weeks.length} weeks (${shortDate(start, start.slice(0, 4) !== end.slice(0, 4))} – ${shortDate(end, true)})`
 }
 
 // Winrate Matrix's stored filters; null when nothing is stored.

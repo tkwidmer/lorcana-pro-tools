@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { getCardLimit, isCardInkLegal, isValidInkSelection, validateDeck, MIN_DECK_SIZE, MAX_INKS } from '../coconutFormat'
+import { getCardLimit, isCardInkLegal, isValidInkSelection, validateDeck, MIN_DECK_SIZE, MAX_INKS, INK_LABELS, toggleInkSelection } from '../coconutFormat'
 import { COCONUT_CARDS } from '../coconutCards'
 import { VALID_INKS } from '../inkColors'
 
@@ -180,5 +180,38 @@ describe('COCONUT_CARDS data', () => {
 
   it('uses unique ids, which the card art filenames are keyed by', () => {
     expect(new Set(COCONUT_CARDS.map(c => c.id)).size).toBe(COCONUT_CARDS.length)
+  })
+})
+
+describe('INK_LABELS', () => {
+  it('labels each of the six inks with its capitalised name', () => {
+    expect(Object.keys(INK_LABELS)).toEqual(VALID_INKS)
+    for (const ink of VALID_INKS) expect(INK_LABELS[ink]).toBe(ink[0].toUpperCase() + ink.slice(1))
+  })
+})
+
+describe('toggleInkSelection', () => {
+  const single = { inks: ['amber'] }
+  const duo = { inks: ['ruby', 'sapphire'] }
+
+  it('adds a free ink and drops it again', () => {
+    expect(toggleInkSelection(['amber'], 'steel', single)).toEqual(['amber', 'steel'])
+    expect(toggleInkSelection(['amber', 'steel'], 'steel', single)).toEqual(['amber'])
+  })
+  it("never drops one of the Coconut card's own inks", () => {
+    const inks = ['amber', 'steel']
+    expect(toggleInkSelection(inks, 'amber', single)).toBe(inks)
+    expect(toggleInkSelection(['ruby', 'sapphire'], 'ruby', duo)).toEqual(['ruby', 'sapphire'])
+  })
+  it('refuses an ink beyond MAX_INKS', () => {
+    const full = ['amber', 'steel', 'ruby']
+    expect(full).toHaveLength(MAX_INKS)
+    expect(toggleInkSelection(full, 'emerald', single)).toBe(full)
+    expect(toggleInkSelection(full, 'ruby', single)).toEqual(['amber', 'steel'])
+  })
+  it('leaves a duo card one free slot', () => {
+    const three = toggleInkSelection(['ruby', 'sapphire'], 'amber', duo)
+    expect(three).toEqual(['ruby', 'sapphire', 'amber'])
+    expect(toggleInkSelection(three, 'steel', duo)).toBe(three)
   })
 })

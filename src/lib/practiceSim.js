@@ -108,3 +108,58 @@ export function runMonteCarlo({ rows, rounds, format, sims }) {
     expectedMatchWR: (totalMatchWins / (sims * rounds)) * 100,
   }
 }
+
+// Simulated tournaments per outlook.
+export const TOURNAMENT_SIMS = 20000
+
+// A matchup with this many personal games is covered; one with fewer and at
+// least BLIND_SPOT_SHARE of the meta is a blind spot.
+const COVERED_GAMES = 5
+const BLIND_SPOT_SHARE = 0.03
+
+// The tournament outlook for a set of plan rows ({ normalizedMeta, wrPlay,
+// wrDraw, effectiveWR, ceilingWR, personal }): the simulated record
+// distribution, the chance of X-1, X-2 and X-0 or better (percent), the same
+// simulation with every matchup at its ceiling, and how much of the meta the
+// player has games against. Null without a matchup that has meta share.
+export function tournamentOutlook(rows, { rounds, format, sims = TOURNAMENT_SIMS }) {
+  if (!rows.length) return null
+  let coveredMeta = 0
+  let blindMeta = 0
+  const blindMatchups = []
+  for (const r of rows) {
+    if (r.personal && r.personal.games >= COVERED_GAMES) coveredMeta += r.normalizedMeta
+    else if (r.normalizedMeta >= BLIND_SPOT_SHARE) {
+      blindMeta += r.normalizedMeta
+      blindMatchups.push(r)
+    }
+  }
+
+  const activeRows = rows.filter(r => r.normalizedMeta > 0)
+  const mc = runMonteCarlo({ rows: activeRows, rounds, format, sims })
+  if (!mc) return null
+
+  // Every matchup brought to its ceiling, keeping its play/draw spread.
+  const ceilingRows = activeRows.map(r => {
+    const lift = (r.ceilingWR - r.effectiveWR) / 100
+    return { ...r, wrPlay: Math.min(0.99, r.wrPlay + lift), wrDraw: Math.min(0.99, r.wrDraw + lift) }
+  })
+  const upliftedWR = runMonteCarlo({ rows: ceilingRows, rounds, format, sims }).expectedMatchWR
+
+  const recordProbs = mc.recordCounts.map((count, w) => ({ w, l: rounds - w, prob: count / mc.sims }))
+  const atLeast = (minWins) => recordProbs.reduce((s, rp) => s + (rp.w >= minWins ? rp.prob : 0), 0)
+
+  return {
+    expectedWR: mc.expectedMatchWR,
+    upliftedWR,
+    maxLiftPP: upliftedWR - mc.expectedMatchWR,
+    coveredMeta: coveredMeta * 100,
+    blindMeta: blindMeta * 100,
+    blindMatchups: blindMatchups.sort((a, b) => b.normalizedMeta - a.normalizedMeta).slice(0, 5),
+    recordProbs,
+    cut51: atLeast(rounds - 1) * 100,
+    cut62: atLeast(rounds - 2) * 100,
+    xMinus0: recordProbs[rounds].prob * 100,
+    sims: mc.sims,
+  }
+}

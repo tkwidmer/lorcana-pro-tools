@@ -1,5 +1,6 @@
 import { InkIcon as InkImg } from '../InkIcons'
 import { createGameExportZip } from '../../lib/gameExport'
+import { wonGame } from '../../lib/analyticsAggregation'
 
 export function DecklistDisplay({ decklist, cardIdToName }) {
   const entries = [...decklist].sort((a, b) =>
@@ -35,7 +36,7 @@ function GameListItem({ game, playerLabel, onDelete, isActive, onSelect }) {
   const oppDisplayLabel = myNum === 1 ? p2Name : myNum === 2 ? p1Name : p2Name
   const myColors = game.myInkCombo ?? []
   const oppColors = game.oppInkCombo ?? []
-  const won = myNum != null && (game.winner === myNum || game.winner === String(myNum))
+  const won = myNum != null && wonGame(game)
 
   return (
     <div
@@ -54,7 +55,7 @@ function GameListItem({ game, playerLabel, onDelete, isActive, onSelect }) {
             {myColors.map(c => <InkImg key={c} color={c} size="w-4 h-4" />)}
           </span>
         )}
-        <span className={`text-xs flex-shrink-0 ${isActive ? 'text-gray-400' : 'text-gray-400'}`}>vs</span>
+        <span className="text-xs flex-shrink-0 text-gray-400">vs</span>
         <span className="truncate">{oppDisplayLabel}</span>
         {oppColors.length > 0 && (
           <span className="flex items-center gap-0.5 flex-shrink-0">

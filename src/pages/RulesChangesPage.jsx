@@ -3,9 +3,10 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { getDocument, getVersionMeta, getPreviousVersionMeta, loadVersionDiff } from '../lib/rules'
 import { wordDiff } from '../lib/rules/diff'
 import { PageHeader } from '../components/ui/PageHeader'
+import { Button } from '../components/ui/Button'
 import { RuleText } from '../components/RuleText'
 
-function WordDiff({ oldText, newText }) {
+export function WordDiff({ oldText, newText }) {
   const parts = wordDiff(oldText, newText)
   return parts.map((part, i) => (
     <span
@@ -86,7 +87,11 @@ function ChangesVersionView({ doc, docSlug, versionId, version, previousVersion 
       <Link to={`/rules/${doc.slug}?v=${version.version}`} className="inline-block text-sm font-medium text-forge-ink hover:underline mb-3">
         ← {doc.name}
       </Link>
-      <PageHeader title={`Changes in ${version.label}`} description={`Compared against ${previousVersion.label}.`} />
+      <PageHeader
+        title={`Changes in ${version.label}`}
+        description={`Compared against ${previousVersion.label}.`}
+        actions={<Button to={`/rules/trainer?doc=${doc.slug}&v=${version.version}`} size="sm">Drill these changes</Button>}
+      />
 
       <div className="inline-flex border border-gray-200 rounded-lg overflow-hidden mb-6">
         {TABS.map(t => (

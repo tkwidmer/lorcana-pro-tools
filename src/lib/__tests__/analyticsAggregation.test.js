@@ -7,6 +7,8 @@ import {
   aggregateMulliganSentBack,
   aggregateMulliganWinRates,
   aggregateMultiCopyMulligan,
+  mulliganRatesByCard,
+  wonGame,
 } from '../analyticsAggregation'
 
 describe('replayViewerUrl', () => {
@@ -157,3 +159,78 @@ describe('aggregateMulliganWinRates', () => {
   })
 })
 
+
+describe('wonGame', () => {
+  it('matches a numeric or string winner against my side', () => {
+    expect(wonGame({ winner: 2, myPlayerNum: 2 })).toBe(true)
+    expect(wonGame({ winner: '2', myPlayerNum: 2 })).toBe(true)
+    expect(wonGame({ winner: 1, myPlayerNum: 2 })).toBe(false)
+  })
+
+  it('takes the side as an argument when the game does not store it', () => {
+    expect(wonGame({ winner: 1 }, 1)).toBe(true)
+    expect(wonGame({ winner: 1 }, 2)).toBe(false)
+  })
+
+  it('reads an unfinished game with no known side as won, so callers check the side first', () => {
+    expect(wonGame({ winner: null, myPlayerNum: null })).toBe(true)
+  })
+})
+
+describe('enrichGame card stats', () => {
+  const gamelog = {
+    myPlayerNum: 2, winner: '2', wentFirst: 1, p1Name: 'Opp', p2Name: 'Me',
+    challenges: [{ player: 2, attackerName: 'A' }, { player: 1, attackerName: 'B' }],
+    p1: {},
+    p2: { cards: { A: { id: 'a', played: 1, sings: 2, oppLoreLoss: 3 } } },
+  }
+
+  it('copies every tracked stat and defaults the missing ones to 0', () => {
+    expect(enrichGame(gamelog, '').myCards.A).toEqual({
+      fullName: 'A', name: 'A', id: 'a', playedCount: 1, inkedCount: 0,
+      loreGained: 0, effectDraws: 0, oppForcedDiscards: 0, extraInks: 0, effectRemovals: 0, exerts: 0,
+      cardsRecovered: 0, sings: 2, oppRestrictions: 0, statModifiers: 0, oppLoreLoss: 3, damageHealed: 0, infoGained: 0,
+    })
+  })
+
+  it('marks my challenges, a string winner, going second and an untouched opening hand', () => {
+    const enriched = enrichGame(gamelog, '')
+    expect(enriched.challenges.map(c => c.isMe)).toEqual([true, false])
+    expect(enriched.won).toBe(true)
+    expect(enriched.wentFirst).toBe(false)
+    expect(enriched.mulligan).toEqual({ openingHand: [], sentBack: [], kept: [], replacements: [], tookMulligan: false, wentFirst: false })
+  })
+})
+
+describe('aggregateMyCards totals', () => {
+  it('sums every stat, keeps cards apart and treats a missing stat as 0', () => {
+    const game = { myCards: { A: { fullName: 'A', playedCount: 1, sings: 2, infoGained: 1 }, B: { fullName: 'B', inkedCount: 4 } } }
+    const [a, b] = aggregateMyCards([game, game, {}])
+    expect(a).toEqual({
+      fullName: 'A', name: 'A', playedCount: 2, inkedCount: 0,
+      loreGained: 0, effectDraws: 0, oppForcedDiscards: 0, extraInks: 0, effectRemovals: 0, exerts: 0,
+      cardsRecovered: 0, sings: 4, oppRestrictions: 0, statModifiers: 0, oppLoreLoss: 0, damageHealed: 0, infoGained: 2,
+    })
+    expect(b).toMatchObject({ fullName: 'B', inkedCount: 8, playedCount: 0 })
+  })
+})
+
+describe('mulliganRatesByCard', () => {
+  const games = [
+    { won: true, mulligan: { kept: [{ fullName: 'A' }, { fullName: 'A' }], sentBack: [{ name: 'B' }] } },
+    { won: false, mulligan: { kept: [{ fullName: 'A' }], sentBack: [{ fullName: 'A' }] } },
+    { won: true, mulligan: { kept: [{ fullName: 'A' }], sentBack: [] } },
+  ]
+
+  it('gives whole-number win rates per side, counting games rather than copies', () => {
+    expect(mulliganRatesByCard(games).A).toEqual({ keptPct: 67, sentPct: 0, keptTotal: 3, sentTotal: 1 })
+  })
+
+  it('leaves a side never taken null and falls back to name for the key', () => {
+    expect(mulliganRatesByCard(games).B).toEqual({ keptPct: null, sentPct: 100, keptTotal: 0, sentTotal: 1 })
+  })
+
+  it('is empty without mulligan data', () => {
+    expect(mulliganRatesByCard([{ won: true }])).toEqual({})
+  })
+})

@@ -1,4 +1,5 @@
 import { VercelRequest, VercelResponse } from '@vercel/node'
+import { firstValue } from './_lib/request.js'
 
 // Single consolidated proxy for all duels.ink endpoints, dispatched by `?endpoint=`.
 // Folded into one function because Vercel's Hobby plan caps a deployment at 12
@@ -13,10 +14,7 @@ function requireBearer(req: VercelRequest, res: VercelResponse): string | null {
   return auth
 }
 
-function param(req: VercelRequest, name: string): string | undefined {
-  const v = req.query[name]
-  return Array.isArray(v) ? v[0] : v
-}
+const param = (req: VercelRequest, name: string) => firstValue(req.query[name])
 
 async function proxyJson(res: VercelResponse, url: string, init: RequestInit, cacheControl?: string) {
   try {

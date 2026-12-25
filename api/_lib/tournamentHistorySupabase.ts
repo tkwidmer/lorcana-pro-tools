@@ -1,171 +1,11 @@
 import { getSupabaseServiceClient } from './discordSupabase.js'
-import { rateEvents, ESTABLISHED_RD, type RatedEvent } from './glicko.js'
 import type { ArchiveEvent, FinalStanding } from './qualifications.js'
 
-// Service-role query/upsert helpers for the tournament_history_* tables
-// (supabase/migrations/008_tournament_history.sql). All access goes through
-// here — those tables have zero RLS policies, so this service-role client is
-// the only way in or out.
-
-export interface EventUpsertInput {
-  rphEventId: string
-  eventName: string
-  eventUrl: string
-  storeName: string | null
-  gameplayFormat: string | null
-  topCutSize: number | null
-  totalSwissRounds: number
-  hasElimination: boolean
-  startingPlayerCount: number | null
-  eventDate: string | null
-  rawEventDetails: unknown
-  importedBy: string
-  eventConfigurationTemplate: string | null
-  eventTier: string | null
-}
-
-export async function upsertEvent(input: EventUpsertInput): Promise<string> {
-  const supabase = getSupabaseServiceClient()
-  const { data, error } = await supabase
-    .from('tournament_history_events')
-    .upsert(
-      {
-        rph_event_id: input.rphEventId,
-        event_name: input.eventName,
-        event_url: input.eventUrl,
-        store_name: input.storeName,
-        gameplay_format: input.gameplayFormat,
-        top_cut_size: input.topCutSize,
-        total_swiss_rounds: input.totalSwissRounds,
-        has_elimination: input.hasElimination,
-        starting_player_count: input.startingPlayerCount,
-        event_date: input.eventDate,
-        raw_event_details: input.rawEventDetails,
-        imported_by: input.importedBy,
-        event_configuration_template: input.eventConfigurationTemplate,
-        event_tier: input.eventTier,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'rph_event_id' }
-    )
-    .select('id')
-    .single()
-
-  if (error) throw error
-  return data.id
-}
-
-export interface StandingRow {
-  rphPlayerId: string
-  playerName: string
-  rank: number | null
-  matchPoints: number | null
-  record: string | null
-  madeTopCut: boolean
-  madeDayTwo: boolean
-}
-
-export async function upsertStandings(eventId: string, rows: StandingRow[]): Promise<number> {
-  if (rows.length === 0) return 0
-  const supabase = getSupabaseServiceClient()
-  const { error } = await supabase.from('tournament_history_standings').upsert(
-    rows.map((r) => ({
-      event_id: eventId,
-      rph_player_id: r.rphPlayerId,
-      player_name: r.playerName,
-      rank: r.rank,
-      match_points: r.matchPoints,
-      record: r.record,
-      made_top_cut: r.madeTopCut,
-      made_day_two: r.madeDayTwo,
-      updated_at: new Date().toISOString(),
-    })),
-    { onConflict: 'event_id,rph_player_id' }
-  )
-  if (error) throw error
-  return rows.length
-}
-
-// Sets the ink pair on the given standings of one event (the admin ink-pair
-// upload). An upsert on the existing (event_id, rph_player_id) rows writes
-// every pair in one request; player_name is sent only because it is NOT NULL.
-export async function setStandingInks(
-  eventId: string,
-  rows: Array<{ playerId: string; playerName: string; inks: string[] }>
-): Promise<void> {
-  if (rows.length === 0) return
-  const supabase = getSupabaseServiceClient()
-  const { error } = await supabase.from('tournament_history_standings').upsert(
-    rows.map((r) => ({
-      event_id: eventId,
-      rph_player_id: r.playerId,
-      player_name: r.playerName,
-      inks: r.inks,
-      updated_at: new Date().toISOString(),
-    })),
-    { onConflict: 'event_id,rph_player_id' }
-  )
-  if (error) throw error
-}
-
-// Stores an event's Best Of winners (rph player ids), replacing any earlier ones.
-export async function setBestOfWinners(eventDbId: string, playerIds: string[]): Promise<void> {
-  const supabase = getSupabaseServiceClient()
-  const cleared = await supabase.from('tournament_history_standings').update({ won_best_of: false }).eq('event_id', eventDbId).eq('won_best_of', true)
-  if (cleared.error) throw cleared.error
-  if (playerIds.length === 0) return
-  const { error } = await supabase.from('tournament_history_standings').update({ won_best_of: true }).eq('event_id', eventDbId).in('rph_player_id', playerIds)
-  if (error) throw error
-}
-
-export async function setBestOfPrizing(eventDbId: string, on: boolean): Promise<void> {
-  const supabase = getSupabaseServiceClient()
-  const { error } = await supabase.from('tournament_history_events').update({ best_of_prizing: on }).eq('id', eventDbId)
-  if (error) throw error
-}
-
-export interface MatchRow {
-  rphMatchId: string
-  roundNumber: number
-  phaseName: string | null
-  tableNumber: number | null
-  player1Id: string
-  player1Name: string | null
-  player2Id: string | null
-  player2Name: string | null
-  winnerId: string | null
-  isBye: boolean
-  isDraw: boolean
-  gamesWonByWinner: number | null
-  gamesWonByLoser: number | null
-}
-
-export async function upsertMatches(eventId: string, rows: MatchRow[]): Promise<number> {
-  if (rows.length === 0) return 0
-  const supabase = getSupabaseServiceClient()
-  const { error } = await supabase.from('tournament_history_matches').upsert(
-    rows.map((r) => ({
-      event_id: eventId,
-      rph_match_id: r.rphMatchId,
-      round_number: r.roundNumber,
-      phase_name: r.phaseName,
-      table_number: r.tableNumber,
-      player1_id: r.player1Id,
-      player1_name: r.player1Name,
-      player2_id: r.player2Id,
-      player2_name: r.player2Name,
-      winner_id: r.winnerId,
-      is_bye: r.isBye,
-      is_draw: r.isDraw,
-      games_won_by_winner: r.gamesWonByWinner,
-      games_won_by_loser: r.gamesWonByLoser,
-      updated_at: new Date().toISOString(),
-    })),
-    { onConflict: 'event_id,rph_match_id' }
-  )
-  if (error) throw error
-  return rows.length
-}
+// Service-role reads of the tournament_history_* tables
+// (supabase/migrations/008_tournament_history.sql). Those tables have zero
+// RLS policies, so this service-role client is the only way in or out;
+// tournamentHistoryWrites.ts holds the writes and tournamentHistoryRatings.ts
+// the ratings table.
 
 // Ordering by a column on an embedded/joined table needs PostgREST's
 // `foreignTable` option rather than a dotted path in `.order()`, and that
@@ -230,9 +70,6 @@ export async function searchPlayers(query: string, limit = 20) {
   return Array.from(seen.values())
 }
 
-// All rph_event_ids already in the archive — used to filter suggested
-// discovery candidates down to ones actually worth showing. There are only
-// ~100-200 rows here, so a single unfiltered select is fine.
 // The DLC / Championship events a side event can hang off (sideEvents.ts).
 export async function getMajorParents(): Promise<Array<{ store_name: string | null; event_date: string | null; event_tier: string | null }>> {
   const supabase = getSupabaseServiceClient()
@@ -244,30 +81,14 @@ export async function getMajorParents(): Promise<Array<{ store_name: string | nu
   return data ?? []
 }
 
+// All rph_event_ids already in the archive — used to filter suggested
+// discovery candidates down to ones actually worth showing. There are only
+// ~100-200 rows here, so a single unfiltered select is fine.
 export async function getAllImportedEventIds(): Promise<Set<string>> {
   const supabase = getSupabaseServiceClient()
   const { data, error } = await supabase.from('tournament_history_events').select('rph_event_id')
   if (error) throw error
   return new Set((data ?? []).map((r) => r.rph_event_id))
-}
-
-// Tiers that badge the pedigree signal — Continental/National-level
-// ("challenge_championship") and DLC/regional-level ("challenge") events.
-// Deliberately excludes 'lcq' (Last Chance Qualifier) — common enough to
-// make the badge meaningless once the archive fills up.
-// TODO(worlds): add 'worlds' once its UUID is known.
-// Marks (or unmarks) a player as disqualified from an event. False when the
-// player has no standing there.
-export async function setStandingDisqualified(eventDbId: string, playerId: string, on: boolean): Promise<boolean> {
-  const supabase = getSupabaseServiceClient()
-  const { data, error } = await supabase
-    .from('tournament_history_standings')
-    .update({ disqualified: on })
-    .eq('event_id', eventDbId)
-    .eq('rph_player_id', playerId)
-    .select('id')
-  if (error) throw error
-  return data.length > 0
 }
 
 // Every disqualification in the archive, newest event first.
@@ -314,6 +135,11 @@ export async function listStandingsLevelWith(rphEventId: string, rank: number, m
   )
 }
 
+// Tiers that badge the pedigree signal — Continental/National-level
+// ("challenge_championship") and DLC/regional-level ("challenge") events.
+// Deliberately excludes 'lcq' (Last Chance Qualifier) — common enough to
+// make the badge meaningless once the archive fills up.
+// TODO(worlds): add 'worlds' once its UUID is known.
 export const NOTABLE_EVENT_TIERS = ['challenge_championship', 'challenge']
 
 // Batched lookup for "Notable Pairing Badges": which of the given players
@@ -491,128 +317,4 @@ export function getPlayerMatches(playerId: string) {
       .or(`player1_id.eq.${playerId},player2_id.eq.${playerId}`)
       .order('id') // stable order across .range() pages
   )
-}
-
-// ---- Player ratings (glicko.ts, migration 025) ----
-
-const RATING_UPSERT_CHUNK = 1000
-
-// Rebuilds every rating from scratch: an import can add an older event,
-// which changes everything after it. Events and matches are read separately
-// and joined here, keeping each paged match read to the columns the math needs.
-// ponytail: sequential 1,000-row pages (~140 at 140k matches) inside the
-// route's 60 s maxDuration; fetch pages concurrently once the archive outgrows it.
-export async function recomputeRatings(): Promise<number> {
-  const supabase = getSupabaseServiceClient()
-  const startedAt = new Date().toISOString()
-  const [eventRows, matchRows] = await Promise.all([
-    fetchAllRanges<any>(() =>
-      supabase.from('tournament_history_events').select('id, rph_event_id, event_date').order('id')
-    ),
-    fetchAllRanges<any>(() =>
-      supabase
-        .from('tournament_history_matches')
-        .select('event_id, player1_id, player1_name, player2_id, player2_name, winner_id, is_draw')
-        .eq('is_bye', false)
-        .order('id')
-    ),
-  ])
-
-  const events = new Map<string, RatedEvent>(
-    eventRows.map((e) => [e.id, { rphEventId: e.rph_event_id, eventDate: e.event_date, matches: [] }])
-  )
-  // Each player under the name from their latest event.
-  const names = new Map<string, { name: string; date: string }>()
-  const noteName = (id: string | null, name: string | null, date: string) => {
-    if (!id || !name) return
-    const seen = names.get(id)
-    if (!seen || date >= seen.date) names.set(id, { name, date })
-  }
-  for (const m of matchRows) {
-    const event = events.get(m.event_id)!
-    event.matches.push({ player1Id: m.player1_id, player2Id: m.player2_id, winnerId: m.winner_id, isDraw: m.is_draw })
-    noteName(m.player1_id, m.player1_name, event.eventDate)
-    noteName(m.player2_id, m.player2_name, event.eventDate)
-  }
-
-  const rows = [...rateEvents([...events.values()])].map(([playerId, r]) => ({
-    player_id: playerId,
-    player_name: names.get(playerId)?.name ?? null,
-    rating: r.rating,
-    rd: r.rd,
-    matches: r.matches,
-    wins: r.wins,
-    losses: r.losses,
-    draws: r.draws,
-    last_event_date: r.lastEventDate,
-    history: r.history,
-    updated_at: startedAt,
-  }))
-  for (let i = 0; i < rows.length; i += RATING_UPSERT_CHUNK) {
-    const { error } = await supabase
-      .from('tournament_history_ratings')
-      .upsert(rows.slice(i, i + RATING_UPSERT_CHUNK), { onConflict: 'player_id' })
-    if (error) throw error
-  }
-  // A player whose rated matches all went away keeps no stale row.
-  const { error } = await supabase.from('tournament_history_ratings').delete().lt('updated_at', startedAt)
-  if (error) throw error
-  return rows.length
-}
-
-const RATING_COLUMNS =
-  'player_id, player_name, rating, rd, matches, wins, losses, draws, last_event_date, history, updated_at'
-
-// The leaderboard: established players by rating.
-export async function getTopRatings(limit: number) {
-  const supabase = getSupabaseServiceClient()
-  const { data, error } = await supabase
-    .from('tournament_history_ratings')
-    .select(RATING_COLUMNS)
-    .lte('rd', ESTABLISHED_RD)
-    .order('rating', { ascending: false })
-    .limit(limit)
-  if (error) throw error
-  return data ?? []
-}
-
-// Every rated player whose name contains the query, established or not,
-// highest rated first.
-export async function searchRatings(query: string, limit = 50) {
-  const supabase = getSupabaseServiceClient()
-  const { data, error } = await supabase
-    .from('tournament_history_ratings')
-    .select(RATING_COLUMNS)
-    .ilike('player_name', `%${query}%`)
-    .order('rating', { ascending: false })
-    .limit(limit)
-  if (error) throw error
-  return data ?? []
-}
-
-// One player's rating with their rank among established players (null when
-// provisional), or null when they have no rated match.
-export async function getPlayerRating(playerId: string) {
-  const supabase = getSupabaseServiceClient()
-  const { data, error } = await supabase
-    .from('tournament_history_ratings')
-    .select(RATING_COLUMNS)
-    .eq('player_id', playerId)
-    .maybeSingle()
-  if (error) throw error
-  if (!data) return null
-  const rating = Number(data.rating)
-  const rd = Number(data.rd)
-  const established = rd <= ESTABLISHED_RD
-  let rank: number | null = null
-  if (established) {
-    const { count, error: countError } = await supabase
-      .from('tournament_history_ratings')
-      .select('player_id', { count: 'exact', head: true })
-      .lte('rd', ESTABLISHED_RD)
-      .gt('rating', rating)
-    if (countError) throw countError
-    rank = (count ?? 0) + 1
-  }
-  return { rating, rd, matches: data.matches, rank, established, history: data.history }
 }

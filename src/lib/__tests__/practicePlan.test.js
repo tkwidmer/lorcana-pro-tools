@@ -135,7 +135,8 @@ describe('playDrawDelta', () => {
 
 describe('matchupLookup', () => {
   const lookup = matchupLookup({ matchups: [
-    { colorsA: ['steel', 'amber'], colorsB: ['ruby', 'sapphire'], games: 200, winsA: 120, winRate: 60, firstPlayerWinRate: 64 },
+    { colorsA: ['steel', 'amber'], colorsB: ['ruby', 'sapphire'], games: 200, winsA: 120, winRate: 60, firstPlayerGames: 90, firstPlayerWinRate: 70 },
+    { colorsA: ['amber', 'emerald'], colorsB: ['emerald', 'steel'], games: 50, winsA: 20, winRate: 40, firstPlayerWinRate: 45 },
   ] })
 
   it('keys the row from its own side', () => {
@@ -148,8 +149,18 @@ describe('matchupLookup', () => {
     })
   })
 
-  it('carries firstPlayerWinRate over unflipped', () => {
-    expect(lookup.get('ruby+sapphire|amber+steel').firstPlayerWinRate).toBe(64)
+  // Side A went first in 90 games and won 63 (70%); so B went first in the
+  // other 110, where A won 120 - 63 = 57 and B the remaining 53.
+  it('gives the other side its own first-player games and rate', () => {
+    const flipped = lookup.get('ruby+sapphire|amber+steel')
+    expect(flipped.firstPlayerGames).toBe(110)
+    expect(flipped.firstPlayerWinRate).toBeCloseTo((53 / 110) * 100)
+    expect(lookup.get('amber+steel|ruby+sapphire')).toMatchObject({ firstPlayerGames: 90, firstPlayerWinRate: 70 })
+  })
+
+  it('has no first-player rate for the other side when the row lacks firstPlayerGames', () => {
+    expect(lookup.get('emerald+steel|amber+emerald').firstPlayerWinRate).toBeNull()
+    expect(lookup.get('amber+emerald|emerald+steel').firstPlayerWinRate).toBe(45)
   })
 
   it('is empty without stats', () => {
@@ -249,7 +260,7 @@ describe('buildPlanRows', () => {
   ]
   const lookup = matchupLookup({ matchups: [
     { colorsA: ['ruby', 'sapphire'], colorsB: ['amber', 'steel'], games: 400, winsA: 200, winRate: 50 },
-    { colorsA: ['emerald', 'ruby'], colorsB: ['ruby', 'sapphire'], games: 300, winsA: 120, winRate: 40, firstPlayerWinRate: 45 },
+    { colorsA: ['emerald', 'ruby'], colorsB: ['ruby', 'sapphire'], games: 300, winsA: 120, winRate: 40, firstPlayerGames: 100, firstPlayerWinRate: 45 },
   ] })
   const records = personalRecords([...many(2, 'x', 'amber/steel', 'win'), ...many(8, 'x', 'amber/steel', 'loss')])
   const build = (over = {}) => buildPlanRows({
@@ -287,8 +298,10 @@ describe('buildPlanRows', () => {
     expect(r.effectiveWR).toBe(60)
     expect(r.ceilingWR).toBe(63) // effective + 3 beats public + 2
     expect(r.splitSource).toBe('public')
-    expect(r.wrPlay).toBeCloseTo(0.45) // the feed's first-player rate is not flipped with the row
-    expect(r.wrDraw).toBeCloseTo(0.75)
+    // Side A won 45 of its 100 games on the play, so 75 of the 200 where
+    // this deck went first: this deck won 125 of those, 62.5%, 2.5 pp over 60.
+    expect(r.wrPlay).toBeCloseTo(0.625)
+    expect(r.wrDraw).toBeCloseTo(0.575)
   })
 
   it('assumes 50% and a 5 pp ceiling with neither record nor public row', () => {

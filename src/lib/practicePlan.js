@@ -110,19 +110,33 @@ export function playDrawDelta(games, minGames = 30) {
   return (pw / pg) - (dw / dg)
 }
 
+// Side B's first-player games and win rate from a duels.ink matchup row,
+// whose own first-player figures are side A's: B went first in the games A
+// did not, and won the ones A lost there (a drawn game counts for B, as in
+// the flipped wins). Null rate when the row has no firstPlayerGames.
+function otherSideFirstPlayer(m) {
+  if (m.firstPlayerGames == null || m.firstPlayerWinRate == null) return { firstPlayerGames: null, firstPlayerWinRate: null }
+  const games = m.games - m.firstPlayerGames
+  const winsA = m.winsA - (m.firstPlayerWinRate / 100) * m.firstPlayerGames
+  return { firstPlayerGames: games, firstPlayerWinRate: games > 0 ? ((games - winsA) / games) * 100 : null }
+}
+
 // Public matchup rows keyed `mine|theirs`, in both directions; the reverse
-// direction's win rate and wins are flipped to the first pair's side.
+// direction's win rate, wins and first-player figures are flipped to the
+// first pair's side.
 export function matchupLookup(stats) {
   const map = new Map()
   for (const m of (stats?.matchups ?? [])) {
     const a = matchupKey(m.colorsA)
     const b = matchupKey(m.colorsB)
     map.set(`${a}|${b}`, { ...m, _flipped: false })
+    if (a === b) continue // a mirror is its own reverse
     map.set(`${b}|${a}`, {
       ...m,
       _flipped: true,
       winRate: 100 - m.winRate,
       winsA: m.games - m.winsA,
+      ...otherSideFirstPlayer(m),
       colorsA: m.colorsB,
       colorsB: m.colorsA,
     })

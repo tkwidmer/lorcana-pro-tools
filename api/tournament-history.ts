@@ -43,6 +43,7 @@ import {
   getTopRatings,
   searchRatings,
   getPlayerRating,
+  listRatingHistories,
   setStandingInks,
 } from './_lib/tournamentHistorySupabase.js'
 import { matchDeckInks } from './_lib/deckInks.js'
@@ -67,6 +68,7 @@ import {
   findProfileByEmail,
 } from './_lib/teamsSupabase.js'
 import { groupTeamEvents, lastEventOf, teamsAtArchivedEvent, canEditTeam, adminOnlyFieldsSent, isValidLogoUrl, isValidSlug } from './_lib/teams.js'
+import { ratingBefore } from './_lib/glicko.js'
 import { isMajor, isSideEvent } from './_lib/sideEvents.js'
 
 // Single consolidated route for the caster-history archive of imported RPH
@@ -76,7 +78,7 @@ import { isMajor, isSideEvent } from './_lib/sideEvents.js'
 // deployment at 12 serverless functions.
 //
 // Auth: the archive reads (`events`, `event`, `event-player`, `player`,
-// `player-history`, `head-to-head`, `search-players`, `ratings`) are public and
+// `player-history`, `head-to-head`, `search-players`, `ratings`, `ratings-before`) are public and
 // edge-cached — the data only changes on admin import, so the cache is the
 // abuse/cost control. `import`, `recent-imports` and `suggested-imports` are
 // admin-only; `recompute-ratings` takes an admin session or the CRON_SECRET
@@ -577,6 +579,28 @@ async function handleRatings(req: VercelRequest, res: VercelResponse) {
     })
   } catch (err) {
     console.error('tournament-history ratings failed:', err instanceof Error ? err.message : err)
+    return res.status(500).json({ error: 'Failed to load ratings' })
+  }
+}
+
+const MAX_RATING_IDS = 500
+
+// { ratings: { [playerId]: { rating, rd } } }: each given player's rating as it
+// stood going into an event on `date`. Players with no earlier event are left out.
+async function handleRatingsBefore(req: VercelRequest, res: VercelResponse) {
+  const playerIds = parseCsv(str(req.query.playerIds))
+  const date = str(req.query.date)
+  if (!date || !DATE_RE.test(date) || Number.isNaN(Date.parse(date))) return res.status(400).json({ error: 'date (YYYY-MM-DD) is required' })
+  if (!playerIds.length || playerIds.length > MAX_RATING_IDS || !playerIds.every((id) => ID_RE.test(id))) {
+    return res.status(400).json({ error: `playerIds must be 1 to ${MAX_RATING_IDS} player ids` })
+  }
+  try {
+    const rows = await listRatingHistories(playerIds)
+    const ratings = Object.fromEntries(rows.map((r: any) => [r.player_id, ratingBefore(r.history, date)]).filter(([, r]) => r))
+    res.setHeader('Cache-Control', PUBLIC_CACHE)
+    return res.status(200).json({ ratings })
+  } catch (err) {
+    console.error('tournament-history ratings-before failed:', err instanceof Error ? err.message : err)
     return res.status(500).json({ error: 'Failed to load ratings' })
   }
 }
@@ -1132,6 +1156,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return handlePlayer(req, res)
     case 'ratings':
       return handleRatings(req, res)
+    case 'ratings-before':
+      return handleRatingsBefore(req, res)
     case 'disqualified-players':
       return handleDisqualifiedPlayers(req, res)
     case 'qualifications':

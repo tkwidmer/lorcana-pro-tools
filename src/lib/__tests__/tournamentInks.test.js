@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { inksOfRelationship, playerInks, inkPairMeta, inkPairMatrix, inkPairCountLines, cutQualifiers, conversionFunnel, bestOfLeaders, bestOfRows, bestRankByPair, INK_PAIRS } from '../tournamentInks'
+import { inksOfRelationship, playerInks, inkPairMeta, ratingAdjustedPairs, inkPairMatrix, inkPairCountLines, cutQualifiers, conversionFunnel, bestOfLeaders, bestOfRows, bestRankByPair, INK_PAIRS } from '../tournamentInks'
 import { metaSlices } from '../streamOverlay'
 
 const rel = (id, inks, order = 1) => ({
@@ -39,6 +39,18 @@ describe('tournamentInks', () => {
     expect(ae.share).toBeCloseTo(66.67, 1)
     expect(ae.winRate).toBe(50)
     expect(es).toMatchObject({ key: 'emerald/steel', players: 1, wins: 1, losses: 1, draws: 1 })
+  })
+
+  it('adjusts a pair for its players, over matches between rated players only', () => {
+    const rated = (r1, r2) => new Map([['1', { rating: r1, rd: 60 }], ['2', { rating: r2, rd: 60 }]])
+    // 1 v 2 went one win and one draw to player 1: 75%.
+    const even = ratingAdjustedPairs(matches, rated(1500, 1500))
+    expect(even.get('amber/emerald')).toEqual({ matches: 2, actual: 75, expected: 50, adjusted: 75 })
+    expect(even.get('emerald/steel').adjusted).toBe(25)
+    const favourite = ratingAdjustedPairs(matches, rated(1700, 1500)).get('amber/emerald')
+    expect(favourite.expected).toBeGreaterThan(60)
+    expect(favourite.adjusted).toBeCloseTo(125 - favourite.expected)
+    expect(ratingAdjustedPairs(matches, new Map()).size).toBe(0)
   })
 
   it('writes the field as Metagame card lines the overlay parses back', () => {

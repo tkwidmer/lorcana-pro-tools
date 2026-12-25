@@ -4,6 +4,7 @@
 // not carry it. A player who submitted no deck has no label.
 import { resolveColors, VALID_INKS } from './inkColors'
 import { standingsAfterRound } from './tournamentApi'
+import { predictedScore } from '../../api/_lib/glicko'
 
 export function inksOfRelationship(rel) {
   const value = rel?.user_event_status?.deck_descriptor_label?.parts?.[0]?.value
@@ -41,7 +42,7 @@ function decidedPairings(matches, inksById) {
     const isDraw = match.match_is_intentional_draw || match.match_is_unintentional_draw
     if (!isDraw && match.winning_player == null) continue
     const aScore = isDraw ? 0.5 : match.winning_player === a.player.id ? 1 : 0
-    out.push({ a: pairKey(aInks), b: pairKey(bInks), aScore })
+    out.push({ a: pairKey(aInks), b: pairKey(bInks), aScore, aId: String(a.player.id), bId: String(b.player.id) })
   }
   return out
 }
@@ -78,6 +79,29 @@ export function inkPairMeta(matches) {
   return [...rows.values()]
     .map((r) => ({ ...r, share: (r.players / known) * 100, winRate: winRate(r) }))
     .sort((x, y) => y.players - x.players || x.key.localeCompare(y.key))
+}
+
+// Each pair's rating-adjusted win rate, over its matches against other pairs
+// where both players have a rating from before the event (`ratings`, a Map of
+// player id → { rating, rd }): 50 plus how far the pair ran ahead of what its
+// players' ratings predicted. Pairs with no such match are absent.
+export function ratingAdjustedPairs(matches, ratings) {
+  const sums = new Map()
+  const add = (key, score, expected) => {
+    const s = sums.get(key) ?? { matches: 0, score: 0, expected: 0 }
+    sums.set(key, { matches: s.matches + 1, score: s.score + score, expected: s.expected + expected })
+  }
+  for (const { a, b, aScore, aId, bId } of decidedPairings(matches, playerInks(matches))) {
+    if (a === b || !ratings.has(aId) || !ratings.has(bId)) continue
+    const expected = predictedScore(ratings.get(aId), ratings.get(bId))
+    add(a, aScore, expected)
+    add(b, 1 - aScore, 1 - expected)
+  }
+  return new Map([...sums].map(([key, s]) => {
+    const actual = (s.score / s.matches) * 100
+    const expected = (s.expected / s.matches) * 100
+    return [key, { matches: s.matches, actual, expected, adjusted: 50 + actual - expected }]
+  }))
 }
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1)

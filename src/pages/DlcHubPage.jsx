@@ -29,6 +29,7 @@ import { playerInks } from '../lib/tournamentInks'
 import { finalResult, withTopCut } from '../lib/bracket'
 import { casterNotesPath } from '../lib/streamOverlay'
 import { CURRENT_DLC } from '../lib/dlcHub'
+import { fetchRatingsBefore } from '../lib/tournamentHistoryApi'
 import { deckSummary } from '../lib/worldsHub'
 import { buildCardIndex } from '../lib/cardAnalysis'
 
@@ -276,6 +277,15 @@ export function DlcHubPage() {
   // Standings, or the registered players until there are any (the Teams tab too).
   const players = useMemo(() => (rows.length ? rows : live?.roster ?? []), [rows, live])
   const inksById = useMemo(() => playerInks(live?.matches), [live])
+  // The Metagame tab's rating-adjusted win rate: every player's archive rating
+  // from before the event, loaded when the tab opens.
+  const [rated, setRated] = useState(null)
+  const eventDate = live?.structure.eventDate
+  const ratedIds = tab === 'meta' && eventDate ? [...inksById.keys()].sort().join(',') : ''
+  useEffect(() => {
+    if (!ratedIds) return
+    fetchRatingsBefore(ratedIds.split(','), eventDate).then((ratings) => setRated({ eventId, ratings })).catch((e) => setError(e.message))
+  }, [ratedIds, eventDate, eventId])
   const champion = useMemo(() => live && finalResult(live.matches, live.structure.eliminationPhaseNames), [live])
   const names = useMemo(() => new Map(rows.map((e) => [String(e.player.id), e.user_event_status.best_identifier])), [rows])
   // Every loaded deck in standings order, and the top cut's once it is paired.
@@ -335,7 +345,7 @@ export function DlcHubPage() {
               // ponytail: only a Top 8 is projected; a Top 16 (the CCQ) shows once it is paired.
               ? <ProjectedBracket rows={rows} inksOf={(id) => inksById.get(String(id)) ?? []} hrefOf={(id) => `/dlc?${new URLSearchParams({ event: eventId, q: names.get(String(id)) ?? '' })}`} />
               : <p className="text-sm text-gray-500">{live.structure.topCutSize ? `The bracket shows once the Top ${live.structure.topCutSize} is paired.` : 'This event has no top cut.'}</p>)}
-          {tab === 'meta' && (inksById.size ? <InkMetaTab allMatches={live.matches} structure={live.structure} standings={rows} /> : noInks)}
+          {tab === 'meta' && (inksById.size ? <InkMetaTab allMatches={live.matches} structure={live.structure} standings={rows} ratings={rated?.eventId === eventId ? rated.ratings : null} /> : noInks)}
           {tab === 'matrix' && (inksById.size ? <InkMatrixTab allMatches={live.matches} structure={live.structure} standings={rows} /> : noInks)}
           {tab === 'conversion' && (!inksById.size ? noInks
             : live.structure.cuts.some((c) => c.fromRoundId) ? <ConversionTab allMatches={live.matches} structure={live.structure} />

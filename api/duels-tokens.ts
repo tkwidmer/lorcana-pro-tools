@@ -1,5 +1,7 @@
 import { VercelRequest, VercelResponse } from '@vercel/node'
 import { getSupabaseServiceClient } from './_lib/discordSupabase.js'
+import { requireSession } from './_lib/requireAdmin.js'
+import { firstValue } from './_lib/request.js'
 
 // Server-side store for each logged-in user's duels.ink API tokens, replacing
 // browser-only localStorage (src/lib/duelsApi.js) so tokens carry over across
@@ -17,35 +19,10 @@ function getEncryptionKey(): string {
   return key
 }
 
-async function requireUser(req: VercelRequest, res: VercelResponse): Promise<string | null> {
-  const auth = req.headers.authorization
-  if (!auth?.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Missing Bearer token' })
-    return null
-  }
-  const jwt = auth.slice('Bearer '.length)
-  const supabase = getSupabaseServiceClient()
-  const { data, error } = await supabase.auth.getUser(jwt)
-  if (error || !data.user) {
-    // Log server-side only — never the jwt itself — so a bad
-    // SUPABASE_SERVICE_ROLE_KEY (wrong project, malformed value, etc.) is
-    // distinguishable from a genuinely expired/invalid user session.
-    console.error('duels-tokens getUser rejected token:', error?.message ?? 'no user returned')
-    res.status(401).json({ error: 'Invalid session' })
-    return null
-  }
-  return data.user.id
-}
-
-function param(req: VercelRequest, name: string): string | undefined {
-  const v = req.query[name]
-  return Array.isArray(v) ? v[0] : v
-}
-
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   let userId: string | null
   try {
-    userId = await requireUser(req, res)
+    userId = await requireSession(req, res, 'duels-tokens')
   } catch (err) {
     console.error('duels-tokens auth check failed:', err instanceof Error ? err.message : err)
     return res.status(500).json({ error: 'Token sync is temporarily unavailable' })
@@ -98,7 +75,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (req.method === 'PATCH') {
-      const id = param(req, 'id')
+      const id = firstValue(req.query.id)
       if (!id) return res.status(400).json({ error: 'id is required' })
       const { label, username, duelsUserId, isActive, token } = req.body ?? {}
 
@@ -138,7 +115,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (req.method === 'DELETE') {
-      const id = param(req, 'id')
+      const id = firstValue(req.query.id)
       if (!id) return res.status(400).json({ error: 'id is required' })
       const { error: deleteError } = await supabase
         .from('duels_api_tokens')

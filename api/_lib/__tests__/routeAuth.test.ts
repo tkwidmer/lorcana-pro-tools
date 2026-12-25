@@ -67,7 +67,7 @@ vi.mock('../teamsSupabase.js', async (original) => ({
   listTeamsManagedBy: work.listTeamsManagedBy,
 }))
 
-import { requireAdmin, requireSession, requireUserWithTier } from '../requireAdmin'
+import { isCronRequest, requireAdmin, requireSession, requireUser, requireUserWithTier } from '../requireAdmin'
 import metafy from '../../metafy'
 import discordTick from '../../discord-tournament-tick'
 import duelsTokens from '../../duels-tokens'
@@ -109,6 +109,43 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('requireUser', () => {
+  it('returns the whole verified user, or writes 401', async () => {
+    let r = fakeRes()
+    expect(await requireUser({ headers: {} } as any, r.res)).toBeNull()
+    expect(r.out).toMatchObject({ status: 401, json: { error: 'Missing Bearer token' } })
+    db.state.user = USER
+    r = fakeRes()
+    expect(await requireUser({ headers: { authorization: SESSION } } as any, r.res)).toBe(USER)
+    expect(r.out.status).toBeUndefined()
+  })
+  it('names the route in the log when asked to, and never logs the token', async () => {
+    const log = vi.mocked(console.error)
+    await requireUser({ headers: { authorization: SESSION } } as any, fakeRes().res)
+    expect(log).not.toHaveBeenCalled()
+    db.state.userError = { message: 'expired' }
+    await requireUser({ headers: { authorization: SESSION } } as any, fakeRes().res, 'duels-tokens')
+    expect(log).toHaveBeenCalledWith('duels-tokens getUser rejected token:', 'expired')
+    expect(JSON.stringify(log.mock.calls)).not.toContain('session-jwt')
+  })
+})
+
+describe('isCronRequest', () => {
+  const req = (authorization?: string | string[]) => ({ headers: { authorization } }) as any
+  it('is true only for the exact CRON_SECRET bearer', () => {
+    expect(isCronRequest(req('Bearer cron-secret'))).toBe(true)
+    for (const header of [undefined, '', 'cron-secret', 'Bearer cron-secret ', 'Bearer  cron-secret', 'bearer cron-secret', 'Bearer cron-secre', 'Basic cron-secret']) {
+      expect(isCronRequest(req(header)), String(header)).toBe(false)
+    }
+  })
+  it('is never true while CRON_SECRET is unset or empty', () => {
+    delete process.env.CRON_SECRET
+    for (const header of [undefined, 'Bearer undefined', 'Bearer ', 'Bearer']) expect(isCronRequest(req(header)), String(header)).toBe(false)
+    process.env.CRON_SECRET = ''
+    expect(isCronRequest(req('Bearer '))).toBe(false)
+  })
+})
+
 describe('requireSession', () => {
   it('answers 401 without a Bearer header and never asks Supabase', async () => {
     const { out, res } = fakeRes()
@@ -116,10 +153,14 @@ describe('requireSession', () => {
     expect(out).toMatchObject({ status: 401, json: { error: 'Missing Bearer token' } })
     expect(db.supabase.auth.getUser).not.toHaveBeenCalled()
   })
-  it('refuses any other scheme', async () => {
-    const { out, res } = fakeRes()
-    expect(await requireSession({ headers: { authorization: 'Basic abc' } } as any, res)).toBeNull()
-    expect(out.status).toBe(401)
+  it('refuses any other scheme without asking Supabase', async () => {
+    db.state.user = USER
+    for (const authorization of ['Basic abc', 'session-jwt', 'bearer session-jwt']) {
+      const { out, res } = fakeRes()
+      expect(await requireSession({ headers: { authorization } } as any, res), authorization).toBeNull()
+      expect(out).toMatchObject({ status: 401, json: { error: 'Missing Bearer token' } })
+    }
+    expect(db.supabase.auth.getUser).not.toHaveBeenCalled()
   })
   it('answers 401 when Supabase rejects the token or returns no user', async () => {
     db.state.userError = { message: 'expired' }

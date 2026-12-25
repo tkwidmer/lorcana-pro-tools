@@ -11,6 +11,7 @@ import {
   analyzeAdvancement,
 } from './_lib/discordTournamentApi.js'
 import { buildSummaryEmbed, buildPlayerEmbed } from './_lib/discordTournamentEmbeds.js'
+import { firstValue } from './_lib/request.js'
 import { addFavorite, removeFavorites, listActiveFavorites } from './_lib/discordFavorites.js'
 
 // Discord requires the raw request body to verify the Ed25519 signature, so
@@ -33,10 +34,6 @@ function readRawBody(req: VercelRequest): Promise<Buffer> {
     req.on('end', () => resolve(Buffer.concat(chunks)))
     req.on('error', reject)
   })
-}
-
-function headerString(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value
 }
 
 class TimeoutError extends Error {}
@@ -272,8 +269,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return
   }
 
-  const signature = headerString(req.headers['x-signature-ed25519'])
-  const timestamp = headerString(req.headers['x-signature-timestamp'])
+  const signature = firstValue(req.headers['x-signature-ed25519'])
+  const timestamp = firstValue(req.headers['x-signature-timestamp'])
   const publicKey = process.env.DISCORD_PUBLIC_KEY
   const rawBody = await readRawBody(req)
 

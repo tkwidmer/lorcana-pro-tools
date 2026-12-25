@@ -29,14 +29,16 @@ describe('questPressureSim results', () => {
     cost: 1 + i % 5, lore: i % 3, type: i % 4 ? 'Character' : 'Action', inkwell: i % 5 !== 0,
   }))
 
-  it('returns the numbers recorded before the shuffle step was shared', () => {
+  // The seeded run's numbers. Each is the value the sim gave one turn later while it counted
+  // a card's first quest a turn late (avgLore[3] was 2.933, both win turns 8).
+  it('returns the recorded numbers for a seeded run', () => {
     const q = questPressureSim(deck, true, 0, 1000)
-    expect(q.avgLore[3]).toBe(2.933)
-    expect(q.estWinTurn).toBe(8)
-    expect(q.medianWinTurn).toBe(8)
-    expect(q.neverWinRate).toBe(0.005)
-    expect(q.loreBands[7]).toEqual({ p10: 15, p50: 25, p90: 35 })
-    expect(q.winTurnCdf[7]).toBe(0.751)
+    expect(q.avgLore[3]).toBe(6.304)
+    expect(q.estWinTurn).toBe(7)
+    expect(q.medianWinTurn).toBe(7)
+    expect(q.neverWinRate).toBe(0.003)
+    expect(q.loreBands[7]).toEqual({ p10: 20, p50: 32, p90: 44 })
+    expect(q.winTurnCdf[7]).toBe(0.91)
   })
 
   it('the win-turn CDF is non-decreasing and its steps are the PMF', () => {
@@ -52,11 +54,10 @@ describe('questPressureSim results', () => {
     expect(q.neverWinRate).toBe(1)
   })
 
-  // Pins what the simulation does today: the board quests before last turn's cards join it,
-  // so a turn-1 play first quests on turn 3, a turn later than the "quests from turn K+1"
-  // rule in the sim's header describes.
-  it('a turn-1 play first adds lore on turn 3', () => {
+  // Comprehensive Rules 1.7.5 / 5.1.1.12: a character is dry, and can quest, from the start
+  // of its player's next turn. Turn 1 plays one 1-drop, turn 2 two, turn 3 three.
+  it('a turn-1 play first adds lore on turn 2', () => {
     const q = questPressureSim(Array.from({ length: 60 }, () => ({ cost: 1, lore: 1, type: 'Character', inkwell: true })), true, 0, 50)
-    expect(q.avgLore.slice(0, 4)).toEqual([0, 0, 1, 4])
+    expect(q.avgLore.slice(0, 4)).toEqual([0, 1, 4, 10])
   })
 })

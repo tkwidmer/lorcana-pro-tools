@@ -61,7 +61,7 @@ export function QuestPressureTile({ questPressure, hasScry }) {
     <InsightTile
       title="Quest Pressure"
       headerClass="mb-1"
-      note={estWinTurn != null ? <>avg win ~T{estWinTurn}</> : <>avg &lt;20 by T8</>}
+      note={estWinTurn != null ? <>avg win ~T{estWinTurn}</> : <>avg &lt;20 by T{SIM_TURNS}</>}
     >
       <div className="flex gap-3 mb-2">
         {callouts.map(({ turn, lore }) => (

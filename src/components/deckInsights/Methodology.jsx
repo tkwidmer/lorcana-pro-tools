@@ -55,7 +55,7 @@ export function Methodology() {
       <div>
         <h3 className="font-semibold text-gray-800 mb-1">Win Turn</h3>
         <p>
-          Built from the same Quest Pressure simulation, this shows the probability that your deck has reached the 20-lore win condition by each turn, so the T7 bar answers "in what fraction of games have I already won by turn 7?" The dashed line marks 50%, and the median win turn (the first turn you win in at least half of games) is called out in the top-right. If a noticeable share of games never reach 20 lore by turn 8, that percentage is noted too. Because the underlying simulation plays greedily for maximum lore, treat these as an optimistic ceiling on your clock.
+          Built from the same Quest Pressure simulation, this shows the probability that your deck has reached the 20-lore win condition by each turn, so the T7 bar answers "in what fraction of games have I already won by turn 7?" The dashed line marks 50%, and the median win turn (the first turn you win in at least half of games) is called out in the top-right. If a noticeable share of games never reach 20 lore by turn 12, that percentage is noted too. Because the underlying simulation plays greedily for maximum lore, treat these as an optimistic ceiling on your clock.
         </p>
       </div>
 

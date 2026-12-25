@@ -3,13 +3,14 @@ import { hashSeed, mulberry32, shuffleDeck } from './simDeck'
 export const SIM_TURNS = 12  // turns simulated in quest pressure / win turn
 
 // --- Quest Pressure Simulation ---
-// Simulates T1-T8 cumulative lore assuming:
+// Simulates cumulative lore over turns 1 to SIM_TURNS assuming:
 //   - Opening hand of 7 (+ additionalDraws, matching this page's convention that
 //     Additional Draws is a flat bonus already in hand from turn 1 on), draw 1 per turn
 //     (skipped on turn 1 only when going first — matches the Going First/Second toggle)
 //   - Ink 1 inkable card per turn (prefer non-questers, then lowest lore)
 //   - Play characters + locations greedily (highest lore first) within ink budget
-//   - Cards played on turn K can quest starting turn K+1 (they "dry" for one turn)
+//   - Cards played on turn K quest from turn K+1 on: a character is drying the turn it is
+//     played and dry from the start of its player's next turn (Comprehensive Rules 1.7.5)
 //   - Locations generate lore passively each turn after played, no characters needed
 // Note: scry sources aren't modeled — this sim only plays Characters/Locations, never
 // the Action/Item cards scry sources (and other draw effects) would come from.
@@ -50,10 +51,9 @@ export function questPressureSim(deckCards, goingFirst, additionalDraws, iterati
 
     let cumLore = 0
     let ink = 0
-    // boardLore[i] = lore of a card on the board ready to quest this turn
+    // Lore of each card in play. A turn quests before it plays, so a card played this turn
+    // first quests next turn.
     const boardLore = []
-    // justPlayed: lore values of cards played this turn (quest next turn)
-    const justPlayed = []
 
     for (let t = 0; t < SIM_TURNS; t++) {
       // Draw one card (skip only on T1 when going first — going second still draws T1)
@@ -75,12 +75,8 @@ export function questPressureSim(deckCards, goingFirst, additionalDraws, iterati
       }
       if (inkChoice !== -1) inHand[inkChoice] = 0
 
-      // Quest with existing board
+      // Quest with everything played on earlier turns
       for (let i = 0; i < boardLore.length; i++) cumLore += boardLore[i]
-
-      // Move last turn's just-played cards onto board
-      for (let i = 0; i < justPlayed.length; i++) boardLore.push(justPlayed[i])
-      justPlayed.length = 0
 
       // Collect playable questers sorted by lore desc, cost asc
       const candidates = []
@@ -104,7 +100,7 @@ export function questPressureSim(deckCards, goingFirst, additionalDraws, iterati
         if (spent + cost <= ink) {
           spent += cost
           inHand[idx] = 0
-          justPlayed.push(deckCards[idx].lore ?? 0)
+          boardLore.push(deckCards[idx].lore ?? 0)
         }
       }
 

@@ -1,6 +1,6 @@
 // Glicko-1 player ratings over the Tournament History archive (Glickman,
 // "The Glicko system"). Pure: no I/O. One event is one rating period;
-// recomputeRatings() in tournamentHistorySupabase.ts feeds it every match.
+// recomputeRatings() in tournamentHistoryRatings.ts feeds it every match.
 // See docs/agents/tournaments.md "Player ratings".
 
 export const INITIAL_RATING = 1500

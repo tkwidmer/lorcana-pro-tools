@@ -7,6 +7,7 @@ import {
   deactivateFavoritesForEvent,
   FavoriteRow,
 } from './_lib/discordFavorites.js'
+import { isCronRequest } from './_lib/requireAdmin.js'
 
 // Called every 30 minutes by .github/workflows/tournament-tracker-tick.yml.
 // Not a Discord interaction — a plain authenticated HTTP endpoint, so none
@@ -14,10 +15,6 @@ import {
 // discord-interactions.ts applies here.
 export const config = {
   maxDuration: 60,
-}
-
-function headerString(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value
 }
 
 async function postChannelMessage(channelId: string, payload: Record<string, unknown>) {
@@ -112,10 +109,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return
   }
 
-  const expectedSecret = process.env.CRON_SECRET
-  const authHeader = headerString(req.headers.authorization)
-
-  if (!expectedSecret || authHeader !== `Bearer ${expectedSecret}`) {
+  if (!isCronRequest(req)) {
     res.status(401).json({ error: 'Unauthorized' })
     return
   }

@@ -1,5 +1,5 @@
 import { VercelRequest, VercelResponse } from '@vercel/node'
-import { getSupabaseServiceClient } from './_lib/discordSupabase.js'
+import { requireUser } from './_lib/requireAdmin.js'
 
 // Best-effort sync: on sign-in, the client (src/context/AuthProvider.jsx)
 // calls this once per session to add the signed-in user's email to the
@@ -20,21 +20,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
-  const auth = req.headers.authorization
-  if (!auth?.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Missing Bearer token' })
-  }
-  const jwt = auth.slice('Bearer '.length)
-
   let email: string | undefined
   try {
-    const supabase = getSupabaseServiceClient()
-    const { data, error } = await supabase.auth.getUser(jwt)
-    if (error || !data.user?.email) {
-      console.error('subscribe-substack getUser rejected token:', error?.message ?? 'no user returned')
+    const user = await requireUser(req, res, 'subscribe-substack')
+    if (!user) return
+    if (!user.email) {
+      console.error('subscribe-substack getUser rejected token:', 'no user returned')
       return res.status(401).json({ error: 'Invalid session' })
     }
-    email = data.user.email
+    email = user.email
   } catch (err) {
     console.error('subscribe-substack auth check failed:', err instanceof Error ? err.message : err)
     return res.status(500).json({ error: 'Substack sync is temporarily unavailable' })

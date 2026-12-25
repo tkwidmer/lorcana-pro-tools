@@ -147,6 +147,12 @@ export const SECTIONS = [
         description: 'Every version of each deck you\'ve played, with its record and card changes, and whether version B is better than version A or the sample is still too small to tell.',
       },
       {
+        path: '/matchup-playbook',
+        name: 'Matchup Playbook',
+        icon: 'clipboard',
+        description: 'One sheet per matchup to read before a round: the field\'s win rate, your own with its range, the opposing archetypes\' key cards, your cards that win and lose the matchup with their mulligan records, and your own game plan.',
+      },
+      {
         path: '/game-scraper',
         name: 'Game Scraper',
         icon: 'eye',

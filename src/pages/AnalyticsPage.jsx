@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { getAllGamelogs, deleteGamelog, saveGamelog } from '../lib/gamelogHistory'
 import { importGamesFromZip } from '../lib/gameImport'
 import { downloadGameIds } from '../lib/exportGameIds'
 import { decompressGzip, parseGamelog } from '../lib/parseGamelog'
-import { fetchDecks, fetchPersonalStats, getToken, getTokens } from '../lib/duelsApi'
+import { fetchDecks, fetchPersonalStats, getToken, getTokens, subscribeTokens } from '../lib/duelsApi'
 import { useCards } from '../hooks/useCards'
 import { buildCardIdToName } from '../lib/cardIdResolver'
 import { cardLinkIndex } from '../lib/cardPrintings'
@@ -25,17 +25,14 @@ import { LeakReport } from '../components/analytics/LeakReport'
 import { GamelogDetail } from '../components/analytics/GamelogDetail'
 import { TurningPoints } from '../components/analytics/TurningPoints'
 import { PageHeader } from '../components/ui/PageHeader'
+import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Field'
 import { trackUsage } from '../lib/usage'
+import { readJson, writeJson } from '../lib/localJson'
 
 const MY_NAME_KEY = 'lorcana_my_name'
 const IMPORTED_GAMES_KEY = 'lorcana_imported_game_ids'
 const NO_FILTERS = { date: null, excludeAfk: false, player: null, queue: null, myColors: null, oppColors: null }
-
-function getImportedGameIds() {
-  const stored = localStorage.getItem(IMPORTED_GAMES_KEY)
-  return stored ? new Set(JSON.parse(stored)) : new Set()
-}
 
 const byNewest = (a, b) => (b.playedAt ?? b.savedAt) - (a.playedAt ?? a.savedAt)
 
@@ -46,14 +43,6 @@ function base64ToBuffer(base64) {
   return bytes.buffer
 }
 
-function SmallAction({ onClick, className = 'text-red-400 hover:text-red-600 transition-colors', children }) {
-  return (
-    <button onClick={e => { e.stopPropagation(); onClick() }} className={`text-xs ${className}`}>
-      {children}
-    </button>
-  )
-}
-
 export function AnalyticsPage() {
   const [games, setGames] = useState([])
   const [loading, setLoading] = useState(false)
@@ -62,7 +51,7 @@ export function AnalyticsPage() {
     ? `${navState.importFailed} gamelog${navState.importFailed === 1 ? '' : 's'} failed to import. Retry ${navState.importFailed === 1 ? 'it' : 'them'} from Match History.`
     : null)
   const [dragOver, setDragOver] = useState(false)
-  const [importedIds, setImportedIds] = useState(getImportedGameIds())
+  const [importedIds, setImportedIds] = useState(() => new Set(readJson(IMPORTED_GAMES_KEY, [])))
   // Sections are open unless listed here; WAR trends start closed.
   const [closed, setClosed] = useState({ cardImpactTrend: true })
   const [filters, setFilters] = useState(NO_FILTERS)
@@ -74,6 +63,8 @@ export function AnalyticsPage() {
   const [activeId, setActiveId] = useState(null)
   const [deckVersionsByDeckId, setDeckVersionsByDeckId] = useState({})
 
+  // Tokens load after sign-in resolves, so on a direct visit there is none at first render.
+  const hasToken = !!useSyncExternalStore(subscribeTokens, getToken)
   const navigate = useNavigate()
   const { cards } = useCards()
   const cardHref = useMemo(() => {
@@ -101,7 +92,7 @@ export function AnalyticsPage() {
   }, [])
 
   useEffect(() => {
-    if (!getToken()) return
+    if (!hasToken) return
     fetchDecks()
       .then(data => {
         const names = {}
@@ -109,7 +100,7 @@ export function AnalyticsPage() {
         setApiDeckNames(names)
       })
       .catch(() => {})
-  }, [])
+  }, [hasToken])
 
   async function loadGames() {
     const allGames = await getAllGamelogs()
@@ -131,7 +122,7 @@ export function AnalyticsPage() {
 
   function rememberImported(ids) {
     setImportedIds(ids)
-    localStorage.setItem(IMPORTED_GAMES_KEY, JSON.stringify(Array.from(ids)))
+    writeJson(IMPORTED_GAMES_KEY, Array.from(ids))
   }
 
   async function processZipFile(file) {
@@ -225,7 +216,8 @@ export function AnalyticsPage() {
     const map = {}
     for (const t of getTokens()) if (t.userId) map[t.userId] = t.username || t.label
     return map
-  }, [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getTokens() changes when the token store does
+  }, [hasToken])
 
   // Player filter — derived from tokens whose userId matches games in the library
   const playerOptions = useMemo(() => {
@@ -234,7 +226,8 @@ export function AnalyticsPage() {
     return getTokens()
       .filter(t => t.userId && gameUserIds.has(t.userId))
       .map(t => ({ userId: t.userId, label: t.username || t.label }))
-  }, [games])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getTokens() changes when the token store does
+  }, [games, hasToken])
 
   const { games: colorFilteredGames, ...filterOptions } = filterGames(games, filters)
   const deckStats = buildDeckStats(colorFilteredGames, apiDeckNames)
@@ -248,12 +241,12 @@ export function AnalyticsPage() {
   const deckVersions = selectedDeckId ? deckVersionsByDeckId[selectedDeckId] : null
 
   useEffect(() => {
-    if (!selectedDeckId || !getToken() || deckVersionsByDeckId[selectedDeckId]) return
+    if (!selectedDeckId || !hasToken || deckVersionsByDeckId[selectedDeckId]) return
     fetchPersonalStats({ deckId: selectedDeckId })
       .then(data => setDeckVersionsByDeckId(prev => ({ ...prev, [selectedDeckId]: data.deckVersions ?? [] })))
       .catch(() => setDeckVersionsByDeckId(prev => ({ ...prev, [selectedDeckId]: [] })))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDeckId])
+  }, [selectedDeckId, hasToken])
 
   const importedGames = filteredGames.filter(g => importedIds.has(g.id))
   const personalGames = filteredGames.filter(g => !importedIds.has(g.id))
@@ -373,7 +366,7 @@ export function AnalyticsPage() {
             <TurningPoints games={enrichedGames} />
           </PageSection>
           <PageSection title="Card Impact (WAR)" {...section('cardImpact')}>
-            <CardImpactView games={enrichedGames} deckSelected={filterDeck != null} deckVersions={deckVersions} hasToken={!!getToken()} />
+            <CardImpactView games={enrichedGames} deckSelected={filterDeck != null} deckVersions={deckVersions} hasToken={hasToken} />
             {filterDeck != null && (
               <div className="mt-6">
                 <button
@@ -421,7 +414,7 @@ export function AnalyticsPage() {
         <PageSection
           title={<>Imported Games ({importedGames.length})</>}
           {...section('imported')}
-          actions={<SmallAction onClick={() => deleteGames(games.filter(g => importedIds.has(g.id)), 'imported games')}>Clear</SmallAction>}
+          actions={<Button variant="danger" size="sm" onClick={() => deleteGames(games.filter(g => importedIds.has(g.id)), 'imported games')}>Clear</Button>}
         >
           <GamesList games={importedGames} userIdToLabel={userIdToLabel} activeId={activeId} onSelect={setActiveId} onDelete={id => deleteGames([{ id }])} />
         </PageSection>
@@ -433,9 +426,9 @@ export function AnalyticsPage() {
           {...section('personal')}
           actions={(
             <>
-              <SmallAction className="text-forge-ink hover:underline" onClick={() => downloadGameIds([], games.map(g => g.id))}>Export IDs</SmallAction>
-              <SmallAction onClick={() => deleteGames(games, 'games')}>Clear all</SmallAction>
-              <SmallAction onClick={() => deleteGames(games.filter(g => !importedIds.has(g.id)), 'personal games')}>Clear</SmallAction>
+              <Button variant="quiet" size="sm" onClick={() => downloadGameIds([], games.map(g => g.id))}>Export IDs</Button>
+              <Button variant="danger" size="sm" onClick={() => deleteGames(games, 'games')}>Clear all</Button>
+              <Button variant="danger" size="sm" onClick={() => deleteGames(games.filter(g => !importedIds.has(g.id)), 'personal games')}>Clear</Button>
             </>
           )}
         >

@@ -20,26 +20,25 @@ import { TeamsTab } from '../components/TeamsTab'
 import { DeckView, DecklistsTab, TopCardsTab } from '../components/DeckTabs'
 import { useCards } from '../hooks/useCards'
 import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
+import { useRefreshWhileVisible } from '../hooks/useRefreshWhileVisible'
 import { usePairingBadges } from '../hooks/usePairingBadges'
 import { useAuth } from '../hooks/useAuth'
 import { loadFavorites, toggleFavorite as saveFavoriteToggle } from '../lib/tournamentFavorites'
 import { VALID_INKS } from '../lib/inkColors'
-import { fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches, fetchAllRegistrations, registrationsToRosterEntries, fetchDeck, mapWithConcurrency, matchResultForPlayer, liveStandings, formatTiebreakers } from '../lib/tournamentApi'
+import { fetchEventDetails, getTournamentStructure, rphEventUrl, fetchAllStandings, fetchAllRoundMatches, fetchAllRegistrations, registrationsToRosterEntries, fetchDeck, mapWithConcurrency, formatTiebreakers, TIEBREAKER_ABBR, matchesPlayerName, recordLookup, deckIdsByPlayer, splitByPhase } from '../lib/tournamentApi'
 import { playerInks } from '../lib/tournamentInks'
-import { finalResult, withTopCut } from '../lib/bracket'
+import { finalResult } from '../lib/bracket'
 import { casterNotesPath } from '../lib/streamOverlay'
-import { CURRENT_DLC } from '../lib/dlcHub'
+import { CURRENT_DLC, eventProgress, hubStandings } from '../lib/dlcHub'
 import { fetchRatingsBefore } from '../lib/tournamentHistoryApi'
 import { deckSummary } from '../lib/worldsHub'
 import { buildCardIndex } from '../lib/cardAnalysis'
 
 const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['bracket', 'Bracket'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['cards', 'Top Cards'], ['decks', 'Decklists'], ['bestof', 'Best Of'], ['teams', 'Teams']]
-const TIEBREAKER_ABBR = { opponent_match_win_percentage: 'OMW', game_win_percentage: 'GW', opponent_game_win_percentage: 'OGW' }
 const NO_TEAM = {}
 const DECK_TABS = ['cards', 'decks']
 // ponytail: the Decklists tab draws the first 64 matching decks; search or inks reach the rest. Page it if that is not enough.
 const DECKS_SHOWN = 64
-const rphUrl = (eventId) => `https://tcg.ravensburgerplay.com/events/${eventId}`
 
 // The structure, and whether Play Hub calls the event finished.
 const structureOf = (details) => ({ ...getTournamentStructure(details), finished: details.display_status === 'complete', shareUrl: 'inkbornforge.com/dlc' })
@@ -57,16 +56,6 @@ async function loadEvent(eventId) {
   return { structure, standings, roster, matches }
 }
 
-const reported = (m) => matchResultForPlayer(m, m.player_match_relationships[0].player.id).result !== 'IN PROGRESS'
-
-// Where an event is: its final, its top cut, its Swiss round, or not started.
-function progressOf(structure, champion) {
-  if (champion || structure.finished) return 'Final results'
-  if (structure.activePhaseType === 'RANKED_SINGLE_ELIMINATION') return 'Top cut'
-  if (structure.activeRoundNumber) return `Round ${structure.activeRoundNumber} of ${structure.totalSwissRounds} Swiss`
-  return 'Not started yet'
-}
-
 function EventPicker({ eventId, onChange, structures }) {
   return (
     <div className="flex flex-wrap gap-2 mb-6">
@@ -77,7 +66,7 @@ function EventPicker({ eventId, onChange, structures }) {
           <button key={e.eventId} type="button" onClick={() => onChange(e.eventId)}
             className={`text-left rounded-lg border px-4 py-2 transition-colors ${active ? 'border-forge bg-forge-soft' : 'border-gray-200 bg-white hover:border-gray-900'}`}>
             <span className="block font-display uppercase tracking-wide text-gray-900">{e.label}</span>
-            <span className="block text-xs text-gray-500">{s ? [s.gameplayFormat, progressOf(s, null)].filter(Boolean).join(' · ') : 'Loading…'}</span>
+            <span className="block text-xs text-gray-500">{s ? [s.gameplayFormat, eventProgress(s, null)].filter(Boolean).join(' · ') : 'Loading…'}</span>
           </button>
         )
       })}
@@ -114,7 +103,7 @@ function StandingsTable({ eventId, rows, inksById, structure, matches, search, o
   const { tiebreakers, topCutSize } = structure
   const term = search.trim().toLowerCase()
   const shown = rows.filter((e) =>
-    (!term || [e.user_event_status.best_identifier, e.player.best_identifier].some((n) => n?.toLowerCase().includes(term))) &&
+    (!term || matchesPlayerName(e, term)) &&
     (!inks.length || inks.every((i) => inksById.get(String(e.player.id))?.includes(i))) &&
     (!favoritesOnly || favorites[String(e.player.id)]))
   return (
@@ -217,17 +206,7 @@ export function DlcHubPage() {
   const refresh = useCallback(() => loadEvent(eventId).then((d) => setData({ eventId, ...d })).catch((e) => setError(e.message)), [eventId])
   useEffect(() => { refresh() }, [refresh])
   const liveStatus = useTournamentLiveUpdates(eventId, refresh)
-  // The Play Hub's Pusher channel doesn't push match results: refetch when
-  // the tab comes back into view and every 60s while it's visible.
-  useEffect(() => {
-    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
-    document.addEventListener('visibilitychange', onVisible)
-    const id = setInterval(onVisible, 60000)
-    return () => {
-      document.removeEventListener('visibilitychange', onVisible)
-      clearInterval(id)
-    }
-  }, [refresh])
+  useRefreshWhileVisible(eventId, refresh)
 
   // Public decklists: each registration's deck id, there once Play Hub
   // publishes the lists (day 2 of a Main Event). The Top Cards and Decklists
@@ -237,7 +216,7 @@ export function DlcHubPage() {
   const [registered, setRegistered] = useState(null)
   useEffect(() => {
     fetchAllRegistrations(eventId)
-      .then((regs) => setRegistered({ eventId, deckIds: new Map(regs.filter((r) => r.deck_id).map((r) => [String(r.user.id), r.deck_id])) }))
+      .then((regs) => setRegistered({ eventId, deckIds: deckIdsByPlayer(regs) }))
       .catch((e) => setError(e.message))
   }, [eventId])
   const deckIds = useMemo(() => (registered?.eventId === eventId ? registered.deckIds : new Map()), [registered, eventId])
@@ -257,23 +236,9 @@ export function DlcHubPage() {
   }, [wantDecks, deckIds, eventId])
 
   const live = data?.eventId === eventId ? data : null
-  const bracketMatches = useMemo(() => live?.matches.filter((m) => live.structure.eliminationPhaseNames.includes(m.phase_name)) ?? [], [live])
-  const swiss = useMemo(() => live?.matches.filter((m) => !live.structure.eliminationPhaseNames.includes(m.phase_name)) ?? [], [live])
-  // Standings rebuilt from every reported Swiss match, so a round in progress
-  // shows as its results come in: over the published standings, or over the
-  // registrations from round 1's first played result until Play Hub publishes
-  // one. Then the top cut by how far each player got.
-  const rows = useMemo(() => {
-    const base = live?.standings ?? (swiss.some((m) => m.player_match_relationships.length > 1 && reported(m)) ? live.roster : null)
-    return base ? withTopCut(liveStandings(base, swiss), bracketMatches) : []
-  }, [live, swiss, bracketMatches])
-  // How much of the round Play Hub hasn't published yet is in.
-  const liveRound = useMemo(() => {
-    const round = Math.max(0, ...swiss.map((m) => m.round_number))
-    if (!rows.length || round <= (live.structure.currentRoundNumber ?? 0)) return null
-    const inRound = swiss.filter((m) => m.round_number === round)
-    return { round, reported: inRound.filter(reported).length, total: inRound.length }
-  }, [swiss, rows, live])
+  const bracketMatches = useMemo(() => (live ? splitByPhase(live.matches, live.structure.eliminationPhaseNames).bracket : []), [live])
+  // The live standings, and how much of the round Play Hub hasn't published is in.
+  const { rows, liveRound } = useMemo(() => (live ? hubStandings(live) : { rows: [], liveRound: null }), [live])
   // Standings, or the registered players until there are any (the Teams tab too).
   const players = useMemo(() => (rows.length ? rows : live?.roster ?? []), [rows, live])
   const inksById = useMemo(() => playerInks(live?.matches), [live])
@@ -296,15 +261,15 @@ export function DlcHubPage() {
   const top8Decks = decks && bracketMatches.length ? rows.slice(0, 8).map((e) => decks.get(String(e.player.id))).filter(Boolean) : null
   const loadingDecks = <p className="text-sm text-gray-500">Loading decklists… {deckCount} of {deckIds.size}</p>
   const badges = usePairingBadges()
-  const notesPathFor = (p1, p2) => casterNotesPath(p1, p2, (id) => rows.find((e) => String(e.player.id) === String(id))?.match_record ?? '', live?.structure.eventName, eventId)
+  const notesPathFor = (p1, p2) => casterNotesPath(p1, p2, recordLookup(rows), live?.structure.eventName, eventId)
   const noInks = <p className="text-sm text-gray-500">Play Hub shows no deck inks for this event.</p>
 
   return (
     <div className="w-full px-6 py-8">
       <PageHeader
         title={`${CURRENT_DLC.name} Hub`}
-        description={<>Every major event at {CURRENT_DLC.name}: live standings with the top cut, pairings, the bracket and the meta by ink pair.{live && <> {label}: {progressOf(live.structure, champion)}{liveStatus === 'connected' && ' · Live'} · {players.length} players{live.structure.timerIsRunning && live.structure.timerEndDatetime && <> · <RoundTimer end={live.structure.timerEndDatetime} /></>}.</>}</>}
-        actions={<Button href={rphUrl(eventId)}>Play Hub ↗</Button>}
+        description={<>Every major event at {CURRENT_DLC.name}: live standings with the top cut, pairings, the bracket and the meta by ink pair.{live && <> {label}: {eventProgress(live.structure, champion)}{liveStatus === 'connected' && ' · Live'} · {players.length} players{live.structure.timerIsRunning && live.structure.timerEndDatetime && <> · <RoundTimer end={live.structure.timerEndDatetime} /></>}.</>}</>}
+        actions={<Button href={rphEventUrl(eventId)}>Play Hub ↗</Button>}
       />
       <EventPicker eventId={eventId} onChange={(id) => setParam('event', id, CURRENT_DLC.events[0].eventId)} structures={structures} />
       {error && <p className="text-sm text-red-600 mb-4">{error}</p>}

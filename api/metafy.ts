@@ -11,8 +11,8 @@ import {
   MetafyLinkRow,
 } from './_lib/metafySupabase.js'
 
-// Consolidated Metafy route, dispatched by ?endpoint= to stay under Vercel
-// Hobby's 12-function cap (see CLAUDE.md "Function budget").
+// Consolidated Metafy route, dispatched by ?endpoint= (see CLAUDE.md "API
+// routes": an endpoint joins its upstream's dispatcher).
 //
 // There's no webhook endpoint here: Metafy's webhooks are Partner-only
 // (https://dev.metafy.gg/api-reference/v1/webhooks), so the reconcile tick

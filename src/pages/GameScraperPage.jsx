@@ -81,9 +81,9 @@ export function GameScraperPage() {
           return pick
         })
       }
-      // Bookmarklet: single-game legacy protocol
-      if (event.data?.type === 'lorcana_game_data' && event.data?.game) {
-        const incomingUuid = event.data.uuid ?? `bookmarklet-${Date.now()}`
+      // Bookmarklet: one update of the game `uuid`
+      if (event.data?.type === 'lorcana_game_data' && event.data?.game && event.data?.uuid) {
+        const incomingUuid = event.data.uuid
         setExtensionActive(true)
         const prevLogs = bookmarkletLogsRef.current[incomingUuid] ?? []
         const mergedLogs = mergeLogs(prevLogs, event.data.game.logs ?? [])

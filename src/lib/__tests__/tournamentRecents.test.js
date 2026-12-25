@@ -45,4 +45,10 @@ describe('tournamentRecents', () => {
     expect(removeRecent('nope').map((t) => t.eventId)).toEqual(['3', '1'])
     expect(getRecents().map((t) => t.eventId)).toEqual(['3', '1'])
   })
+
+  it.each(['null', '{}', '5'])('reads a stored %s as no recents, and the next save replaces it', (text) => {
+    store.set(KEY, text)
+    expect(getRecents()).toEqual([])
+    expect(saveRecent(entry('1'))).toEqual([entry('1')])
+  })
 })

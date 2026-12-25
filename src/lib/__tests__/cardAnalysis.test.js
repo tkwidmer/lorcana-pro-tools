@@ -133,12 +133,17 @@ describe('buildMulliganAdvice', () => {
 })
 
 describe('setLabel', () => {
-  it('returns a labeled set name for a known set code', () => {
-    expect(setLabel('1')).toBe('The First Chapter (Set 1)')
+  const sets = {
+    8: { type: 'expansion', name: 'The Reign of Jafar' },
+    Q1: { type: 'quest', name: "Illumineer's Quest: Deep Trouble" },
+  }
+
+  it('names a set from the set data, with its number', () => {
+    expect(setLabel('8', sets)).toBe('The Reign of Jafar (Set 8)')
   })
 
-  it('falls back to a generic label for an unknown set code', () => {
-    expect(setLabel('99')).toBe('Set 99')
+  it('gives a quest set its name alone', () => {
+    expect(setLabel('Q1', sets)).toBe("Illumineer's Quest: Deep Trouble")
   })
 })
 
@@ -182,20 +187,29 @@ describe('buildCardIndex', () => {
 
 describe('getLegality', () => {
   it('returns nulls for a falsy card', () => {
-    expect(getLegality(null)).toEqual({ core: null, infinity: null, rotationRisk: false })
+    expect(getLegality(null, {})).toEqual({ core: null, infinity: null, rotatesOn: null })
   })
 
   it('reads Core/Infinity legality from allowedInFormats', () => {
-    const card = { allowedInFormats: { Core: { allowed: true }, Infinity: { allowed: true } } }
-    const legality = getLegality(card)
+    const card = { setCode: '9', allowedInFormats: { Core: { allowed: true }, Infinity: { allowed: true } } }
+    const legality = getLegality(card, { 9: { allowedInFormats: { Core: { allowed: true } } } })
     expect(legality.core).toBe(true)
     expect(legality.infinity).toBe(true)
     expect(legality.banned).toBe(false)
+    expect(legality.rotatesOn).toBeNull()
+  })
+
+  // The date comes from the set data; a card Core no longer allows has none.
+  it('gives the date a Core-legal card\'s set rotates out', () => {
+    const sets = { 9: { allowedInFormats: { Core: { allowed: true, allowedUntilDate: '2027-08-06' } } } }
+    const card = allowed => ({ setCode: '9', allowedInFormats: { Core: { allowed }, Infinity: { allowed: true } } })
+    expect(getLegality(card(true), sets).rotatesOn).toBe('2027-08-06')
+    expect(getLegality(card(false), sets).rotatesOn).toBeNull()
   })
 
   it('flags a card as banned when Infinity-illegal with a ban date', () => {
     const card = { allowedInFormats: { Infinity: { allowed: false, bannedSinceDate: '2024-01-01' } } }
-    expect(getLegality(card).banned).toBe(true)
+    expect(getLegality(card, {}).banned).toBe(true)
   })
 })
 

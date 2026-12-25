@@ -9,19 +9,18 @@ import { Button } from '../components/ui/Button'
 import { Textarea } from '../components/ui/Field'
 import { InkIcons } from '../components/InkIcons'
 import { useToolUsed } from '../hooks/useToolUsed'
+import { readJson, writeJson } from '../lib/localJson'
 
 const STORAGE_KEY = 'lorcana_field_breakdown'
 
-function readStored() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY))?.text ?? '' } catch { return '' }
-}
+const readStored = () => readJson(STORAGE_KEY, {}).text ?? ''
 
 export function FieldBreakdownPage() {
   const [text, setText] = useState(readStored)
   const { cards } = useCards()
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ text }))
+    writeJson(STORAGE_KEY, { text })
   }, [text])
 
   const cardIndex = useMemo(() => buildCardIndex(cards ?? []), [cards])

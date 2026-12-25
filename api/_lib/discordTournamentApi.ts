@@ -2,7 +2,7 @@
 // command. The web app calls its own /api/tournament Vercel proxy; this
 // module is itself a Vercel function, so it talks to the (public,
 // unauthenticated) Ravensburger API directly.
-const RAVEN_BASE = 'https://api.ravensburgerplay.com/api/v2'
+import { RAVEN_BASE, phaseSummary } from './playHubEvent.js'
 
 // Tournament/round IDs are short alphanumeric tokens. Reject anything else
 // before interpolating into the upstream URL.
@@ -68,7 +68,7 @@ export async function fetchEventDetails(eventId: string) {
 
 // A round's full standings in one call, with match_points normalized to the
 // current total (the standings snapshot field is stale mid-event).
-export async function fetchAllStandings(roundId: string) {
+export async function fetchAllStandings(roundId: string): Promise<any[]> {
   assertValidId(roundId, 'roundId')
   const { standings } = await ravenFetch(`/tournament-rounds/${encodeURIComponent(roundId)}/standings/`)
   return standings
@@ -77,14 +77,7 @@ export async function fetchAllStandings(roundId: string) {
 export function getTournamentStructure(eventDetails: any) {
   if (!eventDetails || !eventDetails.tournament_phases) return null
 
-  const phases = eventDetails.tournament_phases
-  const swissPhases = phases.filter((p: any) => p.round_type === 'SWISS')
-  const eliminationPhase = phases.find((p: any) => p.round_type === 'RANKED_SINGLE_ELIMINATION')
-
-  const totalSwissRounds = swissPhases.reduce((sum: number, p: any) => sum + (p.number_of_rounds || 0), 0)
-
-  const topCutSize =
-    eventDetails.top_cut_size || eliminationPhase?.rank_required_to_enter_phase || null
+  const { phases, totalSwissRounds, topCutSize } = phaseSummary(eventDetails)
 
   let currentRoundId = null
   let currentRoundNumber = null

@@ -17,6 +17,9 @@ export function parseRecord(record) {
   return { w: w || 0, d: d || 0, l: l || 0 }
 }
 
+// The teams still going: the ones an event's team ranking counts.
+export const activeTeams = (teams) => teams.filter((t) => !t.disbandedOn)
+
 // The Team tab's tiles over the team members found in a live event's
 // standings: combined record, rank spread, and how many sit inside the cut.
 export function teamLiveSummary(entries, topCutSize) {

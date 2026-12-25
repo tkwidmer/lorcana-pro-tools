@@ -106,13 +106,13 @@ export function DeckInsightsPage() {
     })
   }
 
-  const { cards: allApiCards } = useCards()
+  const { cards: allApiCards, sets: cardSets } = useCards()
   const lookups = useMemo(() => buildCardLookups(allApiCards), [allApiCards])
   const { costMap, inkwellMap, roleMap, colorMap } = lookups
   const cardIndex = useMemo(() => buildCardIndex(allApiCards), [allApiCards])
 
   const cards = useMemo(() => parseDeckList(debouncedDeckText), [debouncedDeckText])
-  const legality = useMemo(() => legalityResults(cards, cardIndex), [cards, cardIndex])
+  const legality = useMemo(() => legalityResults(cards, cardIndex, cardSets), [cards, cardIndex, cardSets])
   const totalCards = useMemo(() => cards.reduce((s, c) => s + c.count, 0), [cards])
   useToolUsed('/deck-insights', 'deck_loaded', cards.length > 0)
 
@@ -172,7 +172,7 @@ export function DeckInsightsPage() {
 
       {legality.length > 0 && (
         <CollapsibleSection title="Format Legality" open={open.legality} onToggle={toggle('legality')}>
-          <LegalityPanel results={legality} />
+          <LegalityPanel results={legality} sets={cardSets} />
         </CollapsibleSection>
       )}
 

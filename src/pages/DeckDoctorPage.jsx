@@ -12,9 +12,10 @@ import { deckInks } from '../lib/streamOverlay'
 import { deckFingerprint } from '../lib/deckFingerprint'
 import {
   countsFromDecklist, countsFromPasted, fieldCardIds, constructedDecks, deckVersions, archetypeCandidates, assignArchetype,
-  diffBuild, liftChecklist, archetypeVsColorPairs, colorPairField, personalMatchups, matchupTable, defaultQueueFor,
+  diffBuild, liftChecklist, archetypeVsColorPairs, colorPairField, matchupTable, defaultQueueFor,
   deckDoctorVerdict, pairLabel,
 } from '../lib/deckDoctor'
+import { personalRecords } from '../lib/practicePlan'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Card } from '../components/ui/Card'
 import { Select, Textarea } from '../components/ui/Field'
@@ -25,20 +26,17 @@ import { LiftChecklist } from '../components/deckDoctor/LiftChecklist'
 import { MatchupsVsField } from '../components/deckDoctor/MatchupsVsField'
 import { YourCards } from '../components/deckDoctor/YourCards'
 import { useToolUsed } from '../hooks/useToolUsed'
+import { readJson, writeJson } from '../lib/localJson'
+import { readDeckNames } from '../lib/matchHistoryStore'
 
 const QUEUES = [
   { id: 'core-bo1', name: 'Core BO1' }, { id: 'core-bo3', name: 'Core BO3' },
   { id: 'infinity-bo1', name: 'Infinity BO1' }, { id: 'infinity-bo3', name: 'Infinity BO3' },
 ]
 const PREFS_KEY = 'lorcana_deck_doctor'
-const DECK_NAMES_KEY = 'lorcana_deck_names'
-
-function readJson(key, fallback) {
-  try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback }
-}
 
 function writePrefs(prefs) {
-  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)) } catch { /* private mode */ }
+  try { writeJson(PREFS_KEY, prefs) } catch { /* private mode */ }
 }
 
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString() : '?')
@@ -91,7 +89,7 @@ export function DeckDoctorPage() {
   }, [cards])
   const cardIndex = useMemo(() => buildCardIndex(cards ?? []), [cards])
 
-  const decks = useMemo(() => constructedDecks(games ?? [], readJson(DECK_NAMES_KEY, {})), [games])
+  const decks = useMemo(() => constructedDecks(games ?? [], readDeckNames()), [games])
   const deck = decks.find((d) => d.key === deckKey) ?? decks[0] ?? null
   const deckGames = useMemo(
     () => (deck ? (games ?? []).filter((g) => (g.your_deck_id ?? deckFingerprint(g.your_decklist)) === deck.key) : []),
@@ -156,7 +154,7 @@ export function DeckDoctorPage() {
     () => (archetype ? archetypeVsColorPairs(stats, archetype.key) : colorPairField(stats, myColors)),
     [stats, archetype, myColors],
   )
-  const matchups = useMemo(() => (mode === 'deck' ? matchupTable(personalMatchups(deckGames), field) : []), [mode, deckGames, field])
+  const matchups = useMemo(() => (mode === 'deck' ? matchupTable(personalRecords(deckGames), field) : []), [mode, deckGames, field])
   const deckGamelogs = useMemo(() => (deckId ? gamelogs.filter((g) => g.deck_id === deckId) : []), [gamelogs, deckId])
   const impact = useMemo(
     () => (deckGamelogs.length ? computeCardImpact(deckGamelogs, { deckVersions: deckVersionsByDeckId[deckId] ?? null }).results : []),

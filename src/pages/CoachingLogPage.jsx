@@ -12,6 +12,7 @@ import { SessionView } from '../components/coachingLog/SessionView'
 import { SessionForm } from '../components/coachingLog/SessionForm'
 import { OpenActionItems } from '../components/coachingLog/OpenActionItems'
 import { trackUsage } from '../lib/usage'
+import { readJson, writeJson } from '../lib/localJson'
 
 // The unsaved form, `{ id, form }` with id null for a new session: kept as it
 // is typed so a closed tab mid-session doesn't lose the notes.
@@ -29,7 +30,7 @@ export function CoachingLogPage() {
   const [error, setError] = useState(null)
   const [tab, setTab] = useState('sessions')
   const [query, setQuery] = useState('')
-  const [editing, setEditing] = useState(() => JSON.parse(localStorage.getItem(DRAFT_KEY)))
+  const [editing, setEditing] = useState(() => readJson(DRAFT_KEY, null))
   const [saving, setSaving] = useState(false)
   const [shareToken, setShareToken] = useState(null)
 
@@ -43,7 +44,7 @@ export function CoachingLogPage() {
   }, [userId, reload])
 
   useEffect(() => {
-    if (editing) localStorage.setItem(DRAFT_KEY, JSON.stringify(editing))
+    if (editing) writeJson(DRAFT_KEY, editing)
     else localStorage.removeItem(DRAFT_KEY)
   }, [editing])
 

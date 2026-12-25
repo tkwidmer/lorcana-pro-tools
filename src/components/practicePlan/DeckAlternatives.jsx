@@ -1,9 +1,13 @@
 import { InkIcons } from '../InkIcons'
 
 // "Better deck for this meta?": the expected event win rate of each deck the
-// player has reps on (practicePlan's deckAlternatives(), best first).
+// player has reps on (practicePlan's deckAlternatives(), best first). A deck
+// is suggested only against the deck being planned for: nothing without one,
+// and no gap when that deck has too few games to be ranked.
 export function DeckAlternatives({ decks, currentKey }) {
+  if (!currentKey) return null
   const best = decks[0]
+  const current = decks.find(d => d.key === currentKey)
   return (
     <div className="mb-6 border border-gray-200 rounded-lg p-5 bg-white">
       <h2 className="text-lg font-semibold text-gray-900 mb-1">Better deck for this meta?</h2>
@@ -37,10 +41,10 @@ export function DeckAlternatives({ decks, currentKey }) {
           )
         })}
       </div>
-      {best.key !== currentKey && (
+      {current && best !== current && (
         <p className="text-xs text-amber-700 mt-3">
           <strong>{best.colors.join('/')}</strong> projects{' '}
-          {(best.expectedWR - (decks.find(d => d.key === currentKey)?.expectedWR ?? 0)).toFixed(1)} pp higher
+          {(best.expectedWR - current.expectedWR).toFixed(1)} pp higher
           against this meta. Worth a few test sets before locking in.
         </p>
       )}

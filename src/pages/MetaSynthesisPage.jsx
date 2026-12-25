@@ -27,6 +27,7 @@ import { Blocks } from '../components/metaSynthesis/Blocks'
 import { Panel } from '../components/metaSynthesis/Panel'
 import { ArchetypeTable, SignatureCardTable } from '../components/metaSynthesis/SynthesisTables'
 import { SynthesisFilters } from '../components/metaSynthesis/SynthesisFilters'
+import { writeJson } from '../lib/localJson'
 
 // Remembers the user's queue/period/band/deck choices across visits, the
 // same pattern WinrateMatrixPage uses for its own filters.
@@ -68,7 +69,7 @@ export function MetaSynthesisPage() {
   const weekKey = [...selectedWeeks].sort().join(',')
 
   useEffect(() => {
-    localStorage.setItem(FILTERS_KEY, JSON.stringify({ format, mode, periodMode, selectedWeeks, band, focusArchetypeKey }))
+    writeJson(FILTERS_KEY, { format, mode, periodMode, selectedWeeks, band, focusArchetypeKey })
   }, [format, mode, periodMode, selectedWeeks, band, focusArchetypeKey])
 
   // A different queue has an entirely different archetype pool, so switching

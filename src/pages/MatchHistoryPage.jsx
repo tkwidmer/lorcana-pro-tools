@@ -1,6 +1,6 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { getToken, getTokens, getActiveTokenId, setTokenUserId, fetchMatchHistory, fetchGamelogBuffer, fetchDecks } from '../lib/duelsApi'
+import { getToken, getTokens, subscribeTokens, getActiveTokenId, setTokenUserId, fetchMatchHistory, fetchGamelogBuffer, fetchDecks } from '../lib/duelsApi'
 import { activeToken } from '../lib/duelsTokens'
 import { importGamelog } from '../lib/gamelogImport'
 import {
@@ -25,8 +25,9 @@ const IMPORTING = 'Importing gamelogs'
 
 export function MatchHistoryPage() {
   const navigate = useNavigate()
-  const hasToken = Boolean(getToken())
-  const [token, setToken] = useState(() => activeToken(getTokens(), getActiveTokenId()))
+  // Tokens load after sign-in resolves, so on a direct visit there is none at first render.
+  const hasToken = !!useSyncExternalStore(subscribeTokens, getToken)
+  const [token, setToken] = useState(null)
   const tokenLabel = token?.username || token?.label || null
   const [games, setGames] = useState([])
   const [nextCursor, setNextCursor] = useState(null)
@@ -84,10 +85,11 @@ export function MatchHistoryPage() {
   useEffect(() => {
     if (!hasToken) return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch on mount
+    setToken(activeToken(getTokens(), getActiveTokenId()))
     load()
     syncDeckNamesFromApi()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+     
+  }, [hasToken])
 
   const { queues, myColorOptions, oppColorOptions, deckStats, filteredGames } = applyFilters(games, filters)
   const deckDetails = useDeckDetails(deckStats)

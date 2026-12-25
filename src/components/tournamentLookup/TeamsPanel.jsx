@@ -1,19 +1,8 @@
 import { Link } from 'react-router-dom'
-import { TeamLogo } from '../TeamLogo'
-import { ShareDownloadLink } from '../ShareDownloadLink'
+import { TeamName } from '../TeamLogo'
+import { TeamsShareLink } from '../TeamsTab'
 import { RosterTable } from './PlayersTable'
-import { renderTeamsShareImage } from '../../lib/tournamentLookupShareImage'
-import { shareFilename } from '../../lib/tournamentShareParts'
-import { teamLiveSummary, topTeamsByBestPlacement } from '../../lib/teams'
-
-function TeamName({ team }) {
-  return (
-    <span className="inline-flex items-center gap-2 font-medium text-gray-900">
-      <TeamLogo name={team.name} logoUrl={team.logoUrl} size="h-6 w-6" className="text-xs" />
-      {team.name}
-    </span>
-  )
-}
+import { teamLiveSummary } from '../../lib/teams'
 
 function SummaryTile({ value, label }) {
   return (
@@ -28,7 +17,6 @@ function SummaryTile({ value, label }) {
 // teamsAtEvent()), ranked, with the share image of the top ones.
 function TeamList({ teamRows, structure, onPickTeam }) {
   const topCut = structure?.topCutSize
-  const top = topTeamsByBestPlacement(teamRows)
   return (
     <>
       <p className="text-sm text-gray-500">
@@ -79,12 +67,7 @@ function TeamList({ teamRows, structure, onPickTeam }) {
           </table>
         </div>
       )}
-      {top.length > 0 && (
-        <ShareDownloadLink
-          render={(video) => renderTeamsShareImage({ rows: top, structure, video })}
-          filename={shareFilename(structure, 'teams')}
-        />
-      )}
+      <TeamsShareLink rows={teamRows} structure={structure} />
     </>
   )
 }

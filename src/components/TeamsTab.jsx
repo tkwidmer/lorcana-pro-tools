@@ -1,12 +1,20 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { InkIcons } from './InkIcons'
-import { TeamLogo } from './TeamLogo'
+import { TeamName } from './TeamLogo'
 import { ShareDownloadLink } from './ShareDownloadLink'
 import { renderTeamsShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
 import { fetchTeams } from '../lib/tournamentHistoryApi'
-import { teamsAtEvent, topTeamsByBestPlacement } from '../lib/teams'
+import { activeTeams, teamsAtEvent, topTeamsByBestPlacement } from '../lib/teams'
 import { STACK_TABLE, STACK_ROW } from './ui/stackedTable'
+
+// The share image of an event's top teams by best placement, under a team
+// ranking (`rows` from teamsAtEvent()); nothing while no team has a ranked player.
+export function TeamsShareLink({ rows, structure }) {
+  const top = topTeamsByBestPlacement(rows)
+  if (!top.length) return null
+  return <ShareDownloadLink render={(video) => renderTeamsShareImage({ rows: top, structure, video })} filename={shareFilename(structure, 'teams')} />
+}
 
 // Team Tracker teams with a player in an event (the Worlds and DLC hubs),
 // ranked like Tournament Lookup's Teams tab (teamsAtEvent(): combined match
@@ -18,12 +26,11 @@ export function TeamsTab({ standings, structure, topCut, where, playerHref, deck
   const [error, setError] = useState(null)
   const [open, setOpen] = useState(null)
   useEffect(() => {
-    fetchTeams().then((data) => setTeams(data.teams.filter((t) => !t.disbandedOn))).catch((e) => setError(e.message))
+    fetchTeams().then((data) => setTeams(activeTeams(data.teams))).catch((e) => setError(e.message))
   }, [])
   if (error) return <p className="text-sm text-red-600">{error}</p>
   if (!teams) return <p className="text-sm text-gray-500">Loading teams…</p>
   const rows = teamsAtEvent(teams, standings, topCut)
-  const top = topTeamsByBestPlacement(rows)
   return (
     <div className="space-y-3">
       <p className="text-sm text-gray-500">
@@ -52,10 +59,7 @@ export function TeamsTab({ standings, structure, topCut, where, playerHref, deck
                   <tr onClick={() => setOpen(open === row.slug ? null : row.slug)} className={`border-t border-gray-100 hover:bg-gray-50 cursor-pointer max-sm:px-3 ${STACK_ROW}`}>
                     <td className="px-4 py-2.5 text-gray-500 font-medium">{i + 1}</td>
                     <td className="px-4 py-2.5 max-sm:basis-[calc(100%-2.5rem)]">
-                      <span className="inline-flex items-center gap-2 font-medium text-gray-900">
-                        <TeamLogo name={row.name} logoUrl={row.logoUrl} size="h-6 w-6" className="text-xs" />
-                        {row.name}
-                      </span>
+                      <TeamName team={row} />
                     </td>
                     <td className="px-4 py-2.5 text-right tabular-nums">{row.inEvent}<span className="text-gray-400"> / {row.rosterSize}</span><span className="sm:hidden text-gray-500"> players</span></td>
                     <td className="px-4 py-2.5 text-right font-mono text-gray-900">{row.summary.wins}-{row.summary.losses}-{row.summary.draws}</td>
@@ -100,9 +104,7 @@ export function TeamsTab({ standings, structure, topCut, where, playerHref, deck
           </table>
         </div>
       )}
-      {top.length > 0 && (
-        <ShareDownloadLink render={(video) => renderTeamsShareImage({ rows: top, structure, video })} filename={shareFilename(structure, 'teams')} />
-      )}
+      <TeamsShareLink rows={rows} structure={structure} />
     </div>
   )
 }

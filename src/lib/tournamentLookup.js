@@ -2,27 +2,24 @@
 // cut fell for a player, and the page's small formatters (pure).
 import { withTopCut } from './bracket'
 import { cutResult } from './cutAnalysis'
-import { isReported, latestRound, liveStandings, matchPlayerIds, roundProgress, splitByPhase } from './tournamentStandings'
-
-// A played result: a bye is in the moment the round is paired, so it does not
-// make a round live.
-const playedResult = (m) => m.player_match_relationships.length > 1 && isReported(m)
+import { isPlayedResult, latestRound, liveStandings, matchPlayerIds, roundProgress, splitByPhase } from './tournamentStandings'
 
 // Standings as the round's results come in: Play Hub's published standings
 // (or, in round 1, the registrations) recalculated from every reported Swiss
 // match while a round it hasn't published is under way, then the top cut by
 // how far each player got. Play Hub's own standings whenever nothing newer
-// exists. `liveRound` is { round, reported, total } while recalculating.
+// exists. `liveRound` is { round, reported, total } while recalculating,
+// which starts with the round's first played result (not a bye).
 export function lookupRows({ allMatches, structure, allStandings, roster }) {
   if (!allMatches || !structure) return { rows: null, liveRound: null }
   const { swiss, bracket } = splitByPhase(allMatches, structure.eliminationPhaseNames)
   const round = latestRound(swiss)
-  const progress = roundProgress(swiss, round, playedResult)
-  const live = round > (structure.currentRoundNumber ?? 0) && !structure.isElimination && progress.reported > 0
+  const live = round > (structure.currentRoundNumber ?? 0) && !structure.isElimination
+    && swiss.some((m) => m.round_number === round && isPlayedResult(m))
   const base = allStandings ?? (live ? roster : null)
   if (!base) return { rows: null, liveRound: null }
   const ranked = live ? liveStandings(base, swiss) : base
-  return { rows: bracket.length ? withTopCut(ranked, bracket) : ranked, liveRound: live ? progress : null }
+  return { rows: bracket.length ? withTopCut(ranked, bracket) : ranked, liveRound: live ? roundProgress(swiss, round) : null }
 }
 
 // How the cut fell for one player once the bracket is paired: cutResult()

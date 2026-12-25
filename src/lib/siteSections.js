@@ -141,6 +141,12 @@ export const SECTIONS = [
         description: 'Every version of each deck you\'ve played, with its record and card changes, and whether version B is better than version A or the sample is still too small to tell.',
       },
       {
+        path: '/puzzles',
+        name: 'Play Puzzles',
+        icon: 'crosshair',
+        description: 'Find the clean kill: turns from your own imported games where a challenge that banishes and survives was open, the board as it stood, and what you played.',
+      },
+      {
         path: '/game-scraper',
         name: 'Game Scraper',
         icon: 'eye',

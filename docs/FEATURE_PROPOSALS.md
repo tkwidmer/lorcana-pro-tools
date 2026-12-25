@@ -247,7 +247,7 @@ Progress is saved with simple spaced repetition: cards you miss come back sooner
 ## Considered and not proposed
 
 - **Matchup mulligan coach.** Already covered: Analytics' Card Impact shows *Kept % / Sent %* win rates per card, and it can be filtered by opponent colors and deck. Proposal 1 brings that onto the playbook sheet instead of rebuilding it.
-- **"Find the best play" puzzles from real games.** Appealing, but the data doesn't support it yet. Scouted snapshots keep only the latest board, with hand *counts* rather than hand contents. Gamelogs record events but have no board-state rebuilder. A puzzle trainer would first need a full game-state reconstruction engine (large effort), so it's deferred until one exists.
+- **"Find the best play" puzzles from real games.** Deferred here for want of a board-state rebuilder. `src/lib/boardState.js` now is one, and Play Puzzles (`/puzzles`) ships the one puzzle type the evidence supports, the clean kill; `docs/analysis/best-play-puzzles.md` has the numbers and what other types would need.
 
 ## Recommended build order
 

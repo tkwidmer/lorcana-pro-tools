@@ -194,6 +194,11 @@ Pick one of your decks from match history (or paste a list) and see it beside th
 
 Every version of each constructed deck you still have on duels.ink, read from your full match history; sealed and draft games and deleted decks are left out. A version is one distinct list; swapping a card for another printing of it isn't a new version, and going back to an old list reuses its version. Each version shows when you played it, its record and win rate with a 95% range (faded under 10 games), and the cards changed from the previous version. Compare any two versions to see the win-rate difference with its range, a plain verdict (ahead with reasonable confidence, no clear difference, or how many more games each version needs), and both records by opponent colors. `?deck=<deck id>` opens a deck directly.
 
+### Play Puzzles
+`/puzzles` · Supporter · needs imported gamelogs
+
+Find the clean kill. Each puzzle is a turn from one of your own imported games (your 300 most recent) where a challenge that banishes a character and survives, by printed stats, was open when you made your first move. You see both boards as they stood (characters and locations, exerted, damage), pick a quest, challenge or end of turn, and then see which options were clean kills, what you played, and whether you took one that turn. Turns where you ended with the kill still open come first, and the page says how often that happens. Across the team's ranked games, taking an open clean kill goes with a win rate 12 to 14 points higher. Hands, ink, items and temporary buffs are not shown: the log does not hold them. Import gamelogs in Match History.
+
 ### Gamelog Viewer
 `/gamelog?id=<gamelog id>` · Free · needs a duels.ink token
 

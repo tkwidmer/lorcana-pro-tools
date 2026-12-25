@@ -1,46 +1,34 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Tabs, Tab } from '../components/ui/Tabs'
 import { Button } from '../components/ui/Button'
-import { Input } from '../components/ui/Field'
-import { InkIcons } from '../components/InkIcons'
 import { InkToggles } from '../components/InkToggles'
-import { winrateCellColor } from '../lib/statColors'
-import { DeckActions } from '../components/DeckListCard'
-import { CardGrid } from '../components/CardGrid'
 import { InkMetaTab, InkMatrixTab, ConversionTab } from '../components/InkPairStats'
 import { useCards } from '../hooks/useCards'
 import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
-import { ShareDownloadLink } from '../components/ShareDownloadLink'
+import { useRefreshWhileVisible } from '../hooks/useRefreshWhileVisible'
 import { MatchesTab } from '../components/MatchesTab'
 import { EliminationBracket } from '../components/EliminationBracket'
 import { usePairingBadges } from '../hooks/usePairingBadges'
-import { DqBadge } from '../components/PlayerTags'
-import { renderDeckFieldShareImage, renderArchetypeShareImage, renderArchetypeMatrixShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
-import { casterNotesPath } from '../lib/streamOverlay'
 import { buildCardIndex } from '../lib/cardAnalysis'
-import {
-  fetchEventDetails, getTournamentStructure, fetchAllStandings, fetchAllRoundMatches,
-  fetchAllRegistrations, fetchDeck, mapWithConcurrency, matchResultForPlayer,
-  formatTiebreakers, liveStandings,
-} from '../lib/tournamentApi'
+import { fetchEventDetails, fetchAllStandings, fetchAllRoundMatches, fetchAllRegistrations, fetchDeck, mapWithConcurrency } from '../lib/tournamentApi'
+import { getTournamentStructure, rphEventUrl } from '../lib/tournamentStructure'
+import { latestRound, liveStandings, matchPlayerIds, recordLookup, roundProgress, splitByPhase } from '../lib/tournamentStandings'
 import { fetchStats } from '../lib/duelsApi'
 import { VALID_INKS } from '../lib/inkColors'
-import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, swissRecords, deckSummary, withDeckInks, deckField, deckEntries, hasInks, WORLDS_TOP_CUT, cutLine, deckArchetypes, archetypeField, archetypeMatrix, hasFinishedRound } from '../lib/worldsHub'
+import { WORLDS_EVENT_ID, WORLDS_FORMATS, WORLDS_PHOTO_IDS, deckSummary, withDeckInks, hasInks, WORLDS_TOP_CUT, cutLine, deckArchetypes, archetypeField, archetypeMatrix, hasFinishedRound } from '../lib/worldsHub'
+import { deckInksById, formatOfMatch, pairingMatches as inkedPairings, worldsNotesPath } from '../lib/worldsMatches'
 import { finalResult, withTopCut } from '../lib/bracket'
 import { ChampionBanner } from '../components/ChampionBanner'
 import { CutForecast } from '../components/CutOutlook'
 import { MyStanding } from '../components/MyStanding'
 import { ProjectedBracket } from '../components/ProjectedBracket'
 import { TeamsTab } from '../components/TeamsTab'
-import { DeckView, DecklistsTab, TopCardsTab, GroupBySwitch } from '../components/DeckTabs'
-
-const RPH_URL = `https://tcg.ravensburgerplay.com/events/${WORLDS_EVENT_ID}`
-// Tiebreaker column heads; formatTiebreakers() gives the full names (titles).
-const TIEBREAKER_ABBR = { opponent_match_win_percentage: 'OMW', game_win_percentage: 'GW', opponent_game_win_percentage: 'OGW' }
-const record = ({ wins, losses, draws }) => `${wins}-${losses}${draws ? `-${draws}` : ''}`
-const pct = (n, d) => (d ? `${((n / d) * 100).toFixed(0)}%` : '—')
+import { DecklistsTab, TopCardsTab, GroupBySwitch } from '../components/DeckTabs'
+import { WorldsStandingsTab } from '../components/tournamentLookup/WorldsStandingsTab'
+import { ArchetypeMatrix, ArchetypeTable, DeckFieldTable } from '../components/tournamentLookup/WorldsFieldTables'
+import { PairingDecks } from '../components/tournamentLookup/WorldsPairingDecks'
 
 // Every player's submitted deck in each format: the three events'
 // registrations, then each deck_id's list.
@@ -87,380 +75,6 @@ function FormatPicker({ format, onChange }) {
   )
 }
 
-// Caster notes for a Worlds match, with both players' decks for the format that round plays.
-const worldsNotesPath = (p1, p2, match, decks, recordOf) => {
-  const byId = decks.byFormat[WORLDS_FORMATS.find((f) => f.phases.includes(match.phase_name)).key]
-  return casterNotesPath(p1, p2, recordOf, 'Disney Lorcana World Championship 2026', WORLDS_EVENT_ID,
-    [p1, p2].map((r) => byId.get(String(r.player.id))?.id))
-}
-
-function Tile({ label, children }) {
-  return (
-    <div className="bg-white border border-gray-200 rounded-lg px-4 py-3 min-w-[8rem]">
-      <div className="text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</div>
-      <div className="mt-1 flex items-center gap-2 text-2xl font-display text-gray-900">{children}</div>
-    </div>
-  )
-}
-
-// A deep-linked player's row scrolls into view once, on the first load.
-let scrolledToPlayer = false
-const scrollToOnce = (el) => {
-  if (el && !scrolledToPlayer) {
-    scrolledToPlayer = true
-    el.scrollIntoView({ block: 'start' })
-  }
-}
-
-// A player opened from Standings: photo, rank and records, each format's deck
-// behind a tab, and their rounds.
-function PlayerPanel({ entry, total, decks, matches, cardIndex, recordOf, format, setFormat, tiebreakers }) {
-  const id = entry.player.id
-  const parts = swissRecords(matches, id)
-  const deck = decks.byFormat[format].get(String(id))
-  const rounds = matches.filter((m) => m.player_match_relationships.some((r) => r.player?.id === id))
-  const formatOf = (m) => WORLDS_FORMATS.find((f) => f.phases.includes(m.phase_name))
-  // Caster notes for one round, each side with the deck inks of that round's format.
-  const notesPath = (m) => {
-    const inks = new Map([...decks.byFormat[formatOf(m).key]].map(([pid, d]) => [pid, d.inks]))
-    const [p1, p2] = withDeckInks([m], inks)[0].player_match_relationships
-    return worldsNotesPath(p1, p2, m, decks, recordOf)
-  }
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap gap-6">
-        {WORLDS_PHOTO_IDS.has(id) && <img src={`/worlds/cards/${id}.jpg`} alt="" className="h-64 rounded-lg" />}
-        <div className="space-y-3">
-          <div>
-            <h2 className="flex items-center gap-2 font-display text-3xl uppercase tracking-wide text-gray-900">{entry.user_event_status.best_identifier}<DqBadge playerId={id} eventId={WORLDS_EVENT_ID} className="font-sans" /></h2>
-            <div className="text-gray-500">
-              Play Hub: {entry.player.best_identifier} ·{' '}
-              <Link to={`/results/players/${id}`} className="text-forge-ink hover:underline">Player page: past events →</Link>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Tile label="Rank">{entry.rank ?? '—'}<span className="text-base text-gray-400">/ {total}</span></Tile>
-            <Tile label="Record">{entry.match_record}</Tile>
-            <Tile label="Points">{entry.match_points}</Tile>
-            {formatTiebreakers(entry, tiebreakers).ordered.map(({ key, value }) => (
-              <Tile key={key} label={TIEBREAKER_ABBR[key] ?? key}>{value}%</Tile>
-            ))}
-            {WORLDS_FORMATS.map((f) => (
-              <Tile key={f.key} label={f.label}>
-                {parts[f.key] ? record(parts[f.key]) : '0-0'}
-                <InkIcons colors={decks.byFormat[f.key].get(String(id))?.inks ?? []} size={18} />
-              </Tile>
-            ))}
-          </div>
-        </div>
-      </div>
-      {rounds.length > 0 && (
-        <table className="text-sm">
-          <tbody>
-            {rounds.map((m) => {
-              const r = matchResultForPlayer(m, id)
-              const opp = m.player_match_relationships.find((rel) => rel.player && rel.player.id !== id)
-              return (
-                <tr key={m.id}>
-                  <td className="pr-4 text-gray-500">R{m.round_number}</td>
-                  <td className="pr-4 text-gray-500">{formatOf(m).label}</td>
-                  <td className={`pr-4 font-semibold ${r.result === 'WIN' ? 'text-green-700' : r.result === 'LOSS' ? 'text-red-600' : 'text-gray-600'}`}>{r.result} {r.score}</td>
-                  <td className="pr-4 text-gray-900">
-                    vs {opp ? <Link to={`/results/players/${opp.player.id}`} className="hover:underline">{r.opponent}</Link> : r.opponent}
-                  </td>
-                  <td>{opp && <Link to={notesPath(m)} className="text-forge-ink hover:underline">Notes ↗</Link>}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      )}
-      <div>
-        <Tabs className="mb-4">
-          {WORLDS_FORMATS.map((f) => (
-            <Tab key={f.key} active={format === f.key} onClick={() => setFormat(f.key)}>
-              <InkIcons colors={decks.byFormat[f.key].get(String(id))?.inks ?? []} size={16} /> {f.label}
-            </Tab>
-          ))}
-        </Tabs>
-        {deck ? <DeckView key={format} deck={deck} cardIndex={cardIndex} /> : <p className="text-sm text-gray-500">No deck submitted.</p>}
-      </div>
-    </div>
-  )
-}
-
-function StandingsTab({ rows, decks, matches, cardIndex, open, setOpen, format, setFormat, search, onSearchChange, inks, onInksChange, tiebreakers, cut, liveRound }) {
-  const tiebreakerCols = formatTiebreakers({}, tiebreakers).ordered
-  const term = search.trim().toLowerCase()
-  // The ink filter looks at the constructed decks only: Super Sealed decks run three inks or more.
-  const shown = rows.filter((entry) =>
-    (!term || [entry.user_event_status.best_identifier, entry.player.best_identifier].some((n) => n?.toLowerCase().includes(term))) &&
-    (!inks.length || ['core', 'infinity'].some((f) => hasInks(decks.byFormat[f].get(String(entry.player.id)), inks))))
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <Input type="search" value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search players" className="max-w-xs" />
-        <InkToggles inks={inks} onChange={onInksChange} />
-        <span className="text-xs text-gray-500">Filters by Core and Infinity decks</span>
-      </div>
-      {liveRound && (
-        <p className="text-sm text-forge-ink">
-          Live: {liveRound.reported} of {liveRound.total} round {liveRound.round} results in. Points, tiebreakers and ranks are recalculated from them; Play Hub publishes its standings when the round ends.
-        </p>
-      )}
-      <div className="border border-gray-200 rounded-lg overflow-x-auto">
-        <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2 min-w-[640px]">
-          <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-            <tr>
-              <th className="text-left px-4 py-2">#</th>
-              <th className="text-left px-4 py-2">Player</th>
-              <th className="text-right px-4 py-2">Record</th>
-              <th className="text-right px-4 py-2">Pts</th>
-              <th className="text-right px-4 py-2 whitespace-nowrap" title={tiebreakerCols.map(({ label }) => label).join(' / ')}>{tiebreakerCols.map(({ key }) => TIEBREAKER_ABBR[key] ?? key).join(' / ')}</th>
-              {WORLDS_FORMATS.map((f) => <th key={f.key} className="text-left px-4 py-2" title={`Deck inks and record in the ${f.label} Swiss rounds`}>{f.label}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((entry) => {
-              const id = entry.player.id
-              const parts = swissRecords(matches, id)
-              return (
-                <Fragment key={id}>
-                  <tr ref={open === id ? scrollToOnce : undefined} className="border-t border-gray-100 cursor-pointer hover:bg-gray-50" onClick={() => setOpen(open === id ? null : id)}>
-                    <td className="px-4 py-2.5 font-mono text-gray-700">{entry.rank ?? '—'}</td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex items-center gap-3">
-                        {WORLDS_PHOTO_IDS.has(id)
-                          ? <img src={`/worlds/photos/${id}.jpg`} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-                          : <div className="h-10 w-10 shrink-0 rounded-full bg-gray-100" />}
-                        <div>
-                          <div className="flex items-center gap-2 font-medium text-gray-900">{entry.user_event_status.best_identifier}<DqBadge playerId={id} eventId={WORLDS_EVENT_ID} /></div>
-                          <div className="text-xs text-gray-400">{entry.player.best_identifier}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_record}</td>
-                    <td className="px-4 py-2.5 text-right font-mono text-gray-900">{entry.match_points}</td>
-                    <td className="px-4 py-2.5 text-right font-mono text-gray-600 whitespace-nowrap">{formatTiebreakers(entry, tiebreakers).ordered.map(({ value }) => value).join(' / ')}</td>
-                    {WORLDS_FORMATS.map((f) => (
-                      <td key={f.key} className="px-4 py-2.5">
-                        <div className="flex items-center gap-3">
-                          <InkIcons colors={decks.byFormat[f.key].get(String(id))?.inks ?? []} size={18} />
-                          {parts[f.key] && <span className="font-mono text-gray-700">{record(parts[f.key])}</span>}
-                        </div>
-                      </td>
-                    ))}
-                  </tr>
-                  {open === id && (
-                    <tr className="bg-gray-50">
-                      <td colSpan={5 + WORLDS_FORMATS.length} className="px-4 py-4">
-                        <PlayerPanel entry={entry} total={rows.length} decks={decks} matches={matches} cardIndex={cardIndex} format={format} setFormat={setFormat} tiebreakers={tiebreakers}
-                          recordOf={(pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? ''} />
-                      </td>
-                    </tr>
-                  )}
-                  {entry.rank === WORLDS_TOP_CUT && (
-                    <tr className="border-t-2 border-forge">
-                      <td colSpan={5 + WORLDS_FORMATS.length} className="px-4 py-1.5 text-xs font-display uppercase tracking-wide text-forge-ink">
-                        Top {WORLDS_TOP_CUT} cut{cut && <>
-                          {' · projected from live standings: '}
-                          {[cut.safe && `${cut.safe} is safe`, cut.bubble && `${cut.bubble} goes to tiebreakers (about ${cut.spots} of ${cut.players})`].filter(Boolean).join(', ')}
-                        </>}
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              )
-            })}
-            {!shown.length && <tr><td colSpan={5 + WORLDS_FORMATS.length} className="px-4 py-6 text-center text-gray-500">No player matches.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  )
-}
-
-// The field from the decklists alone, before the format's first round.
-function DeckFieldTable({ decks, structure }) {
-  const rows = deckField(decks)
-  return (
-    <div className="space-y-3">
-      <div className="border border-gray-200 rounded-lg overflow-hidden">
-        <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
-          <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-            <tr>
-              <th className="text-left px-4 py-2">Inks</th>
-              <th className="text-right px-4 py-2">Players</th>
-              <th className="text-right px-4 py-2">Share</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.key} className="border-t border-gray-100">
-                <td className="px-4 py-2.5">
-                  <span className="inline-flex items-center gap-2">
-                    <InkIcons colors={r.inks} size={26} pair />
-                    <span className="max-sm:hidden capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
-                  </span>
-                </td>
-                <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.players}</td>
-                <td className="px-4 py-2.5 text-right font-mono text-gray-600">{pct(r.players, decks.length)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="px-4 py-2 text-xs text-gray-500 border-t border-gray-100">
-          From the {decks.length} submitted decklists. Records and win rates appear once this format's first round is reported.
-        </p>
-      </div>
-      <ShareDownloadLink render={(video) => renderDeckFieldShareImage({ rows, structure, video })} filename={shareFilename(structure, `${structure.gameplayFormat.toLowerCase().replace(/ /g, '-')}-field`)} />
-    </div>
-  )
-}
-
-// Both players' decks for the format a pairing's round plays, side by side.
-function PairingDecks({ players, format, decks, archetypes, names, cardIndex }) {
-  return (
-    <div className="grid gap-6 xl:grid-cols-2">
-      {players.map((p) => {
-        const id = String(p.player.id)
-        const deck = decks.byFormat[format].get(id)
-        return (
-          <div key={id}>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-              <div>
-                <Link to={`?player=${id}&format=${format}`} className="font-medium text-gray-900 hover:text-forge-ink">{names.get(id) ?? p.user_event_status.best_identifier}</Link>
-                {archetypes?.[format]?.get(id) && <div className="text-xs text-gray-500">{archetypes[format].get(id)}</div>}
-              </div>
-              {deck && <DeckActions entries={deckEntries(deck, cardIndex)} />}
-            </div>
-            {deck ? <CardGrid entries={deckEntries(deck, cardIndex)} small /> : <p className="text-sm text-gray-500">No decklist submitted.</p>}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-// The format's decks by duels.ink archetype (Deck Doctor's match: at least
-// half the list shared with the archetype's average build), with each
-// archetype's record against the others.
-function ArchetypeTable({ rows, total, structure, showWinRate }) {
-  return (
-    <div className="space-y-3">
-    <div className="border border-gray-200 rounded-lg overflow-x-auto">
-      <table className="w-full text-sm max-sm:[&_:is(th,td)]:px-2">
-        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-          <tr>
-            <th className="text-left px-4 py-2">Archetype</th>
-            <th className="text-right px-4 py-2">Players</th>
-            <th className="text-right px-4 py-2">Share</th>
-            <th className="text-right px-4 py-2" title="Finished matches against other archetypes (mirrors left out)">Record</th>
-            <th className="text-right px-4 py-2">Win %</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key} className="border-t border-gray-100">
-              <td className="px-4 py-2.5">
-                <span className="inline-flex items-center gap-2">
-                  <InkIcons colors={r.inks} size={26} pair />
-                  {r.name
-                    ? <span className="text-gray-900 font-medium">{r.name}</span>
-                    : <span className="text-gray-500"><span className="capitalize">{r.inks.join('/')}</span>, no archetype</span>}
-                </span>
-              </td>
-              <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.players}</td>
-              <td className="px-4 py-2.5 text-right font-mono text-gray-600">{pct(r.players, total)}</td>
-              <td className="px-4 py-2.5 text-right font-mono text-gray-700">{r.wins + r.losses + r.draws ? `${r.wins}-${r.losses}-${r.draws}` : '—'}</td>
-              <td className="px-4 py-2.5 text-right font-mono text-gray-900">{showWinRate && r.wins + r.losses ? pct(r.wins, r.wins + r.losses) : '—'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="px-4 py-2 text-xs text-gray-500 border-t border-gray-100">
-        Each decklist matched to duels.ink's named archetypes by overlap with the archetype's average build; under 50% overlap is no archetype.
-        {!showWinRate && ' Win % shows once a round of this format is complete.'}
-      </p>
-    </div>
-      <ShareDownloadLink render={(video) => renderArchetypeShareImage({ rows, structure, showWinRate, video })} filename={shareFilename(structure, `${structure.gameplayFormat.toLowerCase().replace(/ /g, '-')}-archetypes`)} />
-    </div>
-  )
-}
-
-// Row archetype's record against each column archetype, the column names
-// rotated to run upward; win rates (draws left out) once a round is complete.
-function ArchetypeMatrix({ rows, cells, showWinRate, structure }) {
-  const label = (r) => r.name ?? `${r.inks.join('/')}, no archetype`
-  return (
-    <div className="space-y-2">
-      <div className="overflow-x-auto border border-gray-200 rounded-lg">
-        <table className="text-xs border-separate border-spacing-0.5">
-          <thead>
-            <tr>
-              <th className="px-2 py-1 text-left align-bottom text-gray-500 font-normal">Archetype</th>
-              <th className="px-2 py-1 text-right align-bottom text-gray-500 font-normal">Win %</th>
-              <th className="px-2 py-1 pr-4 text-right align-bottom text-gray-500 font-normal">Record</th>
-              {rows.map((c) => (
-                <th key={c.key} className="px-1 pt-2 pb-1 align-bottom font-normal">
-                  <div className="flex flex-col items-center gap-1.5">
-                    {/* Rotated a quarter turn left, so the name reads upward. */}
-                    <span className={`[writing-mode:vertical-rl] rotate-180 whitespace-nowrap ${c.name ? 'text-gray-900 font-medium' : 'text-gray-500'}`}>{label(c)}</span>
-                    <InkIcons colors={c.inks} size={22} pair className="justify-center" />
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.key}>
-                <th className="px-2 py-1 text-left font-normal whitespace-nowrap">
-                  <span className="inline-flex items-center gap-1.5">
-                    <InkIcons colors={row.inks} size={24} pair />
-                    <span className={row.name ? 'text-gray-900 font-medium' : 'text-gray-500'}>{label(row)}</span>
-                    <span className="font-mono text-gray-400">{row.players}</span>
-                  </span>
-                </th>
-                <td className="px-2 py-1 text-right font-mono font-semibold text-gray-900">{showWinRate && row.wins + row.losses ? pct(row.wins, row.wins + row.losses) : '—'}</td>
-                <td className="px-2 py-1 pr-4 text-right font-mono text-gray-600 whitespace-nowrap">{record(row)}</td>
-                {rows.map((col) => {
-                  const rec = cells.get(`${row.key}|${col.key}`)
-                  const mirror = row.key === col.key
-                  const decided = rec && rec.wins + rec.losses
-                  const wr = decided ? (rec.wins / decided) * 100 : null
-                  const showPct = !mirror && showWinRate && wr != null
-                  return (
-                    <td
-                      key={col.key}
-                      title={rec ? `${label(row)} vs ${label(col)}: ${record(rec)}` : undefined}
-                      className={`w-14 h-10 text-center rounded ${!rec ? 'bg-gray-50' : mirror || !showWinRate || wr == null ? 'bg-gray-100' : winrateCellColor(wr)}`}
-                    >
-                      {rec && (
-                        <>
-                          <div className="font-mono font-semibold text-gray-900">{mirror ? '—' : showPct ? `${Math.round(wr)}%` : record(rec)}</div>
-                          <div className="text-xs text-gray-500 font-mono">{showPct ? record(rec) : rec.wins + rec.losses + rec.draws}</div>
-                        </>
-                      )}
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="text-xs text-gray-500">
-        Each cell is the row archetype's win rate against the column archetype with its record below (before win rates show, the record with the number of finished matches below); the diagonal counts mirrors. Win % and Record are each archetype's matches against the others (mirrors left out). {showWinRate ? 'Win rates leave draws out. Small samples swing hard.' : 'Win rates show once a round of this format is complete.'}
-      </p>
-      <ShareDownloadLink render={(video) => renderArchetypeMatrixShareImage({ rows, cells, structure, showWinRate, video })} filename={shareFilename(structure, `${structure.gameplayFormat.toLowerCase().replace(/ /g, '-')}-archetype-matchups`)} />
-    </div>
-  )
-}
-
-// Before the Top 8 is paired: the quarterfinals the live standings would give.
-// Play Hub seeds 1v8, 2v7, 3v6, 4v5 and meets the 1v8 winner with the 4v5
-// winner (checked on three finished Top 8s). Dropped players can't make it.
 const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['bracket', 'Bracket'], ['meta', 'Metagame'], ['matrix', 'Matchups'], ['conversion', 'Conversion'], ['cards', 'Top Cards'], ['decks', 'Decklists'], ['teams', 'Teams']]
 
 export function WorldsHubPage() {
@@ -512,57 +126,36 @@ export function WorldsHubPage() {
   const refresh = useCallback(() => loadLive().then(setLive).catch((e) => setError(e.message)), [])
   useEffect(() => { refresh() }, [refresh])
   const liveStatus = useTournamentLiveUpdates(WORLDS_EVENT_ID, refresh)
-  // Like Tournament Lookup: the Play Hub's Pusher channel doesn't push match
-  // results, so refetch when the tab comes back into view and every 60s
-  // while it's visible.
-  useEffect(() => {
-    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
-    document.addEventListener('visibilitychange', onVisible)
-    const id = setInterval(onVisible, 60000)
-    return () => {
-      document.removeEventListener('visibilitychange', onVisible)
-      clearInterval(id)
-    }
-  }, [refresh])
+  useRefreshWhileVisible(WORLDS_EVENT_ID, refresh)
 
   const fmt = WORLDS_FORMATS.find((f) => f.key === format)
   const formatDecks = decks?.byFormat[format]
-  const inksById = useMemo(() => new Map([...(formatDecks ?? [])].map(([id, d]) => [id, d.inks])), [formatDecks])
+  const inksById = useMemo(() => deckInksById(formatDecks ?? []), [formatDecks])
   const inkedMatches = useMemo(() => (live ? withDeckInks(live.matches, inksById) : []), [live, inksById])
   // The share images read their format label and footer URL from the
   // structure; the main event's format is Core.
   const fmtStructure = useMemo(() => live && { ...live.structure, gameplayFormat: fmt.label, shareUrl: 'inkbornforge.com/worlds' }, [live, fmt])
   const formatMatches = useMemo(() => inkedMatches.filter((m) => fmt.phases.includes(m.phase_name)), [inkedMatches, fmt])
+  const { swiss: swissMatches, bracket: bracketMatches } = useMemo(
+    () => (live ? splitByPhase(live.matches, live.structure.eliminationPhaseNames) : { swiss: [], bracket: [] }), [live])
   // The Top 8: whoever plays in the bracket, once it is paired.
-  const top8Ids = useMemo(() => {
-    const bracket = live?.matches.filter((m) => live.structure.eliminationPhaseNames.includes(m.phase_name)) ?? []
-    return bracket.length ? new Set(bracket.flatMap((m) => m.player_match_relationships.map((r) => String(r.player?.id)))) : null
-  }, [live])
+  const top8Ids = useMemo(() => (bracketMatches.length ? matchPlayerIds(bracketMatches) : null), [bracketMatches])
   const names = useMemo(() => new Map((decks?.roster ?? []).map((e) => [String(e.player.id), e.user_event_status.best_identifier])), [decks])
 
   // Standings rebuilt from every reported Swiss match (liveStandings()), so a
   // round in progress shows before Play Hub publishes it; identical to Play
   // Hub's once it does. `liveRound` says how much of the newer round is in.
-  const swissMatches = useMemo(() => live?.matches.filter((m) => !live.structure.eliminationPhaseNames.includes(m.phase_name)) ?? [], [live])
   const liveRows = useMemo(() => live?.standings && liveStandings(live.standings, swissMatches), [live, swissMatches])
   const liveRound = useMemo(() => {
-    const round = Math.max(0, ...swissMatches.map((m) => m.round_number))
-    if (!liveRows || round <= live.structure.currentRoundNumber) return null
-    const inRound = swissMatches.filter((m) => m.round_number === round)
-    const reported = inRound.filter((m) => matchResultForPlayer(m, m.player_match_relationships[0].player.id).result !== 'IN PROGRESS').length
-    return { round, reported, total: inRound.length }
+    const round = latestRound(swissMatches)
+    return liveRows && round > live.structure.currentRoundNumber ? roundProgress(swissMatches, round) : null
   }, [swissMatches, liveRows, live])
   // Final standings: the Top 8 by how far each got in the bracket, then Swiss.
-  const rows = useMemo(() => (liveRows
-    ? withTopCut(liveRows, live.matches.filter((m) => live.structure.eliminationPhaseNames.includes(m.phase_name)))
-    : decks?.roster ?? []), [liveRows, live, decks])
+  const rows = useMemo(() => (liveRows ? withTopCut(liveRows, bracketMatches) : decks?.roster ?? []), [liveRows, bracketMatches, decks])
   // Every match with each player's inks for the format its phase plays.
-  const pairingMatches = useMemo(() => (live && decks ? WORLDS_FORMATS.flatMap((f) => withDeckInks(
-    live.matches.filter((m) => f.phases.includes(m.phase_name)),
-    new Map([...decks.byFormat[f.key]].map(([id, d]) => [id, d.inks])),
-  )) : []), [live, decks])
+  const pairingMatches = useMemo(() => (live && decks ? inkedPairings(live.matches, decks.byFormat) : []), [live, decks])
   const badges = usePairingBadges()
-  const notesPathFor = (p1, p2, match) => worldsNotesPath(p1, p2, match, decks, (pid) => rows.find((e) => String(e.player.id) === String(pid))?.match_record ?? '')
+  const notesPathFor = (p1, p2, match) => worldsNotesPath(p1, p2, match, decks.byFormat, recordLookup(rows))
   const cutsDecided = live?.structure.cuts.some((c) => c.fromRoundId)
   const champion = useMemo(() => live && finalResult(live.matches, live.structure.eliminationPhaseNames), [live])
   const progress = champion ? 'Final results' : live?.structure.activePhaseType === 'RANKED_SINGLE_ELIMINATION' ? 'Top 8'
@@ -573,7 +166,7 @@ export function WorldsHubPage() {
       <PageHeader
         title="Worlds 2026 Hub"
         description={<>Disney Lorcana World Championship: live standings, every player's Core, Infinity and Super Sealed decklist, and the meta by format. {progress}{liveStatus === 'connected' && ' · Live'}.</>}
-        actions={<Button href={RPH_URL}>Play Hub ↗</Button>}
+        actions={<Button href={rphEventUrl(WORLDS_EVENT_ID)}>Play Hub ↗</Button>}
       />
       {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
       {champion && decks && (
@@ -603,12 +196,12 @@ export function WorldsHubPage() {
             <div className="space-y-6">
               <InkToggles inks={inkFilter} onChange={setInkFilter} />
               <MatchesTab allMatches={inkFilter.length ? pairingMatches.filter((m) => {
-                const byId = decks.byFormat[WORLDS_FORMATS.find((f) => f.phases.includes(m.phase_name)).key]
+                const byId = decks.byFormat[formatOfMatch(m).key]
                 return m.player_match_relationships.some((r) => hasInks(byId.get(String(r.player?.id)), inkFilter))
               }) : pairingMatches} matchesLoading={false} favorites={{}} team={{}} badges={badges}
                 searchTerm={searchTerm} onSearchChange={setSearchTerm} currentEventId={WORLDS_EVENT_ID} notesPathFor={notesPathFor}
                 renderMatchDetail={(match, p1, p2) => (
-                  <PairingDecks players={[p1, p2]} format={WORLDS_FORMATS.find((f) => f.phases.includes(match.phase_name)).key}
+                  <PairingDecks players={[p1, p2]} format={formatOfMatch(match).key}
                     decks={decks} archetypes={archetypes} names={names} cardIndex={cardIndex} />
                 )} />
             </div>
@@ -617,7 +210,7 @@ export function WorldsHubPage() {
             ? <EliminationBracket allMatches={pairingMatches} phaseNames={live.structure.eliminationPhaseNames} notesPathFor={notesPathFor} badges={badges} favorites={{}} team={{}} currentEventId={WORLDS_EVENT_ID} />
             : <ProjectedBracket rows={rows} inksOf={(id) => decks.byFormat.core.get(String(id))?.inks ?? []} hrefOf={(id) => `/worlds?player=${id}`}
               note="Inks are the Core decks the Top 8 plays." />)}
-          {tab === 'standings' && <StandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex}
+          {tab === 'standings' && <WorldsStandingsTab rows={rows} decks={decks} matches={live.matches} cardIndex={cardIndex}
             open={openPlayer} setOpen={setOpenPlayer} format={format} setFormat={setFormat} search={playerSearch} onSearchChange={setPlayerSearch} inks={inkFilter} onInksChange={setInkFilter}
             tiebreakers={live.structure.tiebreakers}
             liveRound={liveRound}

@@ -1,21 +1,19 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { renderMetaShareImage, renderMatchupShareImage, renderBestOfShareImage, renderConversionShareImage, shareFilename } from '../lib/tournamentLookupShareImage'
+import { renderMetaShareImage, renderMatchupShareImage, renderBestOfShareImage, renderConversionShareImage } from '../lib/tournamentLookupShareImage'
+import { shareFilename } from '../lib/tournamentShareParts'
 import { ShareDownloadLink } from './ShareDownloadLink'
 import { InkIcons } from './InkIcons'
+import { InkPairLabel, MatrixCell } from './tournamentLookup/InkPairParts'
 import { inkPairMeta, ratingAdjustedPairs, inkPairMatrix, winRate, bestOfRows, bestRankByPair, playerInks, cutQualifiers, conversionFunnel } from '../lib/tournamentInks'
 import { fetchAllStandings } from '../lib/tournamentApi'
-import { ordinal } from '../lib/resultsArchive'
+import { formatRecord, ordinal } from '../lib/resultsArchive'
 import { winrateCellColor, winrateTextColor } from '../lib/statColors'
 
 const pct = (v) => (v == null ? '—' : `${v.toFixed(1)}%`)
-const record = ({ wins, losses, draws }) => `${wins}-${losses}${draws ? `-${draws}` : ''}`
 // Lift: a pair's conversion over the field's (1.25× = 25% better).
 const liftText = (lift) => (lift == null ? '—' : `${lift.toFixed(2)}×`)
 const liftColor = (lift) => (lift == null ? 'text-gray-400' : lift >= 1.1 ? 'text-green-700 font-semibold' : lift <= 0.9 ? 'text-red-600' : 'text-gray-700')
 
-// Conversion through each of the event's cuts that has been decided (a DLC's
-// Day 2 at 18 points, then its Top 8), from the standings of the round that
-// decided it.
 // The event's decided cuts, each as { label, ids } (the players who made it),
 // from the standings of the round that decided it. Fetched once per set of
 // deciding rounds, so live refreshes don't refetch. `stages` is null while
@@ -111,12 +109,7 @@ export function ConversionTable({ allMatches, structure, stages, cutNote }) {
             <tbody>
               {funnel.rows.map((r) => (
                 <tr key={r.key} className="border-t border-gray-100">
-                  <td className="px-4 py-2.5">
-                    <span className="inline-flex items-center gap-2">
-                      <InkIcons colors={r.inks} size={26} pair />
-                      <span className="max-sm:hidden capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
-                    </span>
-                  </td>
+                  <td className="px-4 py-2.5"><InkPairLabel inks={r.inks} /></td>
                   <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.players}</td>
                   {r.stages.map((st, k) => (
                     <Fragment key={labels[k]}>
@@ -200,12 +193,7 @@ export function InkMetaTab({ allMatches, structure, standings, stages: givenStag
             <tbody>
               {rows.map((r) => (
                 <tr key={r.key} className="border-t border-gray-100">
-                  <td className="px-4 py-2.5">
-                    <span className="inline-flex items-center gap-2">
-                      <InkIcons colors={r.inks} size={26} pair />
-                      <span className="max-sm:hidden capitalize text-gray-900 font-medium">{r.inks.join(' / ')}</span>
-                    </span>
-                  </td>
+                  <td className="px-4 py-2.5"><InkPairLabel inks={r.inks} /></td>
                   <td className="px-4 py-2.5 text-right font-mono text-gray-900">{r.players}</td>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2">
@@ -215,7 +203,7 @@ export function InkMetaTab({ allMatches, structure, standings, stages: givenStag
                       <span className="text-xs font-mono text-gray-600 sm:w-12 text-right">{pct(r.share)}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-gray-600 whitespace-nowrap">{record(r)}</td>
+                  <td className="px-4 py-2.5 text-right font-mono text-gray-600 whitespace-nowrap">{formatRecord(r)}</td>
                   <td className={`px-4 py-2.5 text-right font-mono ${winrateTextColor(r.winRate)}`}>{pct(r.winRate)}</td>
                   {adjusted && <AdjustedCell stats={adjusted.get(r.key)} />}
                   {firstCut && (
@@ -272,28 +260,21 @@ export function InkMatrixTab({ allMatches, structure, standings }) {
                   </span>
                 </th>
                 <td className={`px-2 py-1 text-right font-mono font-semibold ${winrateTextColor(row.winRate)}`}>{pct(row.winRate)}</td>
-                <td className="max-sm:hidden px-2 py-1 text-right font-mono text-gray-600 whitespace-nowrap">{record(row)}</td>
+                <td className="max-sm:hidden px-2 py-1 text-right font-mono text-gray-600 whitespace-nowrap">{formatRecord(row)}</td>
                 {standings && <td className="max-sm:hidden px-2 py-1 pr-4 text-right font-mono text-gray-700">{bestRank.has(row.key) ? `#${bestRank.get(row.key)}` : '—'}</td>}
                 {pairs.map((col) => {
                   const rec = cells.get(`${row.key}|${col.key}`)
+                  if (!rec) return <MatrixCell key={col.key} tone="bg-gray-50" />
                   const mirror = row.key === col.key
-                  const wr = rec && winRate(rec)
-                  const n = rec ? rec.wins + rec.losses + rec.draws : 0
+                  const wr = winRate(rec)
                   return (
-                    <td
+                    <MatrixCell
                       key={col.key}
-                      title={rec ? `${row.inks.join('/')} vs ${col.inks.join('/')}: ${record(rec)}` : undefined}
-                      className={`w-14 h-10 text-center rounded ${
-                        !rec ? 'bg-gray-50' : mirror ? 'bg-gray-100' : winrateCellColor(wr)
-                      }`}
-                    >
-                      {rec && (
-                        <>
-                          <div className="font-mono font-semibold text-gray-900">{mirror ? '—' : `${Math.round(wr)}%`}</div>
-                          <div className="text-xs text-gray-500 font-mono">{mirror ? n : record(rec)}</div>
-                        </>
-                      )}
-                    </td>
+                      title={`${row.inks.join('/')} vs ${col.inks.join('/')}: ${formatRecord(rec)}`}
+                      tone={mirror ? 'bg-gray-100' : winrateCellColor(wr)}
+                      top={mirror ? '—' : `${Math.round(wr)}%`}
+                      bottom={mirror ? rec.wins + rec.losses + rec.draws : formatRecord(rec)}
+                    />
                   )
                 })}
               </tr>

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { inksOfRelationship, playerInks, inkPairMeta, ratingAdjustedPairs, inkPairMatrix, inkPairCountLines, cutQualifiers, conversionFunnel, bestOfLeaders, bestOfRows, bestRankByPair, INK_PAIRS } from '../tournamentInks'
-import { metaSlices } from '../streamOverlay'
+import { metaSlices } from '../streamMeta'
 
 const rel = (id, inks, order = 1) => ({
   player_order: order,

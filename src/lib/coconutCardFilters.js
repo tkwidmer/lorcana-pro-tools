@@ -1,4 +1,50 @@
+import { isCardInkLegal } from './coconutFormat'
 import { VALID_INKS, resolveColors } from './inkColors'
+
+export const TYPE_ORDER = ['Character', 'Action', 'Song', 'Item', 'Location']
+export const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Super Rare', 'Legendary', 'Enchanted']
+
+export const SORT_OPTIONS = [
+  { value: 'set-number', label: 'Set # / Card #' },
+  { value: 'cost-asc', label: 'Cost: Low to High' },
+  { value: 'cost-desc', label: 'Cost: High to Low' },
+  { value: 'ink', label: 'Ink Color' },
+  { value: 'name-asc', label: 'Name: A to Z' },
+  { value: 'name-desc', label: 'Name: Z to A' },
+]
+
+export const EMPTY_FILTERS = {
+  query: '',
+  inks: [],
+  types: [],
+  inkable: 'any',
+  costBuckets: [],
+  strengthBuckets: [],
+  willpowerBuckets: [],
+  loreBuckets: [],
+  sets: [],
+  rarities: [],
+  keywords: [],
+  classifications: [],
+  franchises: [],
+}
+
+// The filters set in the Filters modal (everything but the search box and the
+// ink and type chips), counted one per group.
+const MODAL_LIST_FILTERS = ['costBuckets', 'strengthBuckets', 'willpowerBuckets', 'loreBuckets', 'sets', 'rarities', 'keywords', 'classifications', 'franchises']
+
+export function countModalFilters(filters) {
+  let n = 0
+  if (filters.inkable !== 'any') n++
+  for (const k of MODAL_LIST_FILTERS) {
+    if (filters[k].length) n++
+  }
+  return n
+}
+
+export function toggleValue(list, value) {
+  return list.includes(value) ? list.filter(v => v !== value) : [...list, value]
+}
 
 // Not all of these appear as a distinct `keywordAbilities` field across every
 // LorcanaJSON card — falling back to matching the leading word of each named
@@ -162,4 +208,60 @@ export function cardMatchesFilters(card, filters) {
   const q = filters.query.trim().toLowerCase()
   if (q && !(card.simpleName?.includes(q) || card.fullName?.toLowerCase().includes(q))) return false
   return true
+}
+
+// The distinct truthy values `getter` gives across the cards (a getter may
+// return an array), sorted.
+export function distinctSorted(cards, getter, compareFn) {
+  const set = new Set()
+  for (const c of cards) {
+    const value = getter(c)
+    if (Array.isArray(value)) {
+      for (const v of value) if (v) set.add(v)
+    } else if (value) {
+      set.add(value)
+    }
+  }
+  const arr = Array.from(set)
+  return compareFn ? arr.sort(compareFn) : arr.sort()
+}
+
+// The cards a deck with these locked inks may browse. Format Coconut has no
+// ties to the official Core/Infinity banlist: a card banned there (e.g. Hiram
+// Flaversham - Toymaker) is still fair game here. What needs excluding is
+// LorcanaJSON's ~66 colorless "Illumineer's Quest" solo-adventure promos:
+// they aren't real deckbuilding cards, and isCardInkLegal's "no color = always
+// legal" branch would otherwise let them into every deck regardless of locked
+// inks. A real printed card always has a resolvable color, so requiring one
+// excludes exactly those promos.
+export function browsableCards(cards, lockedInks) {
+  return cards.filter(c => c.fullName && resolveColors([c.color]).length > 0 && isCardInkLegal(c, lockedInks))
+}
+
+// The choices each filter offers for a pool of cards.
+export function filterOptions(cards) {
+  return {
+    types: TYPE_ORDER.filter(t => cards.some(c => getEffectiveType(c) === t)),
+    sets: distinctSorted(cards, c => c.setCode, compareSetCodes),
+    rarities: sortByKnownOrder(distinctSorted(cards, c => c.rarity), RARITY_ORDER),
+    keywords: distinctSorted(cards, getCardKeywords),
+    classifications: distinctSorted(cards, c => (c.subtypes ?? []).filter(s => s !== 'Song')),
+    franchises: distinctSorted(cards, c => c.story),
+  }
+}
+
+// The cards matching the filters, one per full name (its first matching
+// printing in the pool), sorted.
+export function browseResults(cards, filters, sortBy) {
+  const seen = new Set()
+  const out = []
+  for (const c of cards) {
+    const key = c.fullName.toLowerCase()
+    if (seen.has(key)) continue
+    if (!cardMatchesFilters(c, filters)) continue
+    seen.add(key)
+    out.push(c)
+  }
+  out.sort((a, b) => compareCards(a, b, sortBy))
+  return out
 }

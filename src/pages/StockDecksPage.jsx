@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { fetchEraStats } from '../lib/duelsApi'
 import { useCards } from '../hooks/useCards'
 import { buildCardIdToCard } from '../lib/cardIdResolver'
-import { STOCK_DECK_FOLDERS, buildStockDecks } from '../lib/stockDecks'
+import { STOCK_DECK_FOLDERS, buildStockDecks, stockDeckEntries } from '../lib/stockDecks'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Tabs, Tab } from '../components/ui/Tabs'
 import { InkIcons } from '../components/InkIcons'
@@ -12,10 +12,6 @@ import { DeckListCard } from '../components/DeckListCard'
 const capitalize = s => s[0].toUpperCase() + s.slice(1)
 
 function StockDeck({ deck, cardById }) {
-  const entries = deck.cards.map(({ cardId, count }) => {
-    const card = cardById[cardId] ?? null
-    return { key: cardId, count, card, name: card ? card.fullName ?? card.name : cardId }
-  })
   // Phones list each archetype as a header row that opens its list on tap;
   // from `sm` up the list is always shown.
   const [open, setOpen] = useState(false)
@@ -32,15 +28,15 @@ function StockDeck({ deck, cardById }) {
         <span className="text-gray-400">{open ? '−' : '+'}</span>
       </button>
       <div className={open ? 'max-sm:mt-1' : 'max-sm:hidden'}>
-    <DeckListCard
-      title={deck.name}
-      subtitle={`${deck.metaShare.toFixed(1)}% of the meta · ${deck.winRate.toFixed(1)}% win rate · ${deck.gamesPlayed.toLocaleString()} games`}
-      entries={entries}
-    >
-      {deck.totalCards !== 60 && (
-        <p className="text-xs text-gray-500 mt-3">{deck.totalCards} cards: the average build rounds to more than 60, trim to taste.</p>
-      )}
-    </DeckListCard>
+        <DeckListCard
+          title={deck.name}
+          subtitle={`${deck.metaShare.toFixed(1)}% of the meta · ${deck.winRate.toFixed(1)}% win rate · ${deck.gamesPlayed.toLocaleString()} games`}
+          entries={stockDeckEntries(deck, cardById)}
+        >
+          {deck.totalCards !== 60 && (
+            <p className="text-xs text-gray-500 mt-3">{deck.totalCards} cards: the average build rounds to more than 60, trim to taste.</p>
+          )}
+        </DeckListCard>
       </div>
     </div>
   )

@@ -2,44 +2,28 @@ import { Link } from 'react-router-dom'
 import { CardLink } from '../CardLink'
 import { fmtPp } from '../../lib/deckDoctor'
 import { signColor } from '../../lib/statColors'
+import { StatTable } from './StatTable'
 
 const pct = (x) => (x == null ? '—' : `${Math.round(x * 100)}%`)
 
 function ImpactTable({ title, rows, liftByName, cardHref }) {
   if (rows.length === 0) return null
   return (
-    <div>
-      <h3 className="font-display uppercase tracking-wide text-sm text-gray-900 mb-2">{title}</h3>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs uppercase tracking-wider text-gray-500 border-b border-gray-200">
-              <th className="py-1 pr-3 font-semibold">Card</th>
-              <th className="py-1 pr-3 font-semibold text-right">WAR</th>
-              <th className="py-1 pr-3 font-semibold text-right">Win% with</th>
-              <th className="py-1 pr-3 font-semibold text-right">Win% without</th>
-              <th className="py-1 pr-3 font-semibold text-right">Games with</th>
-              <th className="py-1 font-semibold text-right">Field lift</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((c) => {
-              const lift = liftByName.get(c.name)
-              return (
-                <tr key={c.name} className={`border-b border-gray-100 ${c.lowSample ? 'text-gray-400' : 'text-gray-900'}`}>
-                  <td className="py-1 pr-3"><CardLink name={c.name} href={cardHref(c.name)} /></td>
-                  <td className="py-1 pr-3 text-right tabular-nums">{c.war.toFixed(1)}</td>
-                  <td className="py-1 pr-3 text-right tabular-nums">{pct(c.winRateWith)}</td>
-                  <td className="py-1 pr-3 text-right tabular-nums">{pct(c.winRateWithout)}</td>
-                  <td className="py-1 pr-3 text-right tabular-nums">{c.gamesWith}</td>
-                  <td className={`py-1 text-right tabular-nums ${lift ? signColor(lift.lift) : 'text-gray-400'}`}>{lift ? fmtPp(lift.lift) : '—'}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <StatTable title={title} columns={['Card', 'WAR', 'Win% with', 'Win% without', 'Games with', 'Field lift']}>
+      {rows.map((c) => {
+        const lift = liftByName.get(c.name)
+        return (
+          <tr key={c.name} className={`border-b border-gray-100 ${c.lowSample ? 'text-gray-400' : 'text-gray-900'}`}>
+            <td className="py-1 pr-3"><CardLink name={c.name} href={cardHref(c.name)} /></td>
+            <td className="py-1 pr-3 text-right tabular-nums">{c.war.toFixed(1)}</td>
+            <td className="py-1 pr-3 text-right tabular-nums">{pct(c.winRateWith)}</td>
+            <td className="py-1 pr-3 text-right tabular-nums">{pct(c.winRateWithout)}</td>
+            <td className="py-1 pr-3 text-right tabular-nums">{c.gamesWith}</td>
+            <td className={`py-1 text-right tabular-nums ${lift ? signColor(lift.lift) : 'text-gray-400'}`}>{lift ? fmtPp(lift.lift) : '—'}</td>
+          </tr>
+        )
+      })}
+    </StatTable>
   )
 }
 

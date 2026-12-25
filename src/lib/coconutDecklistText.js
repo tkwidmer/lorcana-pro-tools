@@ -1,4 +1,5 @@
 import { COCONUT_CARDS } from './coconutCards'
+import { byCostThenName, deckEntry } from './coconutDeck'
 import { MAX_INKS } from './coconutFormat'
 import { resolveInkName, resolveColors } from './inkColors'
 
@@ -23,7 +24,7 @@ function formatInkLabel(ink) {
 }
 
 export function generateCoconutDecklistText(deck, coconutCard) {
-  const sorted = [...deck.cards].sort((a, b) => (a.cost - b.cost) || a.fullName.localeCompare(b.fullName))
+  const sorted = [...deck.cards].sort(byCostThenName)
   const lines = [
     `${COMMENT} ${FORMAT_MARKER}`,
     `${COMMENT} Deck: ${deck.name}`,
@@ -86,15 +87,7 @@ export function parseCoconutDecklist(text, cardsByFullName, getEffectiveType) {
     if (existing) {
       existing.qty += qty
     } else {
-      entriesByFullName.set(key, {
-        fullName: real.fullName,
-        name: real.name,
-        version: real.version,
-        cost: real.cost,
-        color: real.color,
-        type: getEffectiveType(real),
-        qty,
-      })
+      entriesByFullName.set(key, deckEntry(real, qty, getEffectiveType))
     }
   }
   const entries = Array.from(entriesByFullName.values())
@@ -135,4 +128,23 @@ export function parseCoconutDecklist(text, cardsByFullName, getEffectiveType) {
   inks = inks.slice(0, MAX_INKS)
 
   return { deckName, coconutCard, inks, entries, unmatchedNames }
+}
+
+// Whether a parsed list can replace the deck, and the line the import shows
+// either way.
+export function importOutcome(result) {
+  if (!result.coconutCard) {
+    return {
+      ok: false,
+      message: 'Could not identify the Coconut card. Add a "Coconut Card: <name>" line, or make sure exactly one card in the list is at 4 copies.',
+    }
+  }
+  if (result.entries.length === 0) {
+    return { ok: false, message: 'No cards in the list could be matched against the card database.' }
+  }
+  const skipped = result.unmatchedNames.length
+  return {
+    ok: true,
+    message: `Imported successfully.${skipped ? ` ${skipped} line${skipped === 1 ? '' : 's'} could not be matched and were skipped.` : ''}`,
+  }
 }

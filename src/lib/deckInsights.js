@@ -25,23 +25,9 @@ export function buildCardLookups(apiCards) {
   return { costMap, inkwellMap, roleMap, colorMap }
 }
 
-// The deck list line by line for the Format Legality table: one row per line, in the order
-// pasted, duplicates kept (parseDeckList merges and sorts them for everything else).
-export function parseLegalityEntries(text) {
-  const entries = []
-  for (const raw of text.split('\n')) {
-    const line = raw.trim()
-    if (!line) continue
-    const m = line.match(/^(\d+)x?\s+(.+)$/i)
-    if (!m) continue
-    const count = parseInt(m[1])
-    const name = m[2].trim()
-    if (!name || count < 1) continue
-    entries.push({ name, count })
-  }
-  return entries
-}
-
+// Format Legality's rows: one per card name of the parsed list (parseDeckList, which has
+// already dropped printing tags and merged repeated lines). Legality is judged by name:
+// buildCardIndex() keeps each name's most widely legal printing.
 export function legalityResults(entries, cardIndex) {
   return entries.map(entry => {
     const cardData = cardIndex.get(toSimpleName(entry.name))

@@ -4,7 +4,7 @@ import { useToolUsed } from '../hooks/useToolUsed'
 import { parseDeckList } from '../lib/parseDeckList'
 import { buildKeywordAnalysis, buildDrawEffects, buildMulliganAdvice, buildCardIndex } from '../lib/cardAnalysis'
 import {
-  buildCardLookups, parseLegalityEntries, legalityResults, buildBrickability, buildCurveProbability,
+  buildCardLookups, legalityResults, buildBrickability, buildCurveProbability,
   buildInkCurve, buildColorBalance, buildLoreDensity, buildQuestDeck, shiftLineNames,
 } from '../lib/deckInsights'
 import { loadSetting, saveSetting, loadDeckText, saveDeckText, nextId, encodeShareState, importShareLink } from '../lib/deckInsightsStore'
@@ -111,11 +111,8 @@ export function DeckInsightsPage() {
   const { costMap, inkwellMap, roleMap, colorMap } = lookups
   const cardIndex = useMemo(() => buildCardIndex(allApiCards), [allApiCards])
 
-  const legality = useMemo(
-    () => legalityResults(parseLegalityEntries(debouncedDeckText), cardIndex),
-    [debouncedDeckText, cardIndex],
-  )
   const cards = useMemo(() => parseDeckList(debouncedDeckText), [debouncedDeckText])
+  const legality = useMemo(() => legalityResults(cards, cardIndex), [cards, cardIndex])
   const totalCards = useMemo(() => cards.reduce((s, c) => s + c.count, 0), [cards])
   useToolUsed('/deck-insights', 'deck_loaded', cards.length > 0)
 

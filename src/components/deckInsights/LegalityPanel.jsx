@@ -91,7 +91,7 @@ function LegalityRow({ result }) {
   )
 }
 
-// Core and Infinity legality of the deck: a verdict per format, then every line of the list.
+// Core and Infinity legality of the deck: a verdict per format, then every card name of the list.
 // results: legalityResults() rows.
 export function LegalityPanel({ results }) {
   const { totalNames, coreIllegalNames, infIllegalNames, rotationRiskNames, notFoundNames, coreLegal, infLegal } = legalitySummary(results)

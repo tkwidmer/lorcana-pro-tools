@@ -36,6 +36,8 @@ The proposals below each cover one of those gaps.
 
 ## 1. Matchup Playbook
 
+> **Shipped** as `/matchup-playbook` (`MatchupPlaybookPage`, `src/lib/matchupPlaybook.js`). Differences from the proposal below: game plans are kept in Supabase (`matchup_playbook_notes`, owner RLS) rather than a new IndexedDB store, so they follow the account; the personal record comes from match history, as on Deck Doctor, and only the card section needs imported gamelogs; there is no separate Round view (the sheets stack to one column on a phone), and Print is the browser's.
+
 **Player problem.** The app already knows a lot about each of a player's matchups, but it's spread across four pages:
 - the public win rate (Winrate Matrix),
 - the player's own win rate and play/draw split (Practice Plan),

@@ -22,6 +22,8 @@ import { Badge } from '../components/ui/Badge'
 import { InkIcons } from '../components/InkIcons'
 import { CardLink } from '../components/CardLink'
 import { useToolUsed } from '../hooks/useToolUsed'
+import { readJson, writeJson } from '../lib/localJson'
+import { readDeckNames } from '../lib/matchHistoryStore'
 
 const QUEUES = [
   { id: 'core-bo1', name: 'Core BO1' }, { id: 'core-bo3', name: 'Core BO3' },
@@ -29,11 +31,6 @@ const QUEUES = [
 ]
 // { deckKey }: the deck last looked at. Notes live in Supabase.
 const STORE_KEY = 'lorcana_matchup_playbook'
-const DECK_NAMES_KEY = 'lorcana_deck_names'
-
-function readJson(key, fallback) {
-  try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback }
-}
 
 const pct = (n) => `${Math.round(n)}%`
 const wl = (r) => `${r.wins}-${r.games - r.wins}`
@@ -188,7 +185,7 @@ export function MatchupPlaybookPage() {
 
   const save = (next) => {
     setStore(next)
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(next)) } catch { /* private mode */ }
+    try { writeJson(STORE_KEY, next) } catch { /* private mode */ }
   }
 
   useEffect(() => {
@@ -218,7 +215,7 @@ export function MatchupPlaybookPage() {
     return (name) => index.get(name) ?? null
   }, [cards])
 
-  const decks = useMemo(() => constructedDecks(games ?? [], readJson(DECK_NAMES_KEY, {})), [games])
+  const decks = useMemo(() => constructedDecks(games ?? [], readDeckNames()), [games])
   const deck = decks.find((d) => d.key === store.deckKey) ?? decks[0] ?? null
   const deckGames = useMemo(
     () => (deck ? games.filter((g) => (g.your_deck_id ?? deckFingerprint(g.your_decklist)) === deck.key) : []),

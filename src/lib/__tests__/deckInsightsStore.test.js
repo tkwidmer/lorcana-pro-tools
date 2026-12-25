@@ -42,6 +42,15 @@ describe('settings', () => {
     expect(() => saveSetting('deckSize', 40)).not.toThrow()
   })
 
+  it('falls back when the saved value is not the kind of value the setting holds', () => {
+    store.set('drawOdds.groups', '{}')
+    expect(loadSetting('groups', [])).toEqual([])
+    store.set('drawOdds.deckSize', '"60"')
+    expect(loadSetting('deckSize', 60)).toBe(60)
+    store.set('drawOdds.goingFirst', 'null')
+    expect(loadSetting('goingFirst', true)).toBe(true)
+  })
+
   it('stores the deck text as typed, not as JSON', () => {
     expect(loadDeckText()).toBe('')
     saveDeckText('4 Tipo')
@@ -86,8 +95,10 @@ describe('share links', () => {
     saveSetting('deckSize', 60)
     importShareLink()
     expect(loadDeckText()).toBe(STATE.deckText)
-    for (const name of ['deckSize', 'goingFirst', 'maxMulligan', 'additionalDraws', 'groups', 'scrySources']) {
-      expect(loadSetting(name, undefined)).toEqual(STATE[name])
+    // The fallbacks the page passes; each names the kind of value its setting holds.
+    const fallbacks = { deckSize: 60, goingFirst: true, maxMulligan: 7, additionalDraws: 0, groups: [], scrySources: [] }
+    for (const [name, fallback] of Object.entries(fallbacks)) {
+      expect(loadSetting(name, fallback)).toEqual(STATE[name])
     }
     expect(replaceState).toHaveBeenCalledWith(null, '', '/deck-insights')
   })

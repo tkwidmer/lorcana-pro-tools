@@ -1,25 +1,42 @@
 ---
 name: youtube-thumbnail
-description: Make a 1280x720 YouTube thumbnail for the InkbornForge channel in its house layout, one hero card with a gold glow, up to four more cards and a two-line Gagalin headline on an ink-wash background. Use for "make a thumbnail", "YouTube thumbnail", "thumbnail for my video".
+description: Make YouTube thumbnails and titles for the InkbornForge channel, as matched pairs, with 1280x720 thumbnails built from the house layout and 24 proven formats (face-off, triptych, giant number, caps banner, pile and more) and offering variations to test. Use for "make a thumbnail", "YouTube thumbnail", "thumbnail for my video", "thumbnail ideas", "thumbnail variations", "title for my video", "title ideas", or fixing an old video that got few views.
 ---
 
-# YouTube thumbnail
+# YouTube thumbnail and title
 
-The house layout: a hero card on the left, tilted, with a forge-gold glow; one
-to four cards on the right; a two-line headline above them, gold then white;
-an ink-wash background in the deck's ink colors. `thumbnail.py` in this folder
-does the compositing. The cards are always the real images: the image model
-garbles card text and redraws characters, so it only ever paints the background.
+`thumbnail.py` in this folder composites real card images over a generated ink
+background in eight layouts: `house`, `panels`, `number`, `banner`, `sandwich`,
+`pile`, `grid` and `climb`. The cards are always the real images: the image model garbles
+card text and redraws characters, so it only ever paints the background.
+
+What ties the channel together is the ink-wash background, forge gold, Gagalin
+and real cards. The layout is what varies.
 
 Work in a scratch folder, never in the repo.
 
-## 1. Settle the content
+## 1. Choose three concepts
 
-- **Hero card**: the one the video is about (a promo won, the deck's key card).
-- **Side cards**: one to four more, left to right. Three reads best.
-- **Headline**: two short lines, about 6 and 13 characters ("TOP 32" /
-  "WITH MAX GOOF"). If the owner gave none, suggest three and let them pick
-  before adding any; do not invent one on the thumbnail.
+Read [formats.md](formats.md): the 24 formats, which suit which kind of video,
+the flags and rules for each, and the test each has to pass. Read
+[titles.md](titles.md) too: the title is half of the concept. For a title-only
+request, that file is all you need; stop after offering three.
+
+Find the video's hook first: its most surprising number, claim, matchup or card.
+Then offer the owner three concepts from three different layouts, each with:
+
+- the format, and why this video suits it
+- the cards, and which one leads
+- the title, with its character count, continuing the thumbnail instead of
+  repeating it
+- the exact words on the thumbnail, at most five (`house` takes two short lines,
+  about 6 and 13 characters: "TOP 32" / "WITH MAX GOOF")
+
+If you know the format of the last video's thumbnail, leave it out. The owner
+picks which to render and approves the words and title; put no unapproved text on a
+thumbnail. When they name a format or give the headline, skip what they settled.
+Render all three when they want variations: YouTube Studio tests up to three
+thumbnails per video and picks by watch time, not clicks alone.
 
 ## 2. Get the card images
 
@@ -51,31 +68,56 @@ Use the `nano-banana` skill's **edit** call with
 
 Ink colors: amber yellow, amethyst purple, emerald green, ruby red, sapphire
 blue, steel gray. Look at the result; regenerate if it drew text or a figure.
+For a light version, which stands out when the videos around it are dark, replace
+"dark and moody overall, a near-black ink background" with "bright and simple, clean
+pale paper with plenty of empty space", and drop the vignette.
 
-## 4. Get the font
+One background serves all three concepts. `panels --inks` recolors it per panel,
+and `--art` covers it, so a concept that uses `--art` alone can take any image as
+`--bg`.
 
-Gagalin, into its own folder (the `nano-banana` skill has the same step):
+## 4. Get the fonts
+
+Gagalin, for everything but the serif formats, into its own folder (the `nano-banana` skill has the same step):
 
 ```bash
 mkdir -p ~/fonts_dl && cd ~/fonts_dl && curl -sSL -o gagalin.zip 'https://www.dafontfree.co/download/gagalin/?wpdmdl=127396&ind=1693676782641&refresh=b2ad947f&filename=gagalin.zip' && unzip -o -q gagalin.zip -d x
 ```
 
-If the link fails, ask the owner to attach the font. Do not substitute another.
+The serif formats (6, 7, and 8 or 18 if it suits the claim) use DM Serif Display:
+
+```bash
+cd ~/fonts_dl && curl -sSL https://registry.npmjs.org/@fontsource/dm-serif-display/-/dm-serif-display-5.2.8.tgz | tar xz   # package/files/dm-serif-display-latin-400-normal.woff
+```
+
+If a link fails, ask the owner to attach the font. Do not substitute another.
 
 ## 5. Composite
 
 ```bash
 python3 /home/user/lorcana-pro-tools/.claude/skills/youtube-thumbnail/thumbnail.py \
-  --bg bg.png --hero promo.webp --cards max.jpg retro.jpg juanita.jpg \
+  --layout house --bg bg.png --hero promo.webp --cards max.jpg retro.jpg juanita.jpg \
   --line1 "TOP 32" --line2 "WITH MAX GOOF" \
   --font ~/fonts_dl/x/Gagalin-Regular.otf --out thumbnail.png
 ```
 
-Both headline lines shrink to fit the band; leave them out for a text-free
-thumbnail. Needs Pillow.
+`--help` lists every flag; `--sticker`, `--badge` and `--arrow` go on any layout. Text shrinks
+to fit. With `--art`, use `--focus` when a subject sits off-center, and for
+`banner` add `--low` when the headline would cover a head. Needs Pillow.
 
 ## 6. Check and deliver
 
-Open `thumbnail.png` and look at it: every card name readable, nothing
-clipped, the headline clear of the cards. Send the file to the owner and tell
-them which printings you used. The scratch folder is temporary, so say so.
+Each run also writes `<out>.small.png`: the thumbnail at 320 and 120 pixels wide
+(feed and phone) with a sample duration badge. Look at both files for every variation:
+
+- small: at 120 the subject and the main word or number still come through (if
+  not, simplify the concept); at 320 every word reads, and the duration badge
+  covers nothing that matters
+- full: nothing clipped, no text over a face, the leading card's name readable
+  (except with `--art`)
+- beside its title: no shared words, and together they raise one question
+- the format's own test in formats.md; if it fails, change the concept, not the
+  font size
+
+Send the files to the owner with each one's title, the format it uses and which printings you
+used. The scratch folder is temporary, so say so.

@@ -344,7 +344,7 @@ async function handleSearchPlayers(req: VercelRequest, res: VercelResponse) {
   try {
     const players = await searchPlayers(q.trim())
     res.setHeader('Cache-Control', SEARCH_CACHE)
-    return res.status(200).json({ players, list })
+    return res.status(200).json({ players })
   } catch (err) {
     console.error('tournament-history search-players failed:', err instanceof Error ? err.message : err)
     return res.status(500).json({ error: 'Failed to search players' })

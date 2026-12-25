@@ -39,6 +39,12 @@ export const SECTIONS = [
         description: 'Browse the Comprehensive Rules, Tournament Rules, and Play Correction Guidelines. Each new version shows what changed.',
       },
       {
+        path: '/rules/trainer',
+        name: 'Rules Trainer',
+        icon: 'flashcards',
+        description: 'Drill what each rules update changed: pick the current wording of a changed rule, see the difference word by word, and the ones you miss come back sooner.',
+      },
+      {
         path: '/winrate-matrix',
         name: 'Winrate Matrix',
         icon: 'grid',

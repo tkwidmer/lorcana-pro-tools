@@ -18,6 +18,7 @@ import { LimitedGuidePage } from './pages/LimitedGuidePage'
 import { RulesPage } from './pages/RulesPage'
 import { RulesDocumentPage } from './pages/RulesDocumentPage'
 import { RulesChangesPage } from './pages/RulesChangesPage'
+import { RulesTrainerPage } from './pages/RulesTrainerPage'
 import { DeckInsightsPage } from './pages/DrawOddsPage'
 import { GameScraperPage } from './pages/GameScraperPage'
 import { ExtensionPage } from './pages/ExtensionPage'
@@ -88,6 +89,7 @@ const ROUTE_ELEMENTS = (
     <Route path="/stock-decks" element={<StockDecksPage />} />
     <Route path="/forge-decks" element={<ForgeDecksPage />} />
     <Route path="/rules" element={<RulesPage />} />
+    <Route path="/rules/trainer" element={<RulesTrainerPage />} />
     <Route path="/rules/:doc/changes" element={<RulesChangesPage />} />
     <Route path="/rules/:doc/:chapterSlug" element={<RulesDocumentPage />} />
     <Route path="/rules/:doc" element={<RulesDocumentPage />} />

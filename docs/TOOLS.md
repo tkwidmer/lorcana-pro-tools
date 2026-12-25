@@ -6,7 +6,7 @@ Tools marked **Supporter** need an active supporter account (see [Getting starte
 
 - [Getting started](#getting-started)
 - [Which tool should I use?](#which-tool-should-i-use)
-- [Resources](#resources): Proxy Generator, Limited Guide, Rules
+- [Resources](#resources): Proxy Generator, Limited Guide, Rules, Rules Trainer
 - [Deckbuilding](#deckbuilding): Deck Insights, Deck Comparison, Coconut Deck Builder, Stock Deck Lists, The Forge Decklists
 - [Coaching](#coaching): Match History, Analytics, Practice Plan, Deck Doctor, Deck Iteration Lab, Gamelog Viewer
 - [Metagame](#metagame): Winrate Matrix, Meta Synthesis
@@ -52,6 +52,7 @@ Tools marked **Supporter** need an active supporter account (see [Getting starte
 | Follow a live event, as a player or a caster | [Tournament Lookup](#tournament-lookup) | [Discord bot `/favorite`](#discord-bot) |
 | Decide whether to take an intentional draw | [Tournament Lookup → ID analysis](#tournament-lookup) | |
 | Settle a rules question | [Rules](#rules) | |
+| Catch up on a rules update | [Rules Trainer](#rules-trainer) | [Rules → What changed](#rules) |
 | Playtest cards I don't own | [Proxy Generator](#proxy-generator) | |
 | Move my paper deck to a new list | [Deck Comparison](#deck-comparison) | |
 
@@ -82,6 +83,16 @@ Chaptered versions of the official documents: Comprehensive Rules, Tournament Ru
 - Pick a document, then browse it by chapter from the sidebar.
 - **Version picker**: older releases are kept, so you can read the rules as they stood on a past date.
 - **What changed**: each new version shows a change summary and highlights edited rules word by word (`/rules/<doc>/changes`). Read this whenever a new rules update drops.
+
+### Rules Trainer
+`/rules/trainer` · Free
+
+Practise a rules update instead of only reading it. Pick a document and one of its updates (the latest is the default), and each card shows two wordings of a rule that update changed: choose the one that is current. The answer marks the difference word by word and links to the rule in the Rules browser.
+
+- Cards are built from the changes themselves. Edits that only touch punctuation, capitals or quote marks, and section headings, are skipped.
+- **Rounds**: a card you miss comes back in the next round; a card you get right waits two rounds, then four. Progress is saved in this browser only.
+- Keyboard: `1` or `2` picks a wording, `Enter` moves on.
+- It covers reworded rules only. Rules an update added or removed outright are on the [What changed](#rules) page.
 
 ---
 

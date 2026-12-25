@@ -35,11 +35,19 @@ describe('lookupRows', () => {
     expect(out.liveRound).toEqual({ round: 2, reported: 1, total: 2 })
   })
 
-  it('does not go live on a bye alone, and never counts the bye as a result in', () => {
+  it('does not go live on a bye alone', () => {
     const idle = lookupRows({ allMatches: [...round1, bye(1, 2), open(2, 4, 2)], structure: structure(), allStandings: published, roster: null })
     expect(idle).toEqual({ rows: published, liveRound: null })
+  })
+
+  // A bye is a result the standings already count, so a round with one can
+  // reach "N of N": once every table has reported, nothing is left to wait for.
+  it('counts the bye among the results in, so a finished round reads N of N', () => {
     const live = lookupRows({ allMatches: [...round1, bye(1, 2), match(2, 4, 2)], structure: structure(), allStandings: published, roster: null })
-    expect(live.liveRound).toEqual({ round: 2, reported: 1, total: 2 })
+    expect(live.liveRound).toEqual({ round: 2, reported: 2, total: 2 })
+    expect(live.rows.find((e) => e.player.id === 1).match_points).toBe(6) // the bye's 3 points are in the rows
+    const partly = lookupRows({ allMatches: [...round1, bye(1, 2), match(2, 4, 2), open(3, 5, 2)], structure: structure(), allStandings: published, roster: null })
+    expect(partly.liveRound).toEqual({ round: 2, reported: 2, total: 3 })
   })
 
   it('ranks the registered players in round 1, before Play Hub has any standings', () => {

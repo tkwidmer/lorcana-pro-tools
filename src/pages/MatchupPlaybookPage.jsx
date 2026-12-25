@@ -9,7 +9,9 @@ import { deckFingerprint } from '../lib/deckFingerprint'
 import {
   constructedDecks, countsFromDecklist, assignArchetype, archetypeVsColorPairs, colorPairField, defaultQueueFor, pairLabel,
 } from '../lib/deckDoctor'
-import { buildPlaybook } from '../lib/matchupPlaybook'
+import { buildPlaybook, noteKey, NOTE_MAX } from '../lib/matchupPlaybook'
+import { loadNotes, saveNote } from '../lib/matchupPlaybookStore'
+import { useAuth } from '../hooks/useAuth'
 import { matchupKey } from '../lib/inkColors'
 import { winrateTextColor } from '../lib/statColors'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -25,7 +27,7 @@ const QUEUES = [
   { id: 'core-bo1', name: 'Core BO1' }, { id: 'core-bo3', name: 'Core BO3' },
   { id: 'infinity-bo1', name: 'Infinity BO1' }, { id: 'infinity-bo3', name: 'Infinity BO3' },
 ]
-// { deckKey, notes: { '<deckKey>|<oppKey>': text } }
+// { deckKey }: the deck last looked at. Notes live in Supabase.
 const STORE_KEY = 'lorcana_matchup_playbook'
 const DECK_NAMES_KEY = 'lorcana_deck_names'
 
@@ -67,7 +69,7 @@ function KeyCardRows({ title, rows, cardHref }) {
   )
 }
 
-function Sheet({ sheet, mirror, note, onNote, cardHref }) {
+function Sheet({ sheet, mirror, note, noteReady, onNote, onNoteDone, cardHref }) {
   const { record, cards } = sheet
   const label = pairLabel(sheet.oppColors)
   return (
@@ -155,8 +157,11 @@ function Sheet({ sheet, mirror, note, onNote, cardHref }) {
           rows={3}
           className="w-full"
           placeholder="Race or fight? What to hold removal for, what to mulligan for."
+          maxLength={NOTE_MAX}
+          disabled={!noteReady}
           value={note}
           onChange={(e) => onNote(e.target.value)}
+          onBlur={(e) => onNoteDone(e.target.value)}
         />
       </label>
     </Card>
@@ -166,7 +171,12 @@ function Sheet({ sheet, mirror, note, onNote, cardHref }) {
 export function MatchupPlaybookPage() {
   // Tokens load from Supabase after sign-in, possibly after first render.
   const hasToken = !!useSyncExternalStore(subscribeTokens, getToken)
-  const [store, setStore] = useState(() => ({ deckKey: null, notes: {}, ...readJson(STORE_KEY, {}) }))
+  const { user } = useAuth()
+  const [store, setStore] = useState(() => ({ deckKey: readJson(STORE_KEY, {}).deckKey ?? null }))
+  // notes: what the fields show. saved: what Supabase holds, so a blur with no edit writes nothing.
+  const [notes, setNotes] = useState({})
+  const [saved, setSaved] = useState(null)
+  const [notesError, setNotesError] = useState(null)
   const [queueOverride, setQueueOverride] = useState(null)
   const [showAll, setShowAll] = useState(false)
   const [games, setGames] = useState(null)
@@ -179,6 +189,20 @@ export function MatchupPlaybookPage() {
   const save = (next) => {
     setStore(next)
     try { localStorage.setItem(STORE_KEY, JSON.stringify(next)) } catch { /* private mode */ }
+  }
+
+  useEffect(() => {
+    if (!user) return
+    loadNotes().then((loaded) => { setSaved(loaded); setNotes(loaded) }).catch((err) => setNotesError(`Could not load your game plans: ${err.message}`))
+  }, [user])
+
+  // ponytail: saved when the field loses focus; closing the tab mid-edit drops that edit. Debounce on change if that bites.
+  const saveNoteFor = (deckKey, oppKey, text) => {
+    const key = noteKey(deckKey, oppKey)
+    if (text.trim() === (saved[key] ?? '')) return
+    saveNote(user.id, deckKey, oppKey, text)
+      .then(({ note }) => { setNotesError(null); setSaved((prev) => ({ ...prev, [key]: note })) })
+      .catch((err) => setNotesError(`Your game plan was not saved: ${err.message}`))
   }
 
   useEffect(() => {
@@ -257,6 +281,7 @@ export function MatchupPlaybookPage() {
       )}
       {hasToken && games == null && <p className="text-sm text-gray-500 mb-6">Loading your match history…</p>}
       {gamesError && <p className="text-sm text-red-700 mb-6">Couldn't load match history: {gamesError}</p>}
+      {notesError && <p role="alert" className="text-sm text-red-700 mb-6">{notesError}</p>}
       {hasToken && games != null && !gamesError && decks.length === 0 && (
         <p className="text-sm text-gray-600 mb-6">No ranked games with a constructed deck yet.</p>
       )}
@@ -303,8 +328,10 @@ export function MatchupPlaybookPage() {
                 sheet={s}
                 mirror={s.oppKey === matchupKey(deck.colors)}
                 cardHref={cardHref}
-                note={store.notes[`${deck.key}|${s.oppKey}`] ?? ''}
-                onNote={(text) => save({ ...store, notes: { ...store.notes, [`${deck.key}|${s.oppKey}`]: text } })}
+                note={notes[noteKey(deck.key, s.oppKey)] ?? ''}
+                onNote={(text) => setNotes((prev) => ({ ...prev, [noteKey(deck.key, s.oppKey)]: text }))}
+                noteReady={saved != null}
+                onNoteDone={(text) => saveNoteFor(deck.key, s.oppKey, text)}
               />
             ))}
           </div>
@@ -314,7 +341,7 @@ export function MatchupPlaybookPage() {
             greyed. Their threats: the cards that lift each archetype's win rate most. Your key cards: wins above replacement from
             your imported gamelogs in this matchup, with your record when the card was kept in the opening hand and when it was sent
             back; greyed under 5 games with or without the card. Sheets cover ink pairs over 3% of the field or that you have played
-            5 times. Game plans are saved in this browser.
+            5 times. Game plans are saved to your account.
           </p>
         </>
       )}

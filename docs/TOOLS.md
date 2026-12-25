@@ -209,7 +209,7 @@ Every version of each constructed deck you still have on duels.ink, read from yo
 ### Matchup Playbook
 `/matchup-playbook` · Supporter · needs a duels.ink token
 
-Pick one of your decks and get one sheet per opposing ink pair, most common first, to read in the two minutes before a round. Each sheet shows the field's win rate for your archetype in that matchup; your own win rate with this deck, pulled toward the field's while your sample is small, with its 95% range and your record on the play and on the draw; the most-played archetypes in those inks and the cards that lift each one's win rate; your best and worst cards by WAR from the gamelogs you've imported for that matchup, with your record when you kept each in your opening hand and when you sent it back; and a game plan you write yourself, saved in your browser. Rare ink pairs you've barely faced are hidden until you tick Every ink pair. Print gives a paper copy.
+Pick one of your decks and get one sheet per opposing ink pair, most common first, to read in the two minutes before a round. Each sheet shows the field's win rate for your archetype in that matchup; your own win rate with this deck, pulled toward the field's while your sample is small, with its 95% range and your record on the play and on the draw; the most-played archetypes in those inks and the cards that lift each one's win rate; your best and worst cards by WAR from the gamelogs you've imported for that matchup, with your record when you kept each in your opening hand and when you sent it back; and a game plan you write yourself, saved to your account. Rare ink pairs you've barely faced are hidden until you tick Every ink pair. Print gives a paper copy.
 
 ### Play Puzzles
 `/puzzles` · Supporter · needs imported gamelogs

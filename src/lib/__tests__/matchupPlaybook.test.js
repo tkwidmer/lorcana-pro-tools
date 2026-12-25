@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fieldShares, opposingArchetypes, keyCards, buildPlaybook, MIN_FIELD_SHARE } from '../matchupPlaybook'
+import { fieldShares, opposingArchetypes, keyCards, buildPlaybook, MIN_FIELD_SHARE, noteKey, notesByKey } from '../matchupPlaybook'
 import { colorPairField } from '../deckDoctor'
 import { shrinkWR, wilsonInterval } from '../practiceSim'
 
@@ -101,5 +101,18 @@ describe('buildPlaybook', () => {
     expect(by('emerald+steel').share).toBeLessThan(MIN_FIELD_SHARE)
     expect(by('emerald+steel').common).toBe(false)
     expect(by(RS).common).toBe(true)
+  })
+})
+
+describe('notesByKey', () => {
+  it('keys each stored note by deck and opposing pair', () => {
+    const rows = [
+      { deck_key: 'd1', opp_key: 'amber+steel', note: 'race' },
+      { deck_key: 'd1', opp_key: 'ruby+sapphire', note: 'hold removal' },
+      { deck_key: 'd2', opp_key: 'amber+steel', note: 'fight' },
+    ]
+    expect(notesByKey(rows)).toEqual({ 'd1|amber+steel': 'race', 'd1|ruby+sapphire': 'hold removal', 'd2|amber+steel': 'fight' })
+    expect(notesByKey(rows)[noteKey('d2', 'amber+steel')]).toBe('fight')
+    expect(notesByKey([])).toEqual({})
   })
 })

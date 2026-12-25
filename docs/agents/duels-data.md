@@ -131,7 +131,7 @@ Every read of the undocumented fields is null-safe and hides its own section. Wi
 - **You**: `personalRecords()` (match-history rows, split by `went_first`), `shrinkWR()` toward the field's rate and `wilsonInterval()` of the raw record. No games gives no estimate; under 5 the sheet says "Small sample" and greys the number.
 - **Their threats**: `opposingArchetypes()`, the pair's two most-played archetypes with `topSignatureCards()`.
 - **Your key cards**: `keyCards()` runs `computeCardImpact()` and `aggregateMulliganWinRates()` over the deck's gamelogs against that pair (`oppInkCombo`); the Kept and Sent columns are win-loss records, not percentages.
-- **Game plan** notes and the chosen deck live in localStorage `lorcana_matchup_playbook` (`{ deckKey, notes: { '<deckKey>|<oppKey>': text } }`). Print uses the `no-print` class on the controls.
+- **Game plan** notes live in Supabase `matchup_playbook_notes` (migration 049, owner RLS), one row per deck and opposing ink pair; `matchupPlaybookStore.js` is the I/O (`loadNotes()` once per page load, `saveNote()` when a field loses focus and its text changed; an emptied note deletes its row). A failed load or save shows above the sheets. The chosen deck stays in localStorage `lorcana_matchup_playbook` (`{ deckKey }`). Print uses the `no-print` class on the controls.
 
 ## Play Puzzles
 

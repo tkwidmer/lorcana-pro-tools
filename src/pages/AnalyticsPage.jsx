@@ -25,6 +25,7 @@ import { LeakReport } from '../components/analytics/LeakReport'
 import { GamelogDetail } from '../components/analytics/GamelogDetail'
 import { TurningPoints } from '../components/analytics/TurningPoints'
 import { PageHeader } from '../components/ui/PageHeader'
+import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Field'
 import { trackUsage } from '../lib/usage'
 
@@ -44,14 +45,6 @@ function base64ToBuffer(base64) {
   const bytes = new Uint8Array(binary.length)
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
   return bytes.buffer
-}
-
-function SmallAction({ onClick, className = 'text-red-400 hover:text-red-600 transition-colors', children }) {
-  return (
-    <button onClick={e => { e.stopPropagation(); onClick() }} className={`text-xs ${className}`}>
-      {children}
-    </button>
-  )
 }
 
 export function AnalyticsPage() {
@@ -421,7 +414,7 @@ export function AnalyticsPage() {
         <PageSection
           title={<>Imported Games ({importedGames.length})</>}
           {...section('imported')}
-          actions={<SmallAction onClick={() => deleteGames(games.filter(g => importedIds.has(g.id)), 'imported games')}>Clear</SmallAction>}
+          actions={<Button variant="danger" size="sm" onClick={() => deleteGames(games.filter(g => importedIds.has(g.id)), 'imported games')}>Clear</Button>}
         >
           <GamesList games={importedGames} userIdToLabel={userIdToLabel} activeId={activeId} onSelect={setActiveId} onDelete={id => deleteGames([{ id }])} />
         </PageSection>
@@ -433,9 +426,9 @@ export function AnalyticsPage() {
           {...section('personal')}
           actions={(
             <>
-              <SmallAction className="text-forge-ink hover:underline" onClick={() => downloadGameIds([], games.map(g => g.id))}>Export IDs</SmallAction>
-              <SmallAction onClick={() => deleteGames(games, 'games')}>Clear all</SmallAction>
-              <SmallAction onClick={() => deleteGames(games.filter(g => !importedIds.has(g.id)), 'personal games')}>Clear</SmallAction>
+              <Button variant="quiet" size="sm" onClick={() => downloadGameIds([], games.map(g => g.id))}>Export IDs</Button>
+              <Button variant="danger" size="sm" onClick={() => deleteGames(games, 'games')}>Clear all</Button>
+              <Button variant="danger" size="sm" onClick={() => deleteGames(games.filter(g => !importedIds.has(g.id)), 'personal games')}>Clear</Button>
             </>
           )}
         >

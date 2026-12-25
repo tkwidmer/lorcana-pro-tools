@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { wilsonInterval, shrinkWR, runMonteCarlo } from '../practiceSim'
+import { wilsonInterval, shrinkWR, runMonteCarlo, tournamentOutlook } from '../practiceSim'
 
 describe('wilsonInterval', () => {
   it('returns the full [0,1] range for zero games', () => {
@@ -64,5 +64,70 @@ describe('runMonteCarlo', () => {
     const result = runMonteCarlo({ rows, rounds: 3, format: 'bo1', sims: 20 })
     expect(result.recordCounts[0]).toBe(20)
     expect(result.expectedMatchWR).toBeCloseTo(0, 5)
+  })
+})
+
+describe('tournamentOutlook', () => {
+  const row = (over = {}) => ({
+    colors: ['amber', 'steel'], normalizedMeta: 1, wrPlay: 1, wrDraw: 1, effectiveWR: 100, ceilingWR: 100,
+    personal: { games: 5 }, ...over,
+  })
+  const opts = { rounds: 4, format: 'bo1', sims: 30 }
+
+  it('is null without rows or without a row that has meta share', () => {
+    expect(tournamentOutlook([], opts)).toBeNull()
+    expect(tournamentOutlook([row({ normalizedMeta: 0 })], opts)).toBeNull()
+  })
+
+  it('reports a certain winner as undefeated in every simulation', () => {
+    const out = tournamentOutlook([row()], opts)
+    expect(out.sims).toBe(30)
+    expect(out.expectedWR).toBeCloseTo(100)
+    expect(out.recordProbs).toEqual([
+      { w: 0, l: 4, prob: 0 }, { w: 1, l: 3, prob: 0 }, { w: 2, l: 2, prob: 0 }, { w: 3, l: 1, prob: 0 }, { w: 4, l: 0, prob: 1 },
+    ])
+    expect([out.cut51, out.cut62, out.xMinus0]).toEqual([100, 100, 100])
+    expect(out.maxLiftPP).toBe(out.upliftedWR - out.expectedWR)
+  })
+
+  it('reports a certain loser at 0 with no cut chance', () => {
+    const out = tournamentOutlook([row({ wrPlay: 0, wrDraw: 0, effectiveWR: 0, ceilingWR: 0 })], opts)
+    expect(out.recordProbs[0].prob).toBe(1)
+    expect([out.cut51, out.cut62, out.xMinus0]).toEqual([0, 0, 0])
+  })
+
+  it('counts X-1 and X-2 or better from the top of the distribution', () => {
+    const out = tournamentOutlook([row({ wrPlay: 0.5, wrDraw: 0.5 })], { rounds: 3, format: 'bo3', sims: 400 })
+    const p = out.recordProbs.map((r) => r.prob)
+    expect(p.reduce((s, x) => s + x, 0)).toBeCloseTo(1)
+    expect(out.xMinus0).toBeCloseTo(p[3] * 100)
+    expect(out.cut51).toBeCloseTo((p[2] + p[3]) * 100)
+    expect(out.cut62).toBeCloseTo((p[1] + p[2] + p[3]) * 100)
+  })
+
+  it('lifts every matchup to its ceiling for the uplifted rate, capped at 99%', () => {
+    const out = tournamentOutlook([row({ wrPlay: 0, wrDraw: 0, effectiveWR: 0, ceilingWR: 100 })], { ...opts, sims: 2000 })
+    expect(out.expectedWR).toBe(0)
+    expect(out.upliftedWR).toBeGreaterThan(95)
+    expect(out.upliftedWR).toBeLessThan(100)
+    expect(out.maxLiftPP).toBe(out.upliftedWR)
+  })
+
+  it('splits the meta into covered matchups and blind spots', () => {
+    const out = tournamentOutlook([
+      row({ colors: ['a'], normalizedMeta: 0.5 }),
+      row({ colors: ['b'], normalizedMeta: 0.3, personal: { games: 4 } }),
+      row({ colors: ['c'], normalizedMeta: 0.18, personal: undefined }),
+      row({ colors: ['d'], normalizedMeta: 0.02, personal: undefined }),
+    ], opts)
+    expect(out.coveredMeta).toBeCloseTo(50)
+    expect(out.blindMeta).toBeCloseTo(48)
+    expect(out.blindMatchups.map((r) => r.colors[0])).toEqual(['b', 'c'])
+  })
+
+  it('lists at most five blind spots, biggest first', () => {
+    const rows = [0.1, 0.2, 0.15, 0.05, 0.3, 0.2].map((share, i) => row({ colors: [`p${i}`], normalizedMeta: share, personal: undefined }))
+    const out = tournamentOutlook(rows, opts)
+    expect(out.blindMatchups.map((r) => r.normalizedMeta)).toEqual([0.3, 0.2, 0.2, 0.15, 0.1])
   })
 })

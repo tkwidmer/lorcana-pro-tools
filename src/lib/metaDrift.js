@@ -81,3 +81,13 @@ export function archetypeMatchupDrift(weeks, archetypeKey, { fromIndex, toIndex,
     .filter(row => row.totalGames >= minGames)
   return sortByWeek(rows, toIndex, sortBy)
 }
+
+// Change is measured across complete weeks only: the in-progress week's
+// partial sample would skew it. `fetched` is the oldest-first
+// [{ week, stats }] the page loads; the in-progress week is the one a
+// response names as its own `meta.currentWeek` (-1 when none is), and the
+// weeks before it are the complete ones.
+export function completeWeekSpan(fetched) {
+  const inProgressIndex = fetched.findIndex(w => w.week.startDate === w.stats.meta.currentWeek.startDate)
+  return { inProgressIndex, completeCount: inProgressIndex === -1 ? fetched.length : inProgressIndex }
+}

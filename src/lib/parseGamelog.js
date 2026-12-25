@@ -1,3 +1,6 @@
+import { toSeat, cardRefsOf, mulliganHands, toCardList } from './gamelogEntries.js'
+import { inferDecklist } from './inferredDecklist.js'
+
 const GUIDEBOOK = { id: '10-66', name: 'Junior Woodchuck Guidebook' }
 
 // Junior Woodchuck Guidebook's THE BOOK KNOWS EVERYTHING (⟳, 1 ⬡, banish this item — draw 2)
@@ -96,10 +99,11 @@ export function parseGamelog(id, logs, meta = {}) {
   let curSeg = null
 
   for (const [i, entry] of logs.entries()) {
-    const p = entry.player === 1 || entry.player === '1' ? 1 : entry.player === 2 || entry.player === '2' ? 2 : null
+    const p = toSeat(entry.player)
     const type = entry.type
     const d = entry.data ?? {}
-    if ((entry.turnNumber ?? 0) > turnCount) turnCount = entry.turnNumber ?? 0
+    const turn = entry.turnNumber ?? 0
+    if (turn > turnCount) turnCount = turn
 
     if (type === 'TURN_START' && entry.turnNumber === 1 && wentFirstFromLog === null && p) {
       wentFirstFromLog = p
@@ -122,12 +126,14 @@ export function parseGamelog(id, logs, meta = {}) {
 
     if (!p) continue
     const pData = players[p]
+    const other = p === 1 ? 2 : 1
+    const leftField = d.fromZone === 'field' || d.fromZone === 'board'
 
     // Per-player-turn tempo tracking. A segment runs from one TURN_START to the
     // next; only the active player's own actions are counted into it.
     if (type === 'TURN_START') {
       if (curSeg) turnSegments.push(curSeg)
-      curSeg = { turn: entry.turnNumber ?? 0, owner: p, inked: 0, lore: 0, plays: 0 }
+      curSeg = { turn, owner: p, inked: 0, lore: 0, plays: 0 }
     } else if (curSeg && p === curSeg.owner) {
       if (type === 'CARD_INKED') curSeg.inked++
       else if (type === 'CARD_PUT_INTO_INKWELL' && (d.fromZone === 'hand')) curSeg.inked++
@@ -136,7 +142,7 @@ export function parseGamelog(id, logs, meta = {}) {
     }
 
     if (type === 'CARD_PLAYED' && d.cardName) {
-      plays.push({ turn: entry.turnNumber ?? 0, player: p, cardName: d.cardName, cardId: d.cardId })
+      plays.push({ turn, player: p, cardName: d.cardName, cardId: d.cardId })
     }
 
     if (type === 'INITIAL_HAND') {
@@ -144,10 +150,7 @@ export function parseGamelog(id, logs, meta = {}) {
     }
 
     if (type === 'MULLIGAN') {
-      pData.mulliganSent = (d.mulliganedCards ?? []).filter(c => c?.name)
-      const sentIds = new Set(pData.mulliganSent.map(c => c.id))
-      pData.mulliganKept = pData.initialHand.filter(c => !sentIds.has(c.id))
-      pData.mulliganDrawn = (d.drawnCards ?? []).filter(c => c?.name)
+      Object.assign(pData, mulliganHands(pData.initialHand, d))
     }
 
     if (d.cardId) {
@@ -158,14 +161,7 @@ export function parseGamelog(id, logs, meta = {}) {
       }
     }
 
-    const cardRefs = []
-    if (d.cardName) cardRefs.push({ name: d.cardName, id: d.cardId })
-    for (const arr of [d.initialHandCards, d.mulliganedCards, d.drawnCards, d.cards, d.keptCards, d.returnedCards]) {
-      if (Array.isArray(arr)) arr.forEach(c => { if (c?.name) cardRefs.push({ name: c.name, id: c.id }) })
-    }
-
-    for (const card of cardRefs) {
-      if (!card.name) continue
+    for (const card of cardRefsOf(d)) {
       const c = ensureCard(p, card.name, card.id)
       if (type === 'CARD_DRAWN') {
         c.drawn++
@@ -188,10 +184,9 @@ export function parseGamelog(id, logs, meta = {}) {
 
     // When a card moves to the inkwell FROM the field, the other player caused it
     // (Let It Go, Hades, etc.). Attribute as effectRemoval to the other player's last played card.
-    if (type === 'CARD_PUT_INTO_INKWELL' && (d.fromZone === 'field' || d.fromZone === 'board')) {
-      const causedBy = p === 1 ? 2 : 1
-      const src = lastPlayedByPlayer[causedBy]
-      if (src) ensureCard(causedBy, src.name, src.id).effectRemovals++
+    if (type === 'CARD_PUT_INTO_INKWELL' && leftField) {
+      const src = lastPlayedByPlayer[other]
+      if (src) ensureCard(other, src.name, src.id).effectRemovals++
     }
 
     // When a card is destroyed by an ability effect and it left the field/board, attribute the
@@ -201,12 +196,11 @@ export function parseGamelog(id, logs, meta = {}) {
     // carries abilitySourceCardId/Name (and it can even name an unrelated card, like whichever
     // character sang the spell that enabled the play) — so prefer the ability that most recently
     // triggered a banish-type effect (pendingRemovalSource) over this event's own (unreliable) tag.
-    if (type === 'CARD_DESTROYED' && (d.fromZone === 'field' || d.fromZone === 'board')) {
-      const causedBy = p === 1 ? 2 : 1
-      const src = pendingRemovalSource?.player === causedBy
+    if (type === 'CARD_DESTROYED' && leftField) {
+      const src = pendingRemovalSource?.player === other
         ? pendingRemovalSource
         : (d.abilitySourceCardId || d.abilitySourceCardName) ? { name: d.abilitySourceCardName, id: d.abilitySourceCardId } : null
-      if (src) ensureCard(causedBy, src.name, src.id).effectRemovals++
+      if (src) ensureCard(other, src.name, src.id).effectRemovals++
     } else if (type === 'CARD_PLAYED' || type === 'TURN_START' || type === 'TURN_END') {
       // A banish-type trigger can be immediately followed by unrelated events from the *same*
       // ability (e.g. The Horseman Strikes!'s own "draws a card" firing before its CARD_DESTROYED
@@ -217,10 +211,9 @@ export function parseGamelog(id, logs, meta = {}) {
     // When a card is bounced from the field to the deck by an opponent's effect (e.g. Under the
     // Sea sending low-strength characters to the bottom of the deck), that's a removal too —
     // attribute it the same way as the inkwell-bounce case above.
-    if ((type === 'CARD_PUT_INTO_DECK' || type === 'CARD_RETURNED_TO_DECK') && (d.fromZone === 'field' || d.fromZone === 'board')) {
-      const causedBy = p === 1 ? 2 : 1
-      const src = lastPlayedByPlayer[causedBy]
-      if (src) ensureCard(causedBy, src.name, src.id).effectRemovals++
+    if ((type === 'CARD_PUT_INTO_DECK' || type === 'CARD_RETURNED_TO_DECK') && leftField) {
+      const src = lastPlayedByPlayer[other]
+      if (src) ensureCard(other, src.name, src.id).effectRemovals++
     }
 
     // CARD_PUT_UNDER with fromZone === 'discard' (e.g. The Black Cauldron's "THE CAULDRON CALLS")
@@ -254,9 +247,8 @@ export function parseGamelog(id, logs, meta = {}) {
     // character) arrive as separate DAMAGE_COUNTERS_PUT events right after the triggering
     // ABILITY_TRIGGERED — one per character hit. Attribute each to the source ability.
     if (type === 'DAMAGE_COUNTERS_PUT' && pendingDamageSource) {
-      const causedBy = p === 1 ? 2 : 1
-      if (pendingDamageSource.player === causedBy) {
-        ensureCard(causedBy, pendingDamageSource.name, pendingDamageSource.id).effectRemovals++
+      if (pendingDamageSource.player === other) {
+        ensureCard(other, pendingDamageSource.name, pendingDamageSource.id).effectRemovals++
       }
     } else if (type === 'CARD_PLAYED' || type === 'TURN_START' || type === 'TURN_END') {
       pendingDamageSource = null
@@ -266,8 +258,7 @@ export function parseGamelog(id, logs, meta = {}) {
     // abilitySourceCardId/Name directly, unlike DAMAGE_COUNTERS_PUT — attribute straight from
     // the event, same treatment as damage counters for impact-scoring purposes.
     if (type === 'DAMAGE_DEALT' && d.abilitySourceCardId && d.abilitySourceCardName) {
-      const causedBy = p === 1 ? 2 : 1
-      ensureCard(causedBy, d.abilitySourceCardName, d.abilitySourceCardId).effectRemovals++
+      ensureCard(other, d.abilitySourceCardName, d.abilitySourceCardId).effectRemovals++
     }
 
     if (type === 'CARD_DRAWN' && guidebooksInPlay[p] > 0 && isGuidebookActivation(logs, i)) {
@@ -299,7 +290,7 @@ export function parseGamelog(id, logs, meta = {}) {
       }
       if (d.newLoreTotal != null) {
         loreByPlayer[p] = d.newLoreTotal
-        loreEvents.push({ turn: entry.turnNumber ?? 0, player: p, total: d.newLoreTotal })
+        loreEvents.push({ turn, player: p, total: d.newLoreTotal })
       }
     }
 
@@ -338,7 +329,8 @@ export function parseGamelog(id, logs, meta = {}) {
     }
 
     if (type === 'ABILITY_TRIGGERED' && d.abilitySourceCardName) {
-      const c = ensureCard(p, d.abilitySourceCardName, d.abilitySourceCardId)
+      const source = { name: d.abilitySourceCardName, id: d.abilitySourceCardId }
+      const c = ensureCard(p, source.name, source.id)
       for (const ek of (d.effectDescriptionKeys ?? [])) {
         const k = ek.key ?? ''
         const kLower = k.toLowerCase()
@@ -361,17 +353,16 @@ export function parseGamelog(id, logs, meta = {}) {
           c.loreGained += (ek.params?.amount ?? 1)
           if (ek.params?.total != null) {
             loreByPlayer[p] = ek.params.total
-            loreEvents.push({ turn: entry.turnNumber ?? 0, player: p, total: ek.params.total })
+            loreEvents.push({ turn, player: p, total: ek.params.total })
           }
         // Direct lore loss inflicted on the opponent (e.g. Olaf - Snowman of Action's CHAOTIC
         // COLLISION) is the mirror of gainsLore — track separately since it isn't lore this
         // player gained. The `total` param is the opponent's new lore total, not this player's.
         } else if (k === 'opponentLosesLore') {
           c.oppLoreLoss += (ek.params?.amount ?? 1)
-          const opp = p === 1 ? 2 : 1
           if (ek.params?.total != null) {
-            loreByPlayer[opp] = ek.params.total
-            loreEvents.push({ turn: entry.turnNumber ?? 0, player: opp, total: ek.params.total })
+            loreByPlayer[other] = ek.params.total
+            loreEvents.push({ turn, player: other, total: ek.params.total })
           }
         }
         else if (k === 'discardedCard' || k === 'opponentDiscardsACard')
@@ -390,15 +381,15 @@ export function parseGamelog(id, logs, meta = {}) {
         // banished — the real per-target count shows up as separate CARD_DESTROYED events
         // immediately after. Remember the source here so those events can be attributed correctly.
         else if (kLower.includes('banish'))
-          pendingRemovalSource = { name: d.abilitySourceCardName, id: d.abilitySourceCardId, player: p }
+          pendingRemovalSource = { ...source, player: p }
         // Damage-counter triggers (e.g. Malicious, Mean and Scary) likewise fire once per ability;
         // the actual per-character hits arrive as separate DAMAGE_COUNTERS_PUT events.
         else if (kLower.includes('damagecounter'))
-          pendingDamageSource = { name: d.abilitySourceCardName, id: d.abilitySourceCardId, player: p }
+          pendingDamageSource = { ...source, player: p }
         // Bounce-to-hand triggers (e.g. Rapunzel - Tower Defender's THE FATES' DESIGN) — resolved
         // as recover vs. removal by the CARD_RETURNED handling above, once the target's owner is known.
         else if (k === 'returnsTargetToHand')
-          pendingReturnSource = { name: d.abilitySourceCardName, id: d.abilitySourceCardId, player: p }
+          pendingReturnSource = { ...source, player: p }
         // Bouncing characters to the bottom of the deck (e.g. Under the Sea) is a removal for
         // impact-scoring purposes — counted via the CARD_RETURNED_TO_DECK path below, which
         // reliably fires once per character actually moved.
@@ -423,49 +414,16 @@ export function parseGamelog(id, logs, meta = {}) {
         else if (kLower.includes('givesstatmodifier')) {
           c.statModifiers++
           if (ek.params?.stat === '[LORE]' && ek.params?.sign === '+' && d.targetCardName)
-            pendingLoreBuffs.push({ player: p, target: d.targetCardName, amount: ek.params.amount ?? 1, source: { name: d.abilitySourceCardName, id: d.abilitySourceCardId } })
+            pendingLoreBuffs.push({ player: p, target: d.targetCardName, amount: ek.params.amount ?? 1, source })
         }
       }
     }
   }
 
   if (curSeg) turnSegments.push(curSeg)
-  const turns = turnSegments
 
-  // Inferred opponent decklist: a lower bound on copies per card, the max of
-  //   - unique instanceIds seen in any of their events (the only signal that counts copies
-  //     in a filtered log; plays and inks carry no instanceId),
-  //   - unique drawn instanceIds + post-mulligan hand copies (opening-hand cards never fire
-  //     CARD_DRAWN, so these are distinct copies; empty in a filtered log),
-  //   - 1 for any card revealed at all, including mulliganed cards.
-  // Play/ink counts are not copies: Tamatoa-style recursion and bounces replay the same card.
-  const buildInferredDecklist = (oppPlayerNum) => {
-    const oppData = players[oppPlayerNum]
-    const count = {} // cardId → count
-    const bump = (counts, id) => { counts[id] = (counts[id] ?? 0) + 1 }
-    const raise = (counts) => { for (const [id, n] of Object.entries(counts)) count[id] = Math.max(count[id] ?? 0, n) }
-
-    for (const id of revealedCards[oppPlayerNum]) count[id] = 1
-    for (const c of oppData.mulliganSent) count[c.id] = Math.max(count[c.id] ?? 0, 1)
-
-    const seen = {}
-    for (const id of seenInstances[oppPlayerNum].values()) bump(seen, id)
-    raise(seen)
-
-    const drawnPlusHand = {}
-    for (const id of drawnInstances[oppPlayerNum].values()) bump(drawnPlusHand, id)
-    for (const c of [...oppData.mulliganKept, ...oppData.mulliganDrawn]) bump(drawnPlusHand, c.id)
-    raise(drawnPlusHand)
-
-    return Object.entries(count)
-      .map(([cardId, n]) => ({ cardId, count: n }))
-      .sort((a, b) => b.count - a.count || a.cardId.localeCompare(b.cardId))
-  }
-
-  const toList = (cardsMap) => Object.values(cardsMap).sort((a, b) => {
-    const aTotal = a.drawn + a.played + a.inked
-    const bTotal = b.drawn + b.played + b.inked
-    return bTotal - aTotal || a.name.localeCompare(b.name)
+  const inferOpp = (seat) => inferDecklist(players[seat], {
+    revealed: revealedCards[seat], seen: seenInstances[seat], drawn: drawnInstances[seat],
   })
 
   // your_player directly identifies which seat is "you" — most reliable source
@@ -510,7 +468,7 @@ export function parseGamelog(id, logs, meta = {}) {
     p1FinalLore: loreByPlayer[1] > 0 ? loreByPlayer[1] : null,
     p2FinalLore: loreByPlayer[2] > 0 ? loreByPlayer[2] : null,
     challenges,
-    turns,
+    turns: turnSegments,
     myPlayerNum,
     myInkCombo,
     oppInkCombo,
@@ -518,7 +476,7 @@ export function parseGamelog(id, logs, meta = {}) {
     plays,
     yourDecklist: meta.yourDecklist ?? null,
     oppDecklist: meta.oppDecklist ?? null,
-    inferredOppDecklist: myPlayerNum ? buildInferredDecklist(myPlayerNum === 1 ? 2 : 1) : null,
+    inferredOppDecklist: myPlayerNum ? inferOpp(myPlayerNum === 1 ? 2 : 1) : null,
     playedAt: meta.startedAt ? new Date(meta.startedAt).getTime() : null,
     mmr_delta: meta.mmr_delta ?? null,
     mmr_before: meta.mmr_before ?? null,
@@ -532,7 +490,7 @@ export function parseGamelog(id, logs, meta = {}) {
     queue_name: meta.queue_name ?? null,
     replay_url: meta.replay_url ?? null,
     userId: meta.userId ?? null,
-    p1: { ...players[1], cardList: toList(players[1].cards) },
-    p2: { ...players[2], cardList: toList(players[2].cards) },
+    p1: { ...players[1], cardList: toCardList(players[1].cards) },
+    p2: { ...players[2], cardList: toCardList(players[2].cards) },
   }
 }

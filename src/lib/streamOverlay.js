@@ -2,15 +2,17 @@
 // the players' controller. The source of truth is a `stream_tables` row
 // (supabase/migrations/012_stream_tables.sql — one column per overlay
 // field); these turn a row into the render shape and panel actions into
-// column patches. Data access lives in streamTables.js.
+// column patches. Data access lives in streamTables.js; the linked event's
+// snapshots in streamSnapshots.js, the archive player card in
+// streamPlayerCard.js, the metagame chart in streamMeta.js, and what only the
+// view or only the panel derives in streamView.js and streamPanel.js.
 
 import { resolveColors } from './inkColors'
-import { bracketRoundLabel, topCutLabel } from './bracket'
-import { resolveInkName } from './inkColors'
-import { ordinal, seriesCounts } from './resultsArchive'
-import { inksOfRelationship, inkPairMeta, inkPairMatrix } from './tournamentInks'
+import { topCutLabel } from './bracket'
+import { inksOfRelationship } from './tournamentInks'
 import { matchResultForPlayer } from './tournamentApi'
 import { pdfName } from './cardePdf'
+
 
 export const OVERLAY_WIDTH = 1920
 export const OVERLAY_HEIGHT = 1080
@@ -343,161 +345,6 @@ function swapPlayerCard(card) {
   }
 }
 
-// RPH event names as a stream caption: the long official forms become the
-// names players use. Leaves anything else alone.
-export function shortEventName(name) {
-  return (name ?? '')
-    .replace(/Disney Lorcana(?: TCG)? Challenge/i, 'DLC')
-    .replace(/Challenge Championship Qualifier/i, 'CCQ')
-    .replace(/\s*\((CCQ)\)/i, '')
-    .replace(/\s*[-:–]\s*/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-// How much of the standings the break screen shows; the caster notes show
-// the whole snapshot.
-export const STANDINGS_ROWS = 16
-
-// The standings as the notes and the break screen show them, from the
-// round's standings and the event structure: every ranked player.
-// The linked event's ink pairs against each other, for the break screen or
-// over the cam: the MATCHUP_PAIRS most played pairs (inkPairMeta, so the
-// whole field's players and record against other pairs, mirrors left out)
-// and `cells[row][col]`, the row pair's record against the column pair
-// (inkPairMatrix, the diagonal counting mirrors), null where they never met.
-// Null when no match carries both players' inks.
-export const MATCHUP_PAIRS = 8
-export function buildMatchupsSnapshot(matches, structure) {
-  const pairs = inkPairMeta(matches).slice(0, MATCHUP_PAIRS)
-  if (pairs.length === 0) return null
-  const matrix = inkPairMatrix(matches)
-  return {
-    round: activeRoundLabel(structure),
-    pairs: pairs.map(p => ({ inks: p.inks, players: p.players, wins: p.wins, losses: p.losses, draws: p.draws })),
-    cells: pairs.map(a => pairs.map(b => matrix.get(`${a.key}|${b.key}`) ?? null)),
-  }
-}
-
-export function buildStandingsSnapshot(allStandings, structure) {
-  const round = roundLabel(structure)
-  const rows = [...allStandings]
-    .filter(e => e.rank != null)
-    .sort((a, b) => a.rank - b.rank)
-    .map(e => ({ rank: e.rank, name: e.user_event_status?.best_identifier ?? e.player?.best_identifier ?? '', record: e.record ?? '', points: e.match_points ?? null }))
-  return { round, players: allStandings.length, rows }
-}
-
-// One RPH match as a snapshot row: both names (p2 null on a bye), the
-// winner as a side index, and the game score once reported.
-function matchSummary(m) {
-  const [p1, p2] = [...(m.player_match_relationships ?? [])].sort((a, b) => a.player_order - b.player_order)
-  const name = p => p?.user_event_status?.best_identifier ?? p?.player?.best_identifier ?? null
-  const winner = m.winning_player == null ? null : m.winning_player === p1?.player?.id ? 0 : m.winning_player === p2?.player?.id ? 1 : null
-  return {
-    p1: name(p1), p2: m.match_is_bye ? null : name(p2),
-    winner, bye: Boolean(m.match_is_bye),
-    score: m.games_won_by_winner != null ? `${m.games_won_by_winner}-${m.games_won_by_loser ?? 0}` : null,
-  }
-}
-
-// The active round's results as the caster notes list them, from the
-// round's matches: every table in order, each with its pairing, whether
-// it's finished, and the result so far. The panel's RPH poll rewrites it
-// whenever it changes.
-export function buildResultsSnapshot(matches, structure) {
-  const rows = [...matches]
-    .sort((a, b) => (a.table_number ?? 0) - (b.table_number ?? 0))
-    .map(m => {
-      const done = m.status === 'COMPLETE'
-      // Play Hub's updated_at moves when the match is reported.
-      return { table: m.table_number ?? null, done, reportedAt: done ? m.updated_at : null, ...matchSummary(m) }
-    })
-  return { round: activeRoundLabel(structure), matches: rows }
-}
-
-// The round's most recently reported result for the view's ticker, or null.
-// Byes aren't results anyone reported.
-export function latestResult(results) {
-  const reported = (results?.matches ?? []).filter(m => m.done && !m.bye && m.reportedAt)
-  return reported.reduce((a, b) => (Date.parse(b.reportedAt) > Date.parse(a.reportedAt) ? b : a), reported[0] ?? null)
-}
-
-// One result as the ticker reads it: two names around a verb the view
-// styles apart from them, then the game score.
-export function resultLine(m) {
-  if (m.winner === null) return { first: m.p1, verb: 'drew with', second: m.p2, score: null }
-  const [first, second] = m.winner === 0 ? [m.p1, m.p2] : [m.p2, m.p1]
-  return { first, verb: 'beat', second, score: m.score }
-}
-
-// The top cut as the break screen shows it, from the event's matches: the elimination phase's rounds in order, each match's two names,
-// the winner as a side index, and the game score. Table order is bracket
-// order, as in EliminationBracket.
-export function buildBracketSnapshot(allMatches, phaseNames) {
-  const inPhase = (allMatches ?? []).filter(m => phaseNames.includes(m.phase_name))
-  const roundNumbers = [...new Set(inPhase.map(m => m.round_number))].sort((a, b) => a - b)
-  const rounds = roundNumbers.map(roundNum => {
-    const matches = inPhase
-      .filter(m => m.round_number === roundNum)
-      .sort((a, b) => (a.table_number ?? 0) - (b.table_number ?? 0))
-      .map(matchSummary)
-    return { label: bracketRoundLabel(matches.length, roundNum, phaseNames[0]), matches }
-  })
-  return { phase: phaseNames[0], rounds }
-}
-
-export const PLAYER_CARD_FINISHES = 8
-export const PLAYER_CARD_MEETINGS = 5
-
-// The pair's archive history as the view renders it, from the two
-// player-history responses and the head-to-head response that Tournament
-// Lookup's pairing panel already holds. Finishes: every top cut and Day 2
-// first (best rank first within each, a tie to the larger field), then the rest by rank, capped at
-// what the card fits. Meetings: newest first, winner as a side index.
-// Rating: the whole Glicko rating, and the archive rank (null while provisional).
-export function buildPlayerCard({ histories, headToHead, playerIds }) {
-  const tier = e => (e.madeTopCut ? 0 : e.madeDayTwo ? 1 : 2)
-  const players = histories.map((h, i) => ({
-    playerId: playerIds[i],
-    rating: h.rating ? Math.round(h.rating.rating) : null,
-    rank: h.rating?.rank ?? null,
-    majorsPlayed: h.majorsPlayed,
-    topCutCount: h.topCutCount,
-    dayTwoCount: h.dayTwoCount ?? 0,
-    ...seriesCounts(h.events),
-    finishes: [...h.events]
-      .filter(e => e.rank != null)
-      .sort((a, b) => tier(a) - tier(b) || a.rank - b.rank || (b.startingPlayerCount ?? 0) - (a.startingPlayerCount ?? 0) || Date.parse(b.eventDate ?? 0) - Date.parse(a.eventDate ?? 0))
-      .slice(0, PLAYER_CARD_FINISHES)
-      .map(e => ({
-        event: shortEventName(e.eventName), year: e.eventDate ? new Date(e.eventDate).getUTCFullYear() : null,
-        rank: e.rank, players: e.startingPlayerCount, topCutSize: e.topCutSize,
-        tier: ['cut', 'day2', null][tier(e)],
-        side: Boolean(e.sideEvent),
-      })),
-  }))
-  const matches = [...headToHead.matches]
-    .filter(m => !m.isBye)
-    .sort((a, b) => Date.parse(b.eventDate ?? 0) - Date.parse(a.eventDate ?? 0) || b.roundNumber - a.roundNumber)
-    .slice(0, PLAYER_CARD_MEETINGS)
-    .map(m => ({
-      event: shortEventName(m.eventName), year: m.eventDate ? new Date(m.eventDate).getUTCFullYear() : null,
-      phase: m.phaseName && !/swiss|phase 1/i.test(m.phaseName) ? m.phaseName : `Round ${m.roundNumber}`,
-      winner: m.isDraw || !m.winnerId ? null : m.winnerId === playerIds[0] ? 0 : m.winnerId === playerIds[1] ? 1 : null,
-      score: m.gamesWonByWinner != null ? `${m.gamesWonByWinner}-${m.gamesWonByLoser ?? 0}` : null,
-    }))
-  const wins = [0, 0]
-  let draws = 0
-  for (const m of headToHead.matches) {
-    if (m.isBye) continue
-    if (m.isDraw || !m.winnerId) draws += 1
-    else if (m.winnerId === playerIds[0]) wins[0] += 1
-    else if (m.winnerId === playerIds[1]) wins[1] += 1
-  }
-  return { players, headToHead: { wins, draws, matches } }
-}
-
 // The caster notes page for one Play Hub match without a stream table
 // (StreamOverlayNotesPage reads these params): both player match
 // relationships, recordOf(playerId) for each side's current record, and the
@@ -526,38 +373,6 @@ export function playerRounds(matches, playerId) {
   })
 }
 
-// Plain-English lines a caster can read off for one side of the player
-// card: the majors record, the rating once ranked, the best finish, and the head-to-head. Built
-// from the card's own data, so the notes page needs nothing the OBS view
-// doesn't have.
-export function casterPoints(card, side, names) {
-  const p = card.players[side]
-  const other = 1 - side
-  const lines = []
-  if (p.majorsPlayed === 0) lines.push('No majors in the archive')
-  else {
-    const parts = [`${p.majorsPlayed} major${p.majorsPlayed === 1 ? '' : 's'} played`]
-    if (p.topCutCount) parts.push(`${p.topCutCount} top cut${p.topCutCount === 1 ? '' : 's'}`)
-    if (p.dayTwoCount) parts.push(`${p.dayTwoCount} Day 2${p.dayTwoCount === 1 ? '' : 's'}`)
-    lines.push(parts.join(', '))
-  }
-  if (p.rank) lines.push(`Rated ${p.rating.toLocaleString('en-US')}, ranked ${ordinal(p.rank)} in the archive`)
-  const best = p.finishes[0]
-  if (best) {
-    const tag = best.tier === 'cut' ? ` (top ${best.topCutSize})` : best.tier === 'day2' ? ' (Day 2)' : ''
-    lines.push(`Best finish: ${ordinal(best.rank)} of ${best.players} at ${best.event}${best.year ? ` ${best.year}` : ''}${tag}${best.side ? ', a side event' : ''}`)
-  }
-  const { wins, draws, matches } = card.headToHead
-  if (wins[0] + wins[1] + draws === 0) lines.push(`First meeting with ${names[other]} in the archive`)
-  else {
-    const record = `${wins[side]}-${wins[other]}${draws ? `-${draws}` : ''}`
-    const stance = wins[side] > wins[other] ? 'Leads' : wins[side] < wins[other] ? 'Trails' : 'Level in'
-    const last = matches[0]
-    const lastLine = last ? `; last met ${last.event}${last.year ? ` ${last.year}` : ''} ${last.phase}, ${last.winner === null ? 'a draw' : `${names[last.winner]} won${last.score ? ` ${last.score}` : ''}`}` : ''
-    lines.push(`${stance} the head-to-head with ${names[other]} ${record}${lastLine}`)
-  }
-  return lines
-}
 
 // Mirrors which side each player sits on; a shown deck follows its player.
 export function swapSidesPatch(row) {
@@ -569,74 +384,6 @@ export function swapSidesPatch(row) {
   return patch
 }
 
-// The metagame as typed in the panel: one archetype per line, "<name> <n>"
-// for a deck count or "<name> <n>%" for a share. Lines without a trailing
-// number are ignored. `percent` is true when any line carries a %.
-export function parseMeta(text) {
-  const entries = []
-  let percent = false
-  for (const line of (text ?? '').split('\n')) {
-    const m = line.trim().match(/^(.*?)[\s:–-]*(\d+(?:\.\d+)?)\s*(%)?$/)
-    if (!m || !m[1].trim()) continue
-    if (m[3]) percent = true
-    entries.push({ name: m[1].trim(), value: Number(m[2]) })
-  }
-  return { entries, percent }
-}
-
-export const META_OTHER_MIN_PLAYERS = 50
-export const META_OTHER_MAX_SHARE = 0.05
-const OTHER = 'Other'
-
-// The inks an archetype name starts with ("Emerald/Steel Midrange" → emerald,
-// steel), for the slice's colors; none when the name doesn't start with one.
-export function metaInks(name) {
-  const inks = []
-  for (const word of name.split(/\s+/)) {
-    const parts = word.split('/').map(resolveInkName)
-    if (parts.some(p => !p)) break
-    inks.push(...parts)
-  }
-  return [...new Set(inks)]
-}
-
-const cap = w => w[0].toUpperCase() + w.slice(1)
-
-// The chart: each ink pair's share of the field, largest first. Lines are
-// grouped by the inks their name starts with (so Field Breakdown's archetype
-// lines merge into their pairs); a line with no ink in front counts as
-// Other. Counts share by their sum; percentages by 100, any remainder being
-// Other. In a room over META_OTHER_MIN_PLAYERS players (the typed field
-// size, else the sum of the counts) pairs under META_OTHER_MAX_SHARE fold
-// into Other, which always sits last.
-export function metaSlices(text, players) {
-  const { entries, percent } = parseMeta(text)
-  if (entries.length === 0) return null
-  const sum = entries.reduce((s, e) => s + e.value, 0)
-  const total = percent ? Math.max(100, sum) : sum
-  const fieldSize = players ?? (percent ? null : sum)
-  const fold = (fieldSize ?? 0) > META_OTHER_MIN_PLAYERS
-  const byPair = new Map()
-  let otherValue = 0
-  for (const e of entries) {
-    const inks = metaInks(e.name)
-    if (inks.length === 0) { otherValue += e.value; continue }
-    const key = [...inks].sort().join('/')
-    const pair = byPair.get(key) ?? { name: inks.map(cap).join(' / '), inks, value: 0 }
-    pair.value += e.value
-    byPair.set(key, pair)
-  }
-  const named = []
-  for (const pair of byPair.values()) {
-    const share = pair.value / total
-    if (fold && share < META_OTHER_MAX_SHARE) otherValue += pair.value
-    else named.push({ name: pair.name, count: percent ? null : pair.value, share, inks: pair.inks })
-  }
-  named.sort((a, b) => b.share - a.share)
-  const otherShare = otherValue / total + (percent && sum < 100 ? (100 - sum) / 100 : 0)
-  if (otherShare > 0) named.push({ name: OTHER, count: percent ? null : otherValue, share: otherShare, inks: [] })
-  return { players: fieldSize, slices: named }
-}
 
 // Operator hotkeys on the control panel (and so a Stream Deck sending keys):
 // left-hand keys for the left player, right-hand keys for the right player,

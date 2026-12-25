@@ -4,7 +4,7 @@ import { shareFilename } from '../lib/tournamentShareParts'
 import { ShareDownloadLink } from './ShareDownloadLink'
 import { InkIcons } from './InkIcons'
 import { InkPairLabel, MatrixCell } from './tournamentLookup/InkPairParts'
-import { inkPairMeta, inkPairMatrix, winRate, bestOfRows, bestRankByPair, playerInks, cutQualifiers, conversionFunnel } from '../lib/tournamentInks'
+import { inkPairMeta, ratingAdjustedPairs, inkPairMatrix, winRate, bestOfRows, bestRankByPair, playerInks, cutQualifiers, conversionFunnel } from '../lib/tournamentInks'
 import { fetchAllStandings } from '../lib/tournamentApi'
 import { formatRecord, ordinal } from '../lib/resultsArchive'
 import { winrateCellColor, winrateTextColor } from '../lib/statColors'
@@ -145,12 +145,24 @@ export function ConversionTable({ allMatches, structure, stages, cutNote }) {
   )
 }
 
+function AdjustedCell({ stats }) {
+  if (!stats) return <td className="px-4 py-2.5 text-right font-mono text-gray-400">—</td>
+  return (
+    <td className={`px-4 py-2.5 text-right font-mono whitespace-nowrap ${winrateTextColor(stats.adjusted)}`}
+      title={`${stats.matches} matches between rated players: won ${pct(stats.actual)}, ratings predicted ${pct(stats.expected)}`}>
+      {pct(stats.adjusted)} <span className="text-xs font-normal text-gray-500">({stats.matches})</span>
+    </td>
+  )
+}
+
 // The field by ink pair, from the players' submitted decks on Play Hub.
 // `stages` overrides the cuts read live from Play Hub (the results archive
-// passes the ones it recorded at import).
-export function InkMetaTab({ allMatches, structure, standings, stages: givenStages }) {
+// passes the ones it recorded at import). `ratings` (the DLC hub: players'
+// archive ratings from before the event) adds the rating-adjusted win rate.
+export function InkMetaTab({ allMatches, structure, standings, stages: givenStages, ratings }) {
   const rows = useMemo(() => inkPairMeta(allMatches), [allMatches])
   const bestRank = useMemo(() => bestRankByPair(standings, playerInks(allMatches)), [standings, allMatches])
+  const adjusted = useMemo(() => (ratings ? ratingAdjustedPairs(allMatches, ratings) : null), [allMatches, ratings])
   const players = rows.reduce((sum, r) => sum + r.players, 0)
   // The first decided cut (a DLC's Day 2): each pair's conversion, colored by
   // its lift over the field. The Conversion tab has the full funnel.
@@ -173,6 +185,7 @@ export function InkMetaTab({ allMatches, structure, standings, stages: givenStag
                 <th className="text-left px-4 py-2 sm:w-1/3">Share</th>
                 <th className="text-right px-4 py-2" title="Matches against other pairs; mirrors excluded">Record</th>
                 <th className="text-right px-4 py-2">Win %</th>
+                {adjusted && <th className="text-right px-4 py-2" title="Win % with the players' own strength taken out; in brackets, the matches it rests on">Adj. win %</th>}
                 {firstCut && <th className="text-right px-4 py-2" title={`Share of the pair's players who made ${firstCut.label}; the field converted ${pct(firstCut.field)}`}>{firstCut.label} %</th>}
                 {standings && <th className="text-right px-4 py-2">Best rank</th>}
               </tr>
@@ -192,6 +205,7 @@ export function InkMetaTab({ allMatches, structure, standings, stages: givenStag
                   </td>
                   <td className="px-4 py-2.5 text-right font-mono text-gray-600 whitespace-nowrap">{formatRecord(r)}</td>
                   <td className={`px-4 py-2.5 text-right font-mono ${winrateTextColor(r.winRate)}`}>{pct(r.winRate)}</td>
+                  {adjusted && <AdjustedCell stats={adjusted.get(r.key)} />}
                   {firstCut && (
                     <td className={`px-4 py-2.5 text-right font-mono ${liftColor(firstCut.byKey.get(r.key)?.lift)}`} title={`${firstCut.byKey.get(r.key)?.count ?? 0} of ${r.players} made ${firstCut.label}`}>
                       {pct(firstCut.byKey.get(r.key)?.conversion)} <span className="text-xs whitespace-nowrap">({liftText(firstCut.byKey.get(r.key)?.lift)})</span>
@@ -205,6 +219,7 @@ export function InkMetaTab({ allMatches, structure, standings, stages: givenStag
         </div>
         <p className="px-4 py-2 text-xs text-gray-500 border-t border-gray-100">
           {players} players with a submitted deck. Win % counts reported matches against other pairs (draws as half), mirrors excluded.
+          {adjusted && " Adj. win % takes out how strong each pair's players are: 50% plus how far they ran ahead of what their ratings from before this event predicted, so above 50% the deck did better than its pilots alone would. It counts only matches where both players have an earlier event in our archive (the number in brackets), so it can rest on far fewer matches than Win %."}
           {firstCut && ` ${firstCut.label} % is the share of a pair's players who made ${firstCut.label} (field: ${pct(firstCut.field)}); in brackets, that over the field's rate, so (1.20×) converted 20% better than the field. The Conversion tab has every cut.`}
         </p>
       </div>

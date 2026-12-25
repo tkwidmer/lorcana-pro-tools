@@ -40,3 +40,12 @@ describe('team-member-save validation', () => {
     expect(unknownStart.status).toBe(401)
   })
 })
+
+describe('ratings-before validation', () => {
+  it('refuses a bad date, no ids and too many ids', async () => {
+    const ask = (playerIds: string, date: string) => call('GET', { endpoint: 'ratings-before', playerIds, date }).then((r) => r.status)
+    expect(await ask('1,2', 'soon')).toBe(400)
+    expect(await ask('', '2026-12-18')).toBe(400)
+    expect(await ask(Array(501).fill('1').join(','), '2026-12-18')).toBe(400)
+  })
+})

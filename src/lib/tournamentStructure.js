@@ -217,6 +217,7 @@ export function getTournamentStructure(eventDetails) {
     tiebreakers: eventDetails.tiebreakers ?? [],
     eventId: String(eventDetails.id),
     eventName: eventDetails.name,
+    eventDate: eventDetails.start_datetime?.slice(0, 10) ?? null,
     startingPlayerCount: eventDetails.starting_player_count ?? null,
     timerEndDatetime: eventDetails.timer_end_datetime ?? null,
     timerIsRunning: eventDetails.timer_is_running ?? false,

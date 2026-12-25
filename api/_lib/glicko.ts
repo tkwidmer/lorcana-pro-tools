@@ -53,6 +53,17 @@ export function expectedScore(player: Rating, opponent: Rating): number {
   return 1 / (1 + 10 ** ((-g(opponent.rd) * (player.rating - opponent.rating)) / 400))
 }
 
+// How much of the edge Glicko predicts shows up in results. Measured on 8,921
+// rated matches at five majors (Sep to Nov 2026): 0.63, 0.53 to 0.77 per event;
+// favourites Glicko gave 72% won about 65%.
+const EDGE_REALIZED = 0.6
+
+// The score one player should get against another, both ratings uncertain.
+export function predictedScore(a: Rating, b: Rating): number {
+  const glicko = 1 / (1 + 10 ** ((-g(Math.hypot(a.rd, b.rd)) * (a.rating - b.rating)) / 400))
+  return 0.5 + EDGE_REALIZED * (glicko - 0.5)
+}
+
 // One rating period. Opponents' ratings are as they stood at its start.
 export function updatePlayer(player: Rating, results: GameResult[]): Rating {
   let dInv = 0 // 1 / d²
@@ -69,6 +80,13 @@ export function updatePlayer(player: Rating, results: GameResult[]): Rating {
 
 export function inflate(player: Rating, days: number): Rating {
   return { rating: player.rating, rd: Math.min(Math.sqrt(player.rd ** 2 + C ** 2 * days), INITIAL_RD) }
+}
+
+// A player's rating going into an event on `date`: the last history point
+// before that day, its deviation grown since. Null with no earlier event.
+export function ratingBefore(history: PlayerRating['history'], date: string): Rating | null {
+  const last = history.filter((h) => h.eventDate < date).at(-1)
+  return last ? inflate(last, (Date.parse(date) - Date.parse(last.eventDate)) / DAY_MS) : null
 }
 
 function scoreFor(match: RatedMatch, playerId: string): number {

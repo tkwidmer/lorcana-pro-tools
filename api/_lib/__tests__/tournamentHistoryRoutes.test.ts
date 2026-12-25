@@ -25,7 +25,7 @@ vi.mock('../tournamentHistorySupabase.js', () =>
 vi.mock('../tournamentHistoryWrites.js', () =>
   mocked(['upsertEvent', 'upsertStandings', 'upsertMatches', 'setBestOfWinners', 'setBestOfPrizing', 'setStandingDisqualified', 'setStandingInks'])
 )
-vi.mock('../tournamentHistoryRatings.js', () => mocked(['recomputeRatings', 'getTopRatings', 'searchRatings', 'getPlayerRating']))
+vi.mock('../tournamentHistoryRatings.js', () => mocked(['recomputeRatings', 'getTopRatings', 'searchRatings', 'getPlayerRating', 'listRatingHistories']))
 vi.mock('../teamsSupabase.js', () =>
   mocked(['listTeams', 'getTeamBySlug', 'getTeamById', 'listMembers', 'listAllMembers', 'getMemberById', 'getStandingsForPlayers', 'upsertTeam', 'upsertMember', 'deleteMember', 'dissolveTeam', 'reinstateTeam', 'listTeamsManagedBy', 'listTeamsForPlayer', 'listTeamsWithManagerEmail', 'memberCounts', 'findProfileByEmail'])
 )
@@ -275,6 +275,17 @@ describe('archive reads', () => {
     expect(found.json.players).toEqual([{ playerId: '1', playerName: 'Ann', rating: 1712.5, rd: 60, matches: 30, wins: 20, losses: 9, draws: 1, lastEventDate: '2026-11-14', delta: 12.5 }])
   })
 
+  it('ratings-before: each player going into the date, without those new to the archive', async () => {
+    db.fns.listRatingHistories = vi.fn(async () => [
+      { player_id: '1', history: [{ rphEventId: '1', eventDate: '2026-12-01', rating: 1600, rd: 350 }, { rphEventId: '2', eventDate: '2026-12-18', rating: 1700, rd: 80 }] },
+      { player_id: '2', history: [{ rphEventId: '2', eventDate: '2026-12-18', rating: 1550, rd: 90 }] },
+    ])
+    const out = await get('ratings-before', { playerIds: '1,2,3', date: '2026-12-18' })
+    expect(db.fns.listRatingHistories).toHaveBeenCalledWith(['1', '2', '3'])
+    expect(out).toMatchObject({ status: 200, headers: { 'Cache-Control': PUBLIC_CACHE } })
+    expect(out.json).toEqual({ ratings: { 1: { rating: 1600, rd: 350 } } })
+  })
+
   it('disqualified-players: the list and each player id to their events', async () => {
     const list = [
       { playerId: '1', playerName: 'Ann', eventId: '900', eventName: 'DLC Test', eventDate: '2026-11-14' },
@@ -296,6 +307,7 @@ describe('archive reads', () => {
       ['player-history', { playerId: '1' }, 'Failed to load player history'],
       ['head-to-head', { playerA: '1', playerB: '2' }, 'Failed to load head-to-head history'],
       ['ratings', {}, 'Failed to load ratings'],
+      ['ratings-before', { playerIds: '1', date: '2026-12-18' }, 'Failed to load ratings'],
       ['disqualified-players', {}, 'Failed to load disqualified players'],
       ['qualifications', {}, 'Failed to load qualifications'],
       ['recent-imports', {}, 'Failed to load recent imports'],

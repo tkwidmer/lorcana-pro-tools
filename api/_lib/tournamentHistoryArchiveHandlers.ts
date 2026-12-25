@@ -22,7 +22,8 @@ import {
   listStandingsLevelWith,
   getMajorParents,
 } from './tournamentHistorySupabase.js'
-import { getTopRatings, searchRatings, getPlayerRating } from './tournamentHistoryRatings.js'
+import { getTopRatings, searchRatings, getPlayerRating, listRatingHistories } from './tournamentHistoryRatings.js'
+import { ratingBefore } from './glicko.js'
 import { listTeams, listAllMembers, listTeamsForPlayer } from './teamsSupabase.js'
 import { teamsAtArchivedEvent } from './teams.js'
 import { PUBLIC_CACHE, SEARCH_CACHE, SEARCH_MIN_CHARS, PLAYER_CACHE_TAG, TEAMS_CACHE_TAG, eventCacheTag, fail } from './tournamentHistoryHttp.js'
@@ -228,6 +229,29 @@ export async function handleRatings(req: VercelRequest, res: VercelResponse) {
     })
   } catch (err) {
     return fail(res, 'ratings', err, 'Failed to load ratings')
+  }
+}
+
+const MAX_RATING_IDS = 500
+
+// { ratings: { [playerId]: { rating, rd } } }: each given player's rating as it
+// stood going into an event on `date`. Players with no earlier event are left out.
+export async function handleRatingsBefore(req: VercelRequest, res: VercelResponse) {
+  const playerIds = parseCsv(firstValue(req.query.playerIds))
+  const date = firstValue(req.query.date)
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+    return res.status(400).json({ error: 'date (YYYY-MM-DD) is required' })
+  }
+  if (!playerIds.length || playerIds.length > MAX_RATING_IDS || !playerIds.every((id) => ID_RE.test(id))) {
+    return res.status(400).json({ error: `playerIds must be 1 to ${MAX_RATING_IDS} player ids` })
+  }
+  try {
+    const rows = await listRatingHistories(playerIds)
+    const ratings = Object.fromEntries(rows.map((r: any) => [r.player_id, ratingBefore(r.history, date)]).filter(([, r]) => r))
+    res.setHeader('Cache-Control', PUBLIC_CACHE)
+    return res.status(200).json({ ratings })
+  } catch (err) {
+    return fail(res, 'ratings-before', err, 'Failed to load ratings')
   }
 }
 

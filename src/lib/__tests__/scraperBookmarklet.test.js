@@ -19,7 +19,10 @@ describe('makeGenericBookmarkletCode', () => {
     const code = makeGenericBookmarkletCode(ORIGIN)
     expect(code).toBe(makeGenericBookmarkletCode(ORIGIN, true))
     expect(code).toContain(`window.open('${ORIGIN}/game-scraper?uuid='+uuid,'_blank')`)
-    expect(code).toContain(`postMessage({type:'lorcana_game_data',game:d.game},'${ORIGIN}')`)
+    // Every update names its game, so the scraper keeps one game; and both sends (the ready handshake
+    // and each later update) post the latest update, not the one that opened the tab.
+    expect(code).toContain("window.__lorcanaMsg={type:'lorcana_game_data',uuid:uuid,game:d.game};")
+    expect(code.split(`postMessage(window.__lorcanaMsg,'${ORIGIN}')`)).toHaveLength(3)
     expect(code).toContain("e.data.type==='lorcana_ready'")
     expect(code).not.toContain('window.location.href=')
   })

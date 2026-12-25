@@ -27,24 +27,28 @@ export function buildCardLookups(apiCards) {
 
 // Format Legality's rows: one per card name of the parsed list (parseDeckList, which has
 // already dropped printing tags and merged repeated lines). Legality is judged by name:
-// buildCardIndex() keeps each name's most widely legal printing.
-export function legalityResults(entries, cardIndex) {
+// buildCardIndex() keeps each name's most widely legal printing. `sets` is LorcanaJSON's
+// set data, which holds each set's rotation date.
+export function legalityResults(entries, cardIndex, sets) {
   return entries.map(entry => {
     const cardData = cardIndex.get(toSimpleName(entry.name))
-    return { entry, cardData, legality: getLegality(cardData) }
+    return { entry, cardData, legality: getLegality(cardData, sets) }
   })
 }
 
 // Counts of card names (rows), not copies. A format is legal only when no name fails it.
+// `rotationDate` is the earliest date a Core-legal name of the list rotates out, or null.
 export function legalitySummary(results) {
   const totalNames = results.length
   const coreIllegalNames = results.filter(r => !r.legality.core).length
   const infIllegalNames = results.filter(r => !r.legality.infinity).length
+  const rotating = results.flatMap(r => r.legality.rotatesOn ?? [])
   return {
     totalNames,
     coreIllegalNames,
     infIllegalNames,
-    rotationRiskNames: results.filter(r => r.legality.rotationRisk).length,
+    rotationRiskNames: rotating.length,
+    rotationDate: rotating.length > 0 ? rotating.sort()[0] : null,
     notFoundNames: results.filter(r => !r.cardData).length,
     coreLegal: coreIllegalNames === 0 && totalNames > 0,
     infLegal: infIllegalNames === 0 && totalNames > 0,

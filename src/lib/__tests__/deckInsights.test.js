@@ -19,6 +19,7 @@ const API = [
 ]
 const lookups = buildCardLookups(API)
 const cardIndex = buildCardIndex(API.filter(c => c.fullName))
+const SETS = { 1: { allowedInFormats: { Core: { allowed: false } } }, 9: { allowedInFormats: { Core: { allowed: true } } } }
 const DECK = [
   { name: 'Tipo - Growing Son', count: 4 },
   { name: 'Big Finisher - Of Doom', count: 2 },
@@ -44,7 +45,7 @@ describe('buildCardLookups', () => {
 })
 
 describe('legalityResults / legalitySummary', () => {
-  const results = legalityResults(parseDeckList('4 Tipo - Growing Son\n3 Old Song\n2 Mystery Card'), cardIndex)
+  const results = legalityResults(parseDeckList('4 Tipo - Growing Son\n3 Old Song\n2 Mystery Card'), cardIndex, SETS)
 
   it('matches each line to its card and legality', () => {
     expect(results.map(r => r.cardData?.fullName)).toEqual(['Tipo - Growing Son', 'Old Song', undefined])
@@ -56,7 +57,7 @@ describe('legalityResults / legalitySummary', () => {
   // The page hands it the same parsed list as every other tile, so a deck builder's printing
   // tag and a repeated line are already gone.
   it('finds a line with a printing tag, and counts a repeated name once', () => {
-    const tagged = legalityResults(parseDeckList('2 Old Song (14-229)\n1 Old Song\n4 Tipo - Growing Son (9-RPH-1)'), cardIndex)
+    const tagged = legalityResults(parseDeckList('2 Old Song (14-229)\n1 Old Song\n4 Tipo - Growing Son (9-RPH-1)'), cardIndex, SETS)
     expect(tagged.map(r => [r.entry.name, r.entry.count, r.cardData?.fullName])).toEqual([
       ['Tipo - Growing Son', 4, 'Tipo - Growing Son'],
       ['Old Song', 3, 'Old Song'],
@@ -66,9 +67,15 @@ describe('legalityResults / legalitySummary', () => {
 
   it('counts names, and an unknown card fails both formats', () => {
     expect(legalitySummary(results)).toEqual({
-      totalNames: 3, coreIllegalNames: 2, infIllegalNames: 1, rotationRiskNames: 0, notFoundNames: 1,
+      totalNames: 3, coreIllegalNames: 2, infIllegalNames: 1, rotationRiskNames: 0, rotationDate: null, notFoundNames: 1,
       coreLegal: false, infLegal: false,
     })
+  })
+
+  it('counts the names that rotate and gives the earliest date', () => {
+    const sets = { ...SETS, 9: { allowedInFormats: { Core: { allowed: true, allowedUntilDate: '2027-08-06' } } } }
+    const rotating = legalityResults(parseDeckList('4 Tipo - Growing Son\n1 Castle - Home\n3 Old Song'), cardIndex, sets)
+    expect(legalitySummary(rotating)).toMatchObject({ rotationRiskNames: 2, rotationDate: '2027-08-06' })
   })
 
   it('is legal when every name is, and never for an empty list', () => {

@@ -288,16 +288,25 @@ describe('selectionSummary', () => {
   const games = [game({ game_id: 'a' }), game({ game_id: 'b', gamelog_id: null }), game({ game_id: 'c', your_player: 3 })]
 
   it('reports nothing selected', () => {
-    expect(selectionSummary(games, new Set())).toEqual({ importable: 0, allSelected: false, someSelected: false })
+    expect(selectionSummary(games, new Set())).toEqual({ count: 0, toImport: [], allSelected: false, someSelected: false })
   })
 
-  it('counts only importable games among the selected', () => {
-    expect(selectionSummary(games, new Set(['a', 'b']))).toEqual({ importable: 1, allSelected: false, someSelected: true })
-    expect(selectionSummary(games, new Set(['a', 'b', 'c']))).toEqual({ importable: 1, allSelected: true, someSelected: false })
+  it('lists only importable games among the selected', () => {
+    expect(selectionSummary(games, new Set(['a', 'b']))).toEqual({ count: 2, toImport: [games[0]], allSelected: false, someSelected: true })
+    expect(selectionSummary(games, new Set(['a', 'b', 'c']))).toEqual({ count: 3, toImport: [games[0]], allSelected: true, someSelected: false })
   })
 
   it('ignores selected games that are not in view', () => {
-    expect(selectionSummary([games[1]], new Set(['a', 'c']))).toEqual({ importable: 0, allSelected: false, someSelected: false })
+    expect(selectionSummary([games[1]], new Set(['a', 'c']))).toEqual({ count: 0, toImport: [], allSelected: false, someSelected: false })
+  })
+
+  it('counts and imports the same games once a filter hides part of the selection', () => {
+    const all = [game({ game_id: 'a', queue_name: 'Core' }), game({ game_id: 'b', queue_name: 'Infinity' })]
+    const selected = new Set(['a', 'b'])
+    const { filteredGames } = applyFilters(all, { ...NO_FILTERS, queue: 'Core' })
+    const { count, toImport } = selectionSummary(filteredGames, selected)
+    expect(count).toBe(1)
+    expect(toImport.map(g => g.game_id)).toEqual(['a'])
   })
 
   it('is not "all selected" with no games', () => {
@@ -373,7 +382,7 @@ describe('gamelogMeta', () => {
       oppColors: 'ruby', wentFirst: false, endReason: 'lore', yourDecklist: row.your_decklist,
       startedAt: '2026-12-20T10:00:00Z', mmr_delta: 5, mmr_before: 1500, mmr_after: 1505, duration_seconds: 600,
       match_id: 'm1', match_format: 'bo3', match_game_number: 2, deckName: 'Tempo', deck_id: 'd1',
-      queue_name: 'Core Bo3', replay_url: 'rp1',
+      queue_name: 'Core Bo3', replay_url: 'rp1', userId: null,
     })
   })
 
@@ -391,8 +400,9 @@ describe('gamelogMeta', () => {
     expect(gamelogMeta({ ...row, replay_id: undefined }).replay_url).toBe('https://duels.ink/replay/old')
   })
 
-  it('does not set userId', () => {
-    expect(gamelogMeta({ ...row, your_user_id: 'u1' })).not.toHaveProperty('userId')
+  it('carries the player\'s duels.ink user id, which Analytics filters by', () => {
+    expect(gamelogMeta({ ...row, your_user_id: 'u1' }).userId).toBe('u1')
+    expect(gamelogMeta(row).userId).toBeNull()
   })
 })
 

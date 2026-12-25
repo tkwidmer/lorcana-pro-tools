@@ -20,9 +20,17 @@ describe('matchHistoryStore', () => {
     expect(readDeckNames()).toEqual({ d1: 'Tempo' })
   })
 
-  it('throws on deck names that are not JSON', () => {
-    store.lorcana_deck_names = 'nope'
-    expect(() => readDeckNames()).toThrow()
+  it.each(['{bad', '"x"', '[]', 'null', '5'])('reads deck names and deck details stored as %s as none', (text) => {
+    store.lorcana_deck_names = text
+    store.lorcana_deck_details = text
+    expect(readDeckNames()).toEqual({})
+    expect(readDeckDetails()).toEqual({})
+  })
+
+  it('replaces corrupt deck details with the next cached deck', () => {
+    store.lorcana_deck_details = '{bad'
+    cacheDeckDetail('d1', { cardIds: ['1-1'] })
+    expect(JSON.parse(store.lorcana_deck_details)).toEqual({ d1: { cardIds: ['1-1'] } })
   })
 
   it('reads the stored player name, empty when unset', () => {
@@ -48,8 +56,8 @@ describe('matchHistoryStore', () => {
     expect(getDeletedDeckIds().has('d2')).toBe(true)
   })
 
-  it('reads deleted ids that are not JSON as none', () => {
-    store.lorcana_deleted_deck_ids = '['
+  it.each(['[', '{}', '"abc"', 'null', '5'])('reads deleted ids stored as %s as none', (text) => {
+    store.lorcana_deleted_deck_ids = text
     expect(getDeletedDeckIds().size).toBe(0)
   })
 })

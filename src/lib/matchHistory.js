@@ -145,12 +145,15 @@ export function toggleSelection(selected, ids) {
   return next
 }
 
-// What the header checkbox and the bulk bar show for the visible games.
+// The selection as the page shows and acts on it: only the visible games.
+// `count` is the bulk bar's "N selected" and `toImport` the games its import
+// button takes, so a game a filter hides is neither counted nor imported.
 export function selectionSummary(games, selected) {
   const selectedGames = games.filter(g => selected.has(g.game_id))
   const allSelected = games.length > 0 && selectedGames.length === games.length
   return {
-    importable: selectedGames.filter(canImportGamelog).length,
+    count: selectedGames.length,
+    toImport: selectedGames.filter(canImportGamelog),
     allSelected,
     someSelected: selectedGames.length > 0 && !allSelected,
   }
@@ -223,6 +226,7 @@ export function gamelogMeta(game, { myName = '', deckNames = {} } = {}) {
     deck_id: game.your_deck_id ?? null,
     queue_name: game.queue_name,
     replay_url: game.replay_id ?? game.replay_url,
+    userId: game.your_user_id ?? null,
   }
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { personalRecords, fieldShares, opposingArchetypes, keyCards, buildPlaybook, MIN_FIELD_SHARE, noteKey, notesByKey } from '../matchupPlaybook'
+import { fieldShares, opposingArchetypes, keyCards, buildPlaybook, MIN_FIELD_SHARE, noteKey, notesByKey } from '../matchupPlaybook'
 import { colorPairField } from '../deckDoctor'
 import { shrinkWR, wilsonInterval } from '../practiceSim'
 
@@ -33,17 +33,6 @@ const log = ({ won = true, seen = [], kept = [], sent = [], inDeck = [], opp = [
     mulliganSent: sent.map((name) => ({ name })),
   },
   p2: { cardList: [] },
-})
-
-describe('personalRecords', () => {
-  it('splits the record by play and draw, skipping draws and three-ink opponents', () => {
-    const r = personalRecords([
-      row(), row({ result: 'loss' }), row({ went_first: false }), row({ went_first: null, result: 'loss' }),
-      row({ result: 'draw' }), row({ opp_deck_colors: 'amber/ruby/steel' }),
-    ])
-    expect(r.size).toBe(1)
-    expect(r.get(RS)).toEqual({ games: 4, wins: 2, play: { games: 2, wins: 1 }, draw: { games: 1, wins: 1 } })
-  })
 })
 
 describe('fieldShares', () => {

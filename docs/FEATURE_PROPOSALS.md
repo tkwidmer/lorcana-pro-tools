@@ -12,7 +12,7 @@ InkbornForge already covers a lot of ground (see [TOOLS.md](TOOLS.md)):
 - **Live events**: Tournament Lookup
 - **Scouting**: Game Scraper, Scouting Library
 
-Shipped since this was written: proposal 4 (Session & Tilt Insights, now the Sessions & Tilt card in Match History), Deck Doctor (`/deck-doctor`, a different cut at proposal 3's question: your list against the field's build rather than version A against version B), Field Breakdown, the public Tournament Results pages, Stock Deck Lists, The Forge Decklists and the Stream Overlay. Proposals 1, 2, 3 and 5 are still open.
+Shipped since this was written: proposal 4 (Session & Tilt Insights, now the Sessions & Tilt card in Match History), Deck Doctor (`/deck-doctor`, a different cut at proposal 3's question: your list against the field's build rather than version A against version B), Field Breakdown, the public Tournament Results pages, Stock Deck Lists, The Forge Decklists and the Stream Overlay. Since then: proposal 1 shipped as the Matchup Playbook (`/matchup-playbook`); proposal 3 shipped as the Deck Iteration Lab (`/deck-lab`), without the version views in Match History and Analytics (its build steps 4 and 5); proposal 5's *What changed* drill shipped as the Rules Trainer (`/rules/trainer`), with the hand-written interaction flashcards still open. Proposal 2 was not built as written. The Review Queue (`/review`) and the Coaching Log (`/coaching-log`) cover its purpose one level up: a note on each flagged game, a coach's comment, and per-session notes, takeaways and action items, stored in Supabase so a coach link can read them. What it proposed and nothing does yet: notes on a single turn, a fixed tag vocabulary, and the Patterns summary that counts tags over time. Play Puzzles (`/puzzles`), listed below under "Considered and not proposed", also shipped.
 
 What's missing is the **deliberate practice loop** that stronger players rely on:
 
@@ -26,9 +26,9 @@ The proposals below each cover one of those gaps.
 
 | # | Feature | Gap it closes | Effort | Tier |
 |---|---|---|---|---|
-| 1 | Matchup Playbook | Turn data into a game plan | M | Supporter |
-| 2 | Game Review Journal | Reflect on decisions | M | Supporter |
-| 3 | Deck Iteration Lab | Measure changes honestly | M | Supporter |
+| 1 | Matchup Playbook | Turn data into a game plan | M | Supporter · **Shipped** |
+| 2 | Game Review Journal | Reflect on decisions | M | Supporter · **Not built**; Review Queue and Coaching Log cover per-game and per-session notes |
+| 3 | Deck Iteration Lab | Measure changes honestly | M | Supporter · ***/deck-lab* shipped**; Match History and Analytics version views open |
 | 4 | Session & Tilt Insights | Mental game | S | Supporter · **Shipped** |
 | 5 | Rules Trainer | Rules knowledge | M | Free · ***What changed* shipped** |
 
@@ -70,6 +70,8 @@ It has a phone-friendly *Round view* and a print option, like the Lore Tracker.
 
 ## 2. Game Review Journal
 
+> **Not built as proposed.** Two later tools took over most of its purpose: the Review Queue (`/review`, `src/lib/reviewFlags.js`) keeps a note and a coach's comment on each flagged game, and the Coaching Log (`/coaching-log`, `src/lib/coachingLog.js`) keeps notes, takeaways and action items per coaching session. Both store in Supabase, not IndexedDB, because their coach links need a server. Still open from the proposal below: a note on one turn of a game, the fixed tags, the Journal list filtered by tag, and the Patterns summary. There is no `reviewNotes` store. The per-turn log it would hook into is now `TurnByTurnLog` in `src/components/gamelog/GameEventLogs.jsx`, drawn by `GamelogDetail.jsx`.
+
 **Player problem.** Improving means reviewing *decisions*, not just results. Analytics can already find mechanical leaks automatically (`leakDetection.js`), but it can't see a bad attack, a missed lethal, or the wrong card inked. Players who keep a mistake log improve faster, and right now they have nowhere to keep one.
 
 **What the user sees.**
@@ -92,6 +94,8 @@ It has a phone-friendly *Round view* and a print option, like the Lore Tracker.
 ---
 
 ## 3. Deck Iteration Lab
+
+> **Shipped** as `/deck-lab` (`DeckLabPage`, `src/lib/deckVersions.js`, `src/components/deckVersions/`): build steps 1 to 3 below. Steps 4 and 5, the version timeline and filter in Match History and the version filter in Analytics, are still open; `DeckVersionTimeline` and `DeckVersionCompare` are used only by `DeckLabPage`. "What exists today" describes the app before the page shipped; since then Match History's deck grouping moved to `deckKey()` and `buildDeckStats()` in `src/lib/matchHistory.js`, and its "updated" badge to `src/components/matchHistory/DeckStats.jsx`.
 
 **Player problem.** Players change 2–3 cards, play 12 games, see 8–4, and decide the change worked. At that sample size the result is mostly noise. Analytics has per-card WAR, but nothing answers the question players actually ask: *"Is version B of my deck better than version A?"*
 
@@ -256,7 +260,7 @@ Progress is saved with simple spaced repetition: cards you miss come back sooner
 ## Recommended build order
 
 1. **Session & Tilt Insights**: smallest effort (pure functions over data already loaded) and immediately useful to every ladder player.
-2. **Deck Iteration Lab**: medium. The data and interval maths already exist. It ships as a standalone `/deck-lab` page plus version views in Match History and Analytics, after the step 0 data check.
-3. **Matchup Playbook**: medium. Mostly combines existing libraries, and it's the most visible "coaching" feature for Supporters.
-4. **Game Review Journal**: medium, and adds a new IndexedDB store. It gets more valuable once the Playbook exists to hold the lessons.
-5. **Rules Trainer**: ship the auto-generated *What changed* mode first, and add hand-written interaction cards over time.
+2. **Deck Iteration Lab**: medium. The data and interval maths already exist. It ships as a standalone `/deck-lab` page plus version views in Match History and Analytics, after the step 0 data check. **The page shipped; the two version views are open.**
+3. **Matchup Playbook**: medium. Mostly combines existing libraries, and it's the most visible "coaching" feature for Supporters. **Shipped.**
+4. **Game Review Journal**: medium, and adds a new IndexedDB store. It gets more valuable once the Playbook exists to hold the lessons. **Not built; see the note under proposal 2.**
+5. **Rules Trainer**: ship the auto-generated *What changed* mode first, and add hand-written interaction cards over time. ***What changed* shipped; the interaction cards are open.**

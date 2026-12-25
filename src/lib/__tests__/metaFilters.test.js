@@ -15,11 +15,12 @@ import {
   loadFilters,
 } from '../metaFilters'
 
-const week = (startDate, label) => ({ startDate, label })
+// duels.ink's own shape for a week (meta.availableWeeks).
+const week = (startDate, endDate, label) => ({ startDate, endDate, label })
 const WEEKS = [
-  week('2026-09-06', 'Sep 6 - 12, 2026'),
-  week('2026-08-23', 'Aug 23 - 29, 2026'),
-  week('2026-08-30', 'Aug 30 - Sep 5, 2026'),
+  week('2026-09-06', '2026-09-12', 'Sep 6 - 12, 2026'),
+  week('2026-08-23', '2026-08-29', 'Aug 23 - 29, 2026'),
+  week('2026-08-30', '2026-09-05', 'Aug 30 - Sep 5, 2026'),
 ]
 
 describe('rank bands', () => {
@@ -91,12 +92,37 @@ describe('weeksLabel', () => {
   })
 
   it('spans several weeks from the first start to the last end', () => {
-    expect(weeksLabel(['2026-09-06', '2026-08-23'], WEEKS)).toBe('2 weeks (Aug 23 – 12, 2026)')
-    expect(weeksLabel(['2026-08-30', '2026-08-23', '2026-09-06'], WEEKS)).toBe('3 weeks (Aug 23 – 12, 2026)')
+    expect(weeksLabel(['2026-09-06', '2026-08-23'], WEEKS)).toBe('2 weeks (Aug 23 – Sep 12, 2026)')
+    expect(weeksLabel(['2026-08-30', '2026-08-23', '2026-09-06'], WEEKS)).toBe('3 weeks (Aug 23 – Sep 12, 2026)')
   })
 
-  it('falls back to the whole last label when it has no " - "', () => {
-    expect(weeksLabel(['a', 'b'], [week('a', 'Week one - x'), week('b', 'Week two')])).toBe('2 weeks (Week one – Week two)')
+  // The four weeks "Last Month" picked on 2026-12-25, as duels.ink served them.
+  it('names the end month when the last week sits inside one month', () => {
+    const weeks = [
+      week('2026-11-29', '2026-12-05', 'Nov 29 - Dec 5, 2026'),
+      week('2026-12-06', '2026-12-12', 'Dec 6 - 12, 2026'),
+      week('2026-12-13', '2026-12-19', 'Dec 13 - 19, 2026'),
+      week('2026-12-20', '2026-12-26', 'Dec 20 - 26, 2026'),
+    ]
+    expect(weeksLabel(weeks.map(w => w.startDate), weeks)).toBe('4 weeks (Nov 29 – Dec 26, 2026)')
+  })
+
+  it('ends on the last week\'s end when that week crosses a month', () => {
+    const weeks = [
+      week('2026-11-22', '2026-11-28', 'Nov 22 - 28, 2026'),
+      week('2026-11-29', '2026-12-05', 'Nov 29 - Dec 5, 2026'),
+    ]
+    expect(weeksLabel(weeks.map(w => w.startDate), weeks)).toBe('2 weeks (Nov 22 – Dec 5, 2026)')
+  })
+
+  it('gives both years when the range crosses a year', () => {
+    const weeks = [
+      week('2026-12-20', '2026-12-26', 'Dec 20 - 26, 2026'),
+      week('2026-12-27', '2027-01-02', 'Dec 27, 2026 - Jan 2, 2027'),
+      week('2027-01-03', '2027-01-09', 'Jan 3 - 9, 2027'),
+    ]
+    expect(weeksLabel(['2026-12-20', '2027-01-03'], weeks)).toBe('2 weeks (Dec 20, 2026 – Jan 9, 2027)')
+    expect(weeksLabel(['2026-12-27', '2027-01-03'], weeks)).toBe('2 weeks (Dec 27, 2026 – Jan 9, 2027)')
   })
 
   it('ignores weeks duels.ink no longer lists', () => {

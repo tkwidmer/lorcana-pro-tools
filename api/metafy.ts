@@ -1,5 +1,6 @@
 import { VercelRequest, VercelResponse } from '@vercel/node'
 import { getSupabaseServiceClient } from './_lib/discordSupabase.js'
+import { isCronRequest, requireSession } from './_lib/requireAdmin.js'
 import { exchangeCodeForTokens, fetchProfile, checkCommunityAccess, listActiveSubscribers } from './_lib/metafyApi.js'
 import {
   upsertMetafyLink,
@@ -19,10 +20,6 @@ import {
 // .github/workflows/metafy-reconcile-tick.yml).
 export const config = {
   maxDuration: 60,
-}
-
-function headerString(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value
 }
 
 function callbackRedirectUri(req: VercelRequest): string {
@@ -110,27 +107,10 @@ async function handleCallback(req: VercelRequest, res: VercelResponse) {
 // Lets SettingsPage read/disconnect the caller's own Metafy link without
 // needing RLS access to metafy_links. Every caller must present their own
 // Supabase session JWT, verified the same way as the callback above.
-async function requireUser(req: VercelRequest, res: VercelResponse): Promise<string | null> {
-  const auth = req.headers.authorization
-  if (!auth?.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Missing Bearer token' })
-    return null
-  }
-  const jwt = auth.slice('Bearer '.length)
-  const supabase = getSupabaseServiceClient()
-  const { data, error } = await supabase.auth.getUser(jwt)
-  if (error || !data.user) {
-    console.error('metafy status getUser rejected token:', error?.message ?? 'no user returned')
-    res.status(401).json({ error: 'Invalid session' })
-    return null
-  }
-  return data.user.id
-}
-
 async function handleStatus(req: VercelRequest, res: VercelResponse) {
   let userId: string | null
   try {
-    userId = await requireUser(req, res)
+    userId = await requireSession(req, res, 'metafy status')
   } catch (err) {
     console.error('metafy status auth check failed:', err instanceof Error ? err.message : err)
     res.status(500).json({ error: 'Metafy status is temporarily unavailable' })
@@ -185,10 +165,7 @@ async function handleReconcileTick(req: VercelRequest, res: VercelResponse) {
     return
   }
 
-  const expectedSecret = process.env.CRON_SECRET
-  const authHeader = headerString(req.headers.authorization)
-
-  if (!expectedSecret || authHeader !== `Bearer ${expectedSecret}`) {
+  if (!isCronRequest(req)) {
     res.status(401).json({ error: 'Unauthorized' })
     return
   }
@@ -213,26 +190,18 @@ async function handleReconcileTick(req: VercelRequest, res: VercelResponse) {
       try {
         const activeTierId = activeByUserId.get(link.metafy_user_id) ?? null
         const hasAccess = isSupporterTier(activeTierId)
-        if (hasAccess === link.has_access) {
-          unchanged += 1
-          // Still touch last_synced_at so a stalled tick is visible in the
-          // row, without re-deriving supporter_source/since via a redundant
-          // profile write.
-          await upsertMetafyLink({
-            userId: link.user_id,
-            metafyUserId: link.metafy_user_id,
-            hasAccess,
-            tierId: activeTierId,
-          })
-          return
-        }
-
+        const unchangedLink = hasAccess === link.has_access
+        if (unchangedLink) unchanged += 1
+        // Written either way, so last_synced_at shows a stalled tick; the
+        // profile is only rewritten when access changed.
         await upsertMetafyLink({
           userId: link.user_id,
           metafyUserId: link.metafy_user_id,
           hasAccess,
           tierId: activeTierId,
         })
+        if (unchangedLink) return
+
         await applyMetafyStateToProfile(link.user_id, hasAccess)
         if (hasAccess) granted += 1
         else revoked += 1

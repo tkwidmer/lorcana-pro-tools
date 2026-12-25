@@ -12,6 +12,7 @@
 // are two upstream hosts and why match data requires the Hydra-proxied one.
 
 import { normalizeInks } from './deckInks.js'
+import type { MatchRow, StandingRow } from './tournamentHistoryWrites.js'
 
 const RAVEN_BASE = 'https://api.ravensburgerplay.com/api/v2'
 const HYDRA_BASE = 'https://api.cloudflare.ravensburgerplay.com/hydraproxy/api/v2'
@@ -238,4 +239,81 @@ export function playerInksFromMatches(matches: any[]): Map<string, string[]> {
     }
   }
   return map
+}
+
+// ---- Play Hub rows to the archive's rows (tournamentHistoryWrites.ts) ----
+
+const identifierOf = (entry: any): string =>
+  entry.user_event_status?.best_identifier ?? entry.player?.best_identifier ?? 'Unknown'
+
+// Day 2: the players with a match in the event's second Swiss phase (a DLC's
+// "Day Two Swiss"). Empty unless that phase holds fewer players than started:
+// a few side events run everyone through two Swiss phases, and that isn't a
+// cut.
+export function dayTwoPlayerIds(eventDetails: any, matches: any[], startingPlayerCount: number | null): Set<string> {
+  const swissPhases = (eventDetails?.tournament_phases ?? []).filter((p: any) => p.round_type === 'SWISS')
+  const dayTwoPhase = swissPhases[1]?.phase_name ?? null
+  const players = new Set<string>()
+  if (dayTwoPhase) {
+    for (const match of matches) {
+      if (match.phase_name !== dayTwoPhase) continue
+      for (const rel of match.player_match_relationships ?? []) {
+        if (rel?.player?.id != null) players.add(String(rel.player.id))
+      }
+    }
+  }
+  return players.size > 0 && players.size < (startingPlayerCount ?? 0) ? players : new Set()
+}
+
+export function standingRowsOf(
+  standingsRaw: any[],
+  structure: Pick<TournamentStructureLite, 'hasElimination' | 'topCutSize'>,
+  dayTwoPlayers: Set<string>
+): StandingRow[] {
+  return standingsRaw.map((entry: any) => ({
+    rphPlayerId: String(entry.player.id),
+    playerName: identifierOf(entry),
+    rank: entry.rank ?? null,
+    matchPoints: entry.user_event_status?.total_match_points ?? entry.match_points ?? null,
+    record: entry.record ?? null,
+    madeTopCut: Boolean(
+      structure.hasElimination && structure.topCutSize && entry.rank != null && entry.rank <= structure.topCutSize
+    ),
+    madeDayTwo: dayTwoPlayers.has(String(entry.player.id)),
+  }))
+}
+
+// Ink pairs from the matches (events that show deck descriptors). Only
+// players RPH has a pair for get a row, so a pair uploaded by hand on an
+// older event survives a re-import.
+export function inkRowsOf(standingsRaw: any[], matches: any[]) {
+  const inksById = playerInksFromMatches(matches)
+  return standingsRaw.flatMap((entry: any) => {
+    const inks = inksById.get(String(entry.player.id))
+    return inks ? [{ playerId: String(entry.player.id), playerName: identifierOf(entry), inks }] : []
+  })
+}
+
+export function matchRowsOf(matches: any[]): MatchRow[] {
+  return matches.map((match: any) => {
+    const relationships = [...(match.player_match_relationships ?? [])].sort(
+      (a: any, b: any) => a.player_order - b.player_order
+    )
+    const [p1, p2] = relationships
+    return {
+      rphMatchId: String(match.id),
+      roundNumber: match.round_number,
+      phaseName: match.phase_name ?? null,
+      tableNumber: match.table_number ?? null,
+      player1Id: String(p1?.player?.id),
+      player1Name: p1?.user_event_status?.best_identifier ?? null,
+      player2Id: p2?.player?.id != null ? String(p2.player.id) : null,
+      player2Name: p2?.user_event_status?.best_identifier ?? null,
+      winnerId: match.winning_player != null ? String(match.winning_player) : null,
+      isBye: Boolean(match.match_is_bye),
+      isDraw: Boolean(match.match_is_intentional_draw || match.match_is_unintentional_draw),
+      gamesWonByWinner: match.games_won_by_winner ?? null,
+      gamesWonByLoser: match.games_won_by_loser ?? null,
+    }
+  })
 }

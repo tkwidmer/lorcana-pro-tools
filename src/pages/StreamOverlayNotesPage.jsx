@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { fetchPublicTable, subscribeToTable, logStreamEvent } from '../lib/streamTables'
-import { rowToState, timerRemainingMs, formatClock, casterPoints, buildPlayerCard, playerRounds } from '../lib/streamOverlay'
+import { rowToState, timerRemainingMs, formatClock, playerRounds } from '../lib/streamOverlay'
+import { casterPoints, buildPlayerCard, headToHeadLead } from '../lib/streamPlayerCard'
 import { fetchEventDetails, fetchAllRoundMatches, fetchDeck } from '../lib/tournamentApi'
 import { fetchPlayerTournamentHistory, fetchHeadToHead } from '../lib/tournamentHistoryApi'
 import { parseDeckList } from '../lib/parseDeckList'
 import { deckSummary } from '../lib/worldsHub'
 import { buildCardIndex, deckCardEntries } from '../lib/cardAnalysis'
 import { useCards } from '../hooks/useCards'
+import { useNow } from '../hooks/useNow'
+import { usePublicStreamTable } from '../hooks/usePublicStreamTable'
 import { CardGrid } from '../components/CardGrid'
 import { ordinal } from '../lib/resultsArchive'
 import { useDisqualifiedPlayers } from '../hooks/useDisqualifiedPlayers'
@@ -37,9 +39,10 @@ export function StreamOverlayNotesPage() {
   const disqualifications = useDisqualifiedPlayers()
   const id2 = searchParams.get('p2')
   const matchup = Boolean(!tableId && id1 && id2)
-  const [row, setRow] = useState(null)
-  const [error, setError] = useState(null)
-  const [now, setNow] = useState(() => Date.now())
+  const table = usePublicStreamTable(tableId, 'notes', matchup)
+  const [archive, setArchive] = useState({ row: null, error: null })
+  const { row, error } = matchup ? archive : table
+  const now = useNow(1000)
   const { cards } = useCards()
   const cardIndex = useMemo(() => buildCardIndex(cards ?? []), [cards])
   const deckIds = [searchParams.get('d1'), searchParams.get('d2')]
@@ -56,15 +59,9 @@ export function StreamOverlayNotesPage() {
   useEffect(() => {
     if (!matchup) return
     Promise.all([fetchPlayerTournamentHistory(id1), fetchPlayerTournamentHistory(id2), fetchHeadToHead(id1, id2)])
-      .then(([historyA, historyB, headToHead]) => setRow({ player_card: buildPlayerCard({ histories: [historyA, historyB], headToHead, playerIds: [id1, id2] }) }))
-      .catch(e => setError(e.message))
+      .then(([historyA, historyB, headToHead]) => setArchive(a => ({ ...a, row: { player_card: buildPlayerCard({ histories: [historyA, historyB], headToHead, playerIds: [id1, id2] }) } })))
+      .catch(e => setArchive(a => ({ ...a, error: e.message })))
   }, [matchup, id1, id2])
-
-  useEffect(() => {
-    if (matchup) return
-    fetchPublicTable(tableId).then(setRow).catch(e => { setError(e.message); logStreamEvent(tableId, 'notes', 'load_failed', e.message) })
-    return subscribeToTable(tableId, 'notes', setRow)
-  }, [tableId, matchup])
 
   // Player ids come from the archive card (buildPlayerCard), which mirrors with a side swap.
   const roundsEventId = matchup ? searchParams.get('eid') : row?.rph_event_id
@@ -81,10 +78,6 @@ export function StreamOverlayNotesPage() {
       .catch(e => { if (!cancelled) setRounds({ key: roundsKey, error: e.message }) })
     return () => { cancelled = true }
   }, [roundsKey])
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [])
 
   if (!row) {
     return <div className="h-screen grid place-items-center font-display text-2xl uppercase tracking-widest text-gray-500 text-center px-6">{error ?? (matchup ? 'Loading the archive…' : 'Loading the stream table…')}</div>
@@ -199,9 +192,7 @@ export function StreamOverlayNotesPage() {
             <>
               <div className="mt-1 font-display text-4xl tabular-nums">{card.headToHead.wins[0]} – {card.headToHead.wins[1]}</div>
               <div className="text-sm text-gray-600">
-                {card.headToHead.wins[0] === card.headToHead.wins[1]
-                  ? (card.headToHead.wins[0] + card.headToHead.draws === 0 ? 'First meeting' : 'Series tied')
-                  : `${names[card.headToHead.wins[0] > card.headToHead.wins[1] ? 0 : 1]} leads`}
+                {headToHeadLead(card.headToHead, names)}
                 {card.headToHead.draws > 0 && ` · ${card.headToHead.draws} draw${card.headToHead.draws === 1 ? '' : 's'}`}
               </div>
               <div className="mt-2 space-y-2 text-sm">

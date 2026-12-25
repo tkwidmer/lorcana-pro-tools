@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { fetchPublicTable, subscribeToTable, logStreamEvent, adjustTable, resetLore } from '../lib/streamTables'
+import { logStreamEvent, adjustTable, resetLore } from '../lib/streamTables'
+import { useNow } from '../hooks/useNow'
+import { usePublicStreamTable } from '../hooks/usePublicStreamTable'
 import { MAX_GAME_WINS, rowToState, timerRemainingMs, formatClock } from '../lib/streamOverlay'
 
 // The players' controller: a tablet at the table, one half per player, that
@@ -14,20 +16,9 @@ export function StreamOverlayControlPage() {
   const [searchParams] = useSearchParams()
   const tableId = searchParams.get('table') ?? ''
   const key = searchParams.get('key') ?? ''
-  const [row, setRow] = useState(null)
-  const [error, setError] = useState(null)
-  const [now, setNow] = useState(() => Date.now())
-
+  const { row, error, setError } = usePublicStreamTable(tableId, 'control')
   // The round clock is a wall-time target on the row, so it ticks here too.
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 250)
-    return () => clearInterval(id)
-  }, [])
-
-  useEffect(() => {
-    fetchPublicTable(tableId).then(setRow).catch(e => { setError(e.message); logStreamEvent(tableId, 'control', 'load_failed', e.message) })
-    return subscribeToTable(tableId, 'control', setRow)
-  }, [tableId])
+  const now = useNow(250)
 
   const fail = kind => e => { setError(e.message); logStreamEvent(tableId, 'control', kind, e.message) }
   function adjust(side, field, delta) {

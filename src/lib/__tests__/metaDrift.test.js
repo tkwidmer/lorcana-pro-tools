@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { archetypeDrift, archetypeMatchupDrift } from '../metaDrift'
+import { archetypeDrift, archetypeMatchupDrift, completeWeekSpan } from '../metaDrift'
 
 const princess = (id, gamesPlayed, wins) => ({ id, colors: ['amber', 'steel'], archetypeName: 'Princesses', gamesPlayed, wins })
 const dogs = (id, gamesPlayed, wins) => ({ id, colors: ['amber', 'emerald'], archetypeName: 'Dogs', gamesPlayed, wins })
@@ -71,5 +71,24 @@ describe('archetypeMatchupDrift', () => {
   it('leaves out the mirror', () => {
     const rows = archetypeMatchupDrift(weeks, 'amber/steel|Princesses', { fromIndex: 0, toIndex: 1, sortBy: 'games', minGames: 0 })
     expect(rows.some(r => r.key === 'amber/steel|Princesses')).toBe(false)
+  })
+})
+
+describe('completeWeekSpan', () => {
+  const fetched = (startDate, currentWeekStart) => ({ week: { startDate }, stats: { meta: { currentWeek: { startDate: currentWeekStart } } } })
+
+  it('counts the weeks before the in-progress one as complete', () => {
+    const weeks = ['2026-08-23', '2026-08-30', '2026-09-06'].map(d => fetched(d, '2026-09-06'))
+    expect(completeWeekSpan(weeks)).toEqual({ inProgressIndex: 2, completeCount: 2 })
+  })
+
+  it('counts every week as complete when none is in progress', () => {
+    const weeks = ['2026-08-23', '2026-08-30'].map(d => fetched(d, '2026-09-06'))
+    expect(completeWeekSpan(weeks)).toEqual({ inProgressIndex: -1, completeCount: 2 })
+  })
+
+  it('has no complete weeks when the first one fetched is in progress, or none were fetched', () => {
+    expect(completeWeekSpan([fetched('2026-09-06', '2026-09-06')])).toEqual({ inProgressIndex: 0, completeCount: 0 })
+    expect(completeWeekSpan([])).toEqual({ inProgressIndex: -1, completeCount: 0 })
   })
 })

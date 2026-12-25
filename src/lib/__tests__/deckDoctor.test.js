@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
   MIN_ARCHETYPE_OVERLAP, countsFromDecklist, constructedDecks, deckVersions, archetypeCandidates, assignArchetype,
-  diffBuild, liftChecklist, archetypeVsColorPairs, colorPairField, personalMatchups, matchupTable, defaultQueueFor,
+  diffBuild, liftChecklist, archetypeVsColorPairs, colorPairField, matchupTable, defaultQueueFor,
   deckDoctorVerdict, countsFromPasted, fieldCardIds,
 } from '../deckDoctor'
 import { matchupKey } from '../inkColors'
+import { personalRecords } from '../practicePlan'
 
 const list = (pairs) => pairs.map(([cardId, count]) => ({ cardId, count }))
 const game = (over = {}) => ({
@@ -155,17 +156,6 @@ describe('colorPairField', () => {
   })
 })
 
-describe('personalMatchups', () => {
-  it('counts wins and losses per opponent pair, skipping draws, abandoned and 3-ink opponents', () => {
-    const m = personalMatchups([
-      game(), game({ result: 'loss' }), game({ result: 'draw' }), game({ result: 'abandoned' }),
-      game({ opp_deck_colors: 'amber/ruby/steel' }), game({ opp_deck_colors: null }),
-    ])
-    expect(m.get(matchupKey(['ruby', 'sapphire']))).toEqual({ games: 2, wins: 1, losses: 1 })
-    expect(m.size).toBe(1)
-  })
-})
-
 describe('matchupTable', () => {
   it('joins personal to field, shrinks toward the field rate, and marks only significant gaps', () => {
     const rs = matchupKey(['ruby', 'sapphire'])
@@ -178,6 +168,15 @@ describe('matchupTable', () => {
     expect(rows[0].shrunkWinRate).toBeCloseTo(((8 + 0.55 * 10) / 50) * 100, 5)
     expect(rows[0].gap).toBeLessThan(0)
     expect(rows[1]).toMatchObject({ games: 3, significant: false, belowMin: true })
+  })
+  it('takes the deck\'s record from match-history rows: draws, abandoned games and 3-ink opponents left out', () => {
+    const personal = personalRecords([
+      game(), game({ result: 'loss' }), game({ result: 'draw' }), game({ result: 'abandoned' }),
+      game({ opp_deck_colors: 'amber/ruby/steel' }), game({ opp_deck_colors: null }),
+    ])
+    const rows = matchupTable(personal, new Map([[matchupKey(['ruby', 'sapphire']), { games: 1000, wins: 550, winRate: 55 }]]))
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ oppColors: ['ruby', 'sapphire'], games: 2, wins: 1, losses: 1, fieldWinRate: 55, belowMin: true })
   })
   it('keeps a personal row with no field data, with nulls', () => {
     const k = matchupKey(['amber', 'steel'])

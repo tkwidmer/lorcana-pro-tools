@@ -1,6 +1,6 @@
 ---
 name: ravensburger-tournament-api
-description: The undocumented Ravensburger Play Hub API, from this repo's two clients. Read before editing tournamentApi.js, tournamentInks.js, api/tournament.ts, api/_lib/discordTournamentApi.ts, Tournament Lookup, Practice Plan or the Discord /tournament commands, or before reading player inks (deck descriptors, on matches only) or decklists (401 so far); match data needs a second host.
+description: The undocumented Ravensburger Play Hub API, from this repo's two clients. Read before editing tournamentApi.js, tournamentStructure.js, tournamentStandings.js, cutAnalysis.js, tournamentInks.js, api/tournament.ts, api/_lib/discordTournamentApi.ts, Tournament Lookup, the Worlds and DLC hubs or the Discord /tournament commands, or before reading player inks (deck descriptors, on matches only) or decklists (401 so far); match data needs a second host.
 ---
 
 # Ravensburger Play Hub Tournament API
@@ -18,16 +18,25 @@ already surprised this repo once (see below).
 ## When to use
 
 Before touching:
-- `src/lib/tournamentApi.js` — `fetchEventDetails`, `getTournamentStructure`,
+- `src/lib/tournamentApi.js` — the fetches: `fetchEventDetails`,
   `fetchEventMatches`/`fetchAllRoundMatches`, `fetchAllRegistrations`,
-  `fetchAllStandings`, `analyzeId`, `analyzeAdvancement`
+  `fetchAllStandings`, `fetchDeck`, `fetchSetChamps`. It re-exports the three
+  pure libs that read the responses, so older `from './tournamentApi'`
+  imports still resolve:
+  - `src/lib/tournamentStructure.js` — `extractEventId`, `withPhasePoints`,
+    `phaseCuts`, `getTournamentStructure`
+  - `src/lib/tournamentStandings.js` — `matchResultForPlayer`, `swissStats`,
+    `tiebreakers`, `liveStandings`, `roundProgress`, `standingsAfterRound`,
+    `registrationsToRosterEntries`
+  - `src/lib/cutAnalysis.js` — `analyzeAdvancement`, `projectCut`,
+    `analyzeId`, `cutResult`
 - `api/tournament.ts` — the Vercel proxy this all routes through (see
   `vercel-proxy-pattern` skill for the general proxy shape; this file has
   tournament-API-specific routing on top of it)
 - `api/_lib/discordTournamentApi.ts` — the Discord bot's standalone port of
   the same logic (kept in sync manually, not shared source)
-- `TournamentLookupPage`, `PracticePlanPage` — consumers
-  of standings/structure data
+- `TournamentLookupPage`, `WorldsHubPage`, `DlcHubPage` and the Stream
+  Overlay panel and caster notes — consumers of standings/structure data
 - The Discord `/tournament` and `/favorite` commands and
   `api/discord-tournament-tick.ts`
 
@@ -113,8 +122,8 @@ None is wired up yet; use them before building the same thing by hand.
   `number_of_incomplete_matches`, `lifecycle_status`, and per round
   `started_at`, `completed_at`, `timer_duration_minutes`,
   `has_manual_pairing_modifications`. This is "how far along is the
-  round" in one call; today `TournamentLookupPage` counts unreported
-  matches from the full match list.
+  round" in one call; today the site counts reported matches from the full
+  match list (`roundProgress()` in `tournamentStandings.js`).
 - `GET …/api/magic-events/{eventId}/` — the event with the store expanded:
   `twitch_url`, `discord_url`, `legacy_carde_id`, `carde_store_number`.
 - `GET {RAVEN_BASE}/player/events/{eventId}/tv/` + `tv/standings/`,
@@ -391,7 +400,8 @@ the page behaves exactly as before — this is a pure enhancement, never a
 required dependency for the page to work.
 
 `TournamentLookupPage` also refetches on `visibilitychange` becoming
-`'visible'` (a plain `document.addEventListener`, no library needed) —
+`'visible'` (a plain `document.addEventListener`, no library needed; the
+listener and the 60-second timer below are `src/hooks/useRefreshWhileVisible.js`) —
 mirroring the refetch-on-focus behavior confirmed above as the site's real
 primary live-update mechanism. This one is guaranteed to work in every
 browser (no proxy/network caveats like Pusher) and needs no payload to be
@@ -426,14 +436,15 @@ approach is sufficient and drop this note.
 
 ## Steps
 
-1. Check `src/lib/tournamentApi.js` and `api/tournament.ts` first — they're
-   the ground truth, not an external doc.
+1. Check `src/lib/tournamentApi.js` (and `tournamentStructure.js`,
+   `tournamentStandings.js`, `cutAnalysis.js` for how a response is read) and
+   `api/tournament.ts` first — they're the ground truth, not an external doc.
 2. If the task needs a new kind of data, check whether the public
    Ravensburger tournament results page (in a browser) exposes it, and which
    host (`RAVEN_BASE` vs `HYDRA_BASE`) the network tab shows it coming from,
    before guessing.
 3. If `api/_lib/discordTournamentApi.ts` needs the same change as
-   `tournamentApi.js`, update both — they're not shared source and will
+   `tournamentApi.js` or one of the three libs it re-exports, update both — they're not shared source and will
    drift if only one is touched.
 4. Keep response-shape normalization (like `extractMatches`) defensive —
    this API's shapes are not guaranteed consistent across endpoints.

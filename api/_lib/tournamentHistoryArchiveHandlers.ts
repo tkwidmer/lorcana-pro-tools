@@ -90,7 +90,7 @@ export async function handleSearchPlayers(req: VercelRequest, res: VercelRespons
   try {
     const players = await searchPlayers(q.trim())
     res.setHeader('Cache-Control', SEARCH_CACHE)
-    return res.status(200).json({ players, list })
+    return res.status(200).json({ players })
   } catch (err) {
     return fail(res, 'search-players', err, 'Failed to search players')
   }

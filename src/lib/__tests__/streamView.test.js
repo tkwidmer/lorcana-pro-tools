@@ -104,3 +104,9 @@ describe('streamView panels', () => {
     expect(bracketLayout({ rounds: [] })).toEqual({ rounds: [], boxH: 96, size: 'text-2xl' })
   })
 })
+
+describe('matchupCellStyle on a pair that never met', () => {
+  it('gives no tint instead of throwing', () => {
+    expect(matchupCellStyle(null)).toEqual({})
+  })
+})

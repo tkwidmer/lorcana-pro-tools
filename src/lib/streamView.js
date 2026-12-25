@@ -64,6 +64,7 @@ export function metaRowLayout(n) {
 // even (full strength 25 points out), and faded under MATCHUP_MIN_MATCHES.
 export const MATCHUP_MIN_MATCHES = 5
 export function matchupCellStyle(rec) {
+  if (!rec) return {}
   const wr = winRate(rec)
   if (wr == null) return {}
   const n = rec.wins + rec.losses + rec.draws

@@ -16,7 +16,7 @@ import { EliminationBracket } from '../components/EliminationBracket'
 import { MatchesTab } from '../components/MatchesTab'
 import { usePairingBadges } from '../hooks/usePairingBadges'
 import { fetchTeams } from '../lib/tournamentHistoryApi'
-import { teamsAtEvent } from '../lib/teams'
+import { activeTeams, teamsAtEvent } from '../lib/teams'
 import { useLiveMajors } from '../hooks/useLiveMajors'
 import { useTournamentLiveUpdates } from '../hooks/useTournamentLiveUpdates'
 import { useRefreshWhileVisible } from '../hooks/useRefreshWhileVisible'
@@ -113,7 +113,7 @@ export function TournamentLookupPage() {
 
   useEffect(() => {
     fetchTeams()
-      .then((data) => setTeams(data.teams.filter((t) => !t.disbandedOn)))
+      .then((data) => setTeams(activeTeams(data.teams)))
       .catch(() => {})
   }, [])
 

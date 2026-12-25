@@ -17,6 +17,7 @@ export const SUPPORTER_PATHS = new Set([
   '/deck-doctor',
   '/deck-lab',
   '/matchup-playbook',
+  '/puzzles',
   '/review',
   '/coaching-log',
   '/field-breakdown',

@@ -6,7 +6,7 @@
 
 const ACTIONS = new Set(['CARD_INKED', 'CARD_PLAYED', 'CARD_QUEST', 'ABILITY_ACTIVATED', 'CARD_MOVED', 'CARD_BOOSTED'])
 const LEAVES = new Set(['CARD_DESTROYED', 'CARD_RETURNED', 'CARD_PUT_INTO_INKWELL', 'CARD_RETURNED_TO_DECK'])
-const isDeclaration = (e) => e.type === 'CARD_ATTACK' && !('attackerBaseStrength' in (e.data ?? {}))
+export const isDeclaration = (e) => e.type === 'CARD_ATTACK' && !('attackerBaseStrength' in (e.data ?? {}))
 const keysOf = (d) => d.effectDescriptionKeys ?? []
 const other = (p) => 3 - p
 

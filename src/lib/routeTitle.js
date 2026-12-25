@@ -39,6 +39,7 @@ const TITLES = {
   '/practice-plan': 'Practice Plan',
   '/deck-doctor': 'Deck Doctor',
   '/deck-lab': 'Deck Iteration Lab',
+  '/puzzles': 'Play Puzzles',
   '/review': 'Review Queue',
   '/coaching-log': 'Coaching Log',
   '/tournament-lookup': 'Tournament Lookup',

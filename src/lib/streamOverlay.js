@@ -13,7 +13,6 @@ import { inksOfRelationship } from './tournamentInks'
 import { matchResultForPlayer } from './tournamentApi'
 import { pdfName } from './cardePdf'
 
-export { metaSlices } from './streamMeta'
 
 export const OVERLAY_WIDTH = 1920
 export const OVERLAY_HEIGHT = 1080

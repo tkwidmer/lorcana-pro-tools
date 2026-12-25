@@ -3,12 +3,9 @@ import {
   buildMCDeck,
   buildMCJointDeckN,
   mcSim,
+  mcSimMulliganRange,
   mcJointSimN,
-  curveProbMC,
-  uninkableRiskMC,
-  deadDrawRiskMC,
-  questPressureSim,
-  SIM_TURNS,
+  mcJointSimMulliganRange,
 } from '../monteCarloSim'
 
 describe('buildMCDeck + mcSim', () => {
@@ -210,74 +207,6 @@ describe('buildMCJointDeckN + mcJointSimN determinism', () => {
   })
 })
 
-describe('curveProbMC', () => {
-  it('is 100% for every turn when every card costs 0', () => {
-    const N = 60
-    const deckCosts = new Int32Array(N).fill(0)
-    const result = curveProbMC(deckCosts, N, 0, false, 0, 200)
-    expect(result).toHaveLength(8)
-    for (const p of result) expect(p).toBe(1)
-  })
-
-  it('is 0% for every turn when no card is ever cheap enough', () => {
-    const N = 60
-    const deckCosts = new Int32Array(N).fill(99)
-    const result = curveProbMC(deckCosts, N, 0, false, 0, 200)
-    for (const p of result) expect(p).toBe(0)
-  })
-})
-
-describe('uninkableRiskMC', () => {
-  it('is 0 risk when every card is inkable', () => {
-    const N = 60
-    const deckInkable = new Uint8Array(N).fill(1)
-    expect(uninkableRiskMC(deckInkable, N, 2, 200)).toBe(0)
-  })
-
-  it('is certain risk when no card is inkable and mulligan cannot fix it', () => {
-    const N = 60
-    const deckInkable = new Uint8Array(N).fill(0)
-    expect(uninkableRiskMC(deckInkable, N, 0, 200)).toBe(1)
-  })
-})
-
-describe('deadDrawRiskMC', () => {
-  it('never misses when every card is at or below the cost threshold', () => {
-    const N = 60
-    const deckCosts = new Int32Array(N).fill(1)
-    expect(deadDrawRiskMC(deckCosts, N, 3, 0, 200)).toBe(0)
-  })
-
-  it('always misses when no card meets the threshold and there is no mulligan', () => {
-    const N = 60
-    const deckCosts = new Int32Array(N).fill(99)
-    expect(deadDrawRiskMC(deckCosts, N, 3, 0, 200)).toBe(1)
-  })
-})
-
-describe('questPressureSim', () => {
-  it('returns a zeroed/never-win shape for an empty deck', () => {
-    const result = questPressureSim([], false, 0, 100)
-    expect(result.avgLore).toEqual(new Array(SIM_TURNS).fill(0))
-    expect(result.neverWinRate).toBe(1)
-    expect(result.estWinTurn).toBeNull()
-    expect(result.medianWinTurn).toBeNull()
-  })
-
-  it('accumulates lore over turns for a deck of cheap questing characters', () => {
-    const deckCards = Array.from({ length: 60 }, () => ({
-      type: 'Character', cost: 1, lore: 1, inkwell: true,
-    }))
-    const result = questPressureSim(deckCards, false, 0, 100)
-    expect(result.avgLore).toHaveLength(SIM_TURNS)
-    // Lore should be non-decreasing turn over turn.
-    for (let i = 1; i < result.avgLore.length; i++) {
-      expect(result.avgLore[i]).toBeGreaterThanOrEqual(result.avgLore[i - 1])
-    }
-    expect(result.avgLore[SIM_TURNS - 1]).toBeGreaterThan(0)
-  })
-})
-
 describe('scry source wiring', () => {
   const N = 60
   const cards = [{ name: 'T', count: 8 }, { name: 'S', count: 4 }, { name: 'F', count: 48 }]
@@ -316,5 +245,87 @@ describe('scry source wiring', () => {
       const mc = mcSim({ ...deck, N, M, targetTurn: T, need: 1, goingFirst: gf, iters: 400000 })
       expect(Math.abs(mc - drawOdds(N, 4, M, draws))).toBeLessThan(0.005)
     }
+  })
+})
+
+// The sims are seeded, so a configuration always returns the same numbers. These were
+// recorded from the simulation as it stood before its single-group and joint evaluators
+// were merged; a change here means the model changed, not just the code.
+describe('pinned results', () => {
+  const N = 60
+  const cards = [{ name: 'A', count: 4 }, { name: 'B', count: 4 }, { name: 'S', count: 4 }, { name: 'F', count: 48 }]
+  const scry = [{ name: 'S', lookAt: 3, keep: 1, cost: 2, mulliganMode: 'keep' }]
+  const deck = buildMCDeck(N, cards, ['A'], true, scry)
+  const jointDeck = buildMCJointDeckN(N, cards, [{ cardNames: ['A'], keepInMulligan: true }, { cardNames: ['B'] }], scry)
+
+  it('mcSim', () => {
+    expect(mcSim({ ...deck, N, M: 3, need: 1, targetTurn: 4, goingFirst: true, iters: 2000 })).toBe(0.7085)
+  })
+
+  it('mcSimMulliganRange', () => {
+    expect(mcSimMulliganRange({ ...deck, N, maxM: 3, need: 2, targetTurn: 5, additionalDraws: 1, iters: 2000 })).toEqual([
+      { m: 0, p: 0.277 }, { m: 1, p: 0.3065 }, { m: 2, p: 0.334 }, { m: 3, p: 0.36 },
+    ])
+  })
+
+  it('mcJointSimMulliganRange', () => {
+    expect(mcJointSimMulliganRange({ ...jointDeck, N, maxM: 2, targetTurns: [3, 5], needs: [1, 2], goingFirst: true, iters: 2000 })).toEqual([
+      { m: 0, p: 0.0945 }, { m: 1, p: 0.128 }, { m: 2, p: 0.1565 },
+    ])
+  })
+})
+
+describe('single group and joint agree', () => {
+  const N = 60
+  const cards = [{ name: 'A', count: 4 }, { name: 'B', count: 4 }, { name: 'S', count: 4 }, { name: 'F', count: 48 }]
+  const scry = [{ name: 'S', lookAt: 2, keep: 1, cost: 1 }]
+
+  it('buildMCDeck is the one-group joint deck', () => {
+    const single = buildMCDeck(N, cards, ['A', 'B'], true, scry)
+    const joint = buildMCJointDeckN(N, cards, [{ cardNames: ['A', 'B'], keepInMulligan: true }], scry)
+    expect(single.isTarget).toEqual(joint.targets[0])
+    expect(single.isKeep).toEqual(joint.keeps[0])
+    expect([...single.isTarget].filter(Boolean)).toHaveLength(8)
+    expect(single.scryLookAt).toEqual(joint.scryLookAt)
+    expect(single.scryCost).toEqual(joint.scryCost)
+  })
+
+  it('a one-group joint simulation returns the single-group number exactly', () => {
+    const single = buildMCDeck(N, cards, ['A'], false, scry)
+    const joint = buildMCJointDeckN(N, cards, [{ cardNames: ['A'], keepInMulligan: false }], scry)
+    for (const M of [0, 4]) {
+      expect(mcJointSimN({ ...joint, N, M, targetTurns: [4], needs: [2], iters: 3000 }))
+        .toBe(mcSim({ ...single, N, M, targetTurn: 4, need: 2, iters: 3000 }))
+    }
+  })
+
+  it('the range starts at the no-mulligan number and has one entry per mulligan count', () => {
+    const deck = buildMCDeck(N, cards, ['A'], false, scry)
+    const range = mcSimMulliganRange({ ...deck, N, maxM: 7, targetTurn: 3, iters: 3000 })
+    expect(range.map(r => r.m)).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+    expect(range[0].p).toBe(mcSim({ ...deck, N, M: 0, targetTurn: 3, iters: 3000 }))
+  })
+
+  it('needing both groups is never likelier than needing either one', () => {
+    const groups = [{ cardNames: ['A'] }, { cardNames: ['B'] }]
+    const joint = buildMCJointDeckN(N, cards, groups, scry)
+    const both = mcJointSimN({ ...joint, N, M: 0, targetTurns: [4, 4], needs: [1, 1], iters: 5000 })
+    for (const g of groups) {
+      const one = mcSim({ ...buildMCDeck(N, cards, g.cardNames, false, scry), N, M: 0, targetTurn: 4, iters: 5000 })
+      expect(both).toBeLessThanOrEqual(one)
+    }
+    expect(both).toBeGreaterThan(0)
+  })
+
+  it('a group is only counted up to its own target turn', () => {
+    const joint = buildMCJointDeckN(N, cards, [{ cardNames: ['A'] }, { cardNames: ['B'] }], [])
+    const run = targetTurns => mcJointSimN({ ...joint, N, M: 0, targetTurns, needs: [1, 1], iters: 5000 })
+    expect(run([1, 8])).toBeLessThan(run([8, 8]))
+  })
+
+  it('stops filling the deck at N cards', () => {
+    const deck = buildMCDeck(10, [{ name: 'A', count: 4 }, { name: 'F', count: 48 }], ['F'], false, [])
+    expect(deck.isTarget).toHaveLength(10)
+    expect([...deck.isTarget]).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 1, 1])
   })
 })

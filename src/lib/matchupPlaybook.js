@@ -1,9 +1,10 @@
 import { aggregateArchetypes, metaShare, topSignatureCards } from './metaSynthesis'
-import { matchupKey, resolveColors } from './inkColors'
+import { matchupKey } from './inkColors'
 import { shrinkWR, wilsonInterval } from './practiceSim'
 import { computeCardImpact } from './cardImpact'
 import { enrichGame, aggregateMulliganWinRates } from './analyticsAggregation'
 import { MIN_MATCHUP_GAMES } from './deckDoctor'
+import { personalRecords } from './practicePlan'
 
 // Pure helpers behind /matchup-playbook: one sheet per opposing ink pair for
 // one of the player's decks. Nothing here is a new statistic; it joins what
@@ -14,26 +15,6 @@ import { MIN_MATCHUP_GAMES } from './deckDoctor'
 // An ink pair under this share of the field gets no sheet unless the player
 // has MIN_MATCHUP_GAMES against it.
 export const MIN_FIELD_SHARE = 3
-
-// The deck's record against each opposing ink pair from match-history rows,
-// split by who went first. Draws and abandoned games are left out.
-export function personalRecords(games) {
-  const out = new Map()
-  for (const g of games) {
-    if (g.result !== 'win' && g.result !== 'loss') continue
-    const opp = g.opp_deck_colors ? resolveColors([g.opp_deck_colors]) : []
-    if (opp.length !== 2) continue
-    const k = matchupKey(opp)
-    const r = out.get(k) ?? { games: 0, wins: 0, play: { games: 0, wins: 0 }, draw: { games: 0, wins: 0 } }
-    const won = g.result === 'win'
-    r.games += 1
-    if (won) r.wins += 1
-    const side = g.went_first === true ? r.play : g.went_first === false ? r.draw : null
-    if (side) { side.games += 1; if (won) side.wins += 1 }
-    out.set(k, r)
-  }
-  return out
-}
 
 // Each two-ink pair's share of decks in the field, in percent.
 export function fieldShares(stats) {

@@ -12,9 +12,10 @@ import { deckInks } from '../lib/streamOverlay'
 import { deckFingerprint } from '../lib/deckFingerprint'
 import {
   countsFromDecklist, countsFromPasted, fieldCardIds, constructedDecks, deckVersions, archetypeCandidates, assignArchetype,
-  diffBuild, liftChecklist, archetypeVsColorPairs, colorPairField, personalMatchups, matchupTable, defaultQueueFor,
+  diffBuild, liftChecklist, archetypeVsColorPairs, colorPairField, matchupTable, defaultQueueFor,
   deckDoctorVerdict, pairLabel,
 } from '../lib/deckDoctor'
+import { personalRecords } from '../lib/practicePlan'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Card } from '../components/ui/Card'
 import { Select, Textarea } from '../components/ui/Field'
@@ -153,7 +154,7 @@ export function DeckDoctorPage() {
     () => (archetype ? archetypeVsColorPairs(stats, archetype.key) : colorPairField(stats, myColors)),
     [stats, archetype, myColors],
   )
-  const matchups = useMemo(() => (mode === 'deck' ? matchupTable(personalMatchups(deckGames), field) : []), [mode, deckGames, field])
+  const matchups = useMemo(() => (mode === 'deck' ? matchupTable(personalRecords(deckGames), field) : []), [mode, deckGames, field])
   const deckGamelogs = useMemo(() => (deckId ? gamelogs.filter((g) => g.deck_id === deckId) : []), [gamelogs, deckId])
   const impact = useMemo(
     () => (deckGamelogs.length ? computeCardImpact(deckGamelogs, { deckVersions: deckVersionsByDeckId[deckId] ?? null }).results : []),

@@ -1,12 +1,18 @@
 import { CardLink } from '../CardLink'
 import { cardPath } from '../../lib/cardPrintings'
 import { setLabel } from '../../lib/cardAnalysis'
+import { coreLegalSets } from '../../lib/cardLegality'
 import { legalitySummary } from '../../lib/deckInsights'
 
 const BADGE = 'px-2 py-0.5 rounded text-xs font-semibold'
 
+// "2026-07-17" → "July 17, 2026".
+const longDate = iso => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+const rotationNote = iso => `Rotates out of Core on ${longDate(iso)}`
+
 // status: true (legal), false (not legal), 'banned', or null for a card that wasn't found.
-function LegalityBadge({ status, rotationRisk }) {
+// rotatesOn: the date a legal card's set leaves the format, when one is announced.
+function LegalityBadge({ status, rotatesOn }) {
   if (status === null) {
     return <span className={`inline-block ${BADGE} bg-gray-100 text-gray-400`}>—</span>
   }
@@ -16,12 +22,12 @@ function LegalityBadge({ status, rotationRisk }) {
   if (status) {
     return (
       <span className={`inline-flex items-center gap-1 ${BADGE} border ${
-        rotationRisk
+        rotatesOn
           ? 'bg-yellow-50 text-yellow-800 border-yellow-200'
           : 'bg-green-50 text-green-700 border-green-200'
       }`}>
         Legal
-        {rotationRisk && <span title="Rotates with Set 13 (July 2026)">⚠</span>}
+        {rotatesOn && <span title={rotationNote(rotatesOn)}>⚠</span>}
       </span>
     )
   }
@@ -47,11 +53,11 @@ function FormatSummary({ format, legal, illegalNames, totalNames, footnote, chil
   )
 }
 
-function LegalityRow({ result }) {
+function LegalityRow({ result, sets }) {
   const { entry, cardData, legality } = result
   const rowBg = (!legality.core || !legality.infinity)
     ? 'bg-red-50/20'
-    : legality.rotationRisk
+    : legality.rotatesOn
     ? 'bg-yellow-50/30'
     : ''
   return (
@@ -69,13 +75,13 @@ function LegalityRow({ result }) {
         )}
       </td>
       <td className="py-2.5 pr-4 text-xs text-gray-400 hidden sm:table-cell">
-        {cardData ? setLabel(cardData.setCode) : '—'}
+        {cardData ? setLabel(cardData.setCode, sets) : '—'}
       </td>
       <td className="py-2.5 pr-4 text-center">
         {!cardData ? (
           <LegalityBadge status={null} />
         ) : (
-          <LegalityBadge status={legality.core} rotationRisk={legality.rotationRisk} />
+          <LegalityBadge status={legality.core} rotatesOn={legality.rotatesOn} />
         )}
       </td>
       <td className="py-2.5 pr-4 text-center">
@@ -92,16 +98,18 @@ function LegalityRow({ result }) {
 }
 
 // Core and Infinity legality of the deck: a verdict per format, then every card name of the list.
-// results: legalityResults() rows.
-export function LegalityPanel({ results }) {
-  const { totalNames, coreIllegalNames, infIllegalNames, rotationRiskNames, notFoundNames, coreLegal, infLegal } = legalitySummary(results)
+// results: legalityResults() rows; sets: LorcanaJSON's set data, which says what Core allows
+// (empty until the card data has loaded).
+export function LegalityPanel({ results, sets }) {
+  const { totalNames, coreIllegalNames, infIllegalNames, rotationRiskNames, rotationDate, notFoundNames, coreLegal, infLegal } = legalitySummary(results)
+  const coreSets = coreLegalSets(sets)
   return (
     <div className="mt-6 space-y-6">
       <div className="grid grid-cols-2 gap-3">
-        <FormatSummary format="Core" legal={coreLegal} illegalNames={coreIllegalNames} totalNames={totalNames} footnote="Sets 5–12 currently legal">
+        <FormatSummary format="Core" legal={coreLegal} illegalNames={coreIllegalNames} totalNames={totalNames} footnote={coreSets.length > 0 && `Sets ${coreSets[0]}–${coreSets.at(-1)} currently legal`}>
           {rotationRiskNames > 0 && (
             <p className="text-xs text-yellow-700 mt-0.5">
-              ⚠ {rotationRiskNames} name{rotationRiskNames !== 1 ? 's rotate' : ' rotates'} with Set 13 (July 2026)
+              ⚠ {rotationRiskNames} name{rotationRiskNames !== 1 ? 's rotate' : ' rotates'} out of Core on {longDate(rotationDate)}
             </p>
           )}
         </FormatSummary>
@@ -126,16 +134,18 @@ export function LegalityPanel({ results }) {
             </tr>
           </thead>
           <tbody>
-            {results.map((result, i) => <LegalityRow key={i} result={result} />)}
+            {results.map((result, i) => <LegalityRow key={i} result={result} sets={sets} />)}
           </tbody>
         </table>
       </div>
 
       <div className="flex flex-wrap gap-4 text-xs text-gray-400">
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block px-1.5 py-0.5 rounded bg-yellow-50 text-yellow-800 border border-yellow-200 font-semibold text-xs">Legal ⚠</span>
-          Rotates with Set 13 (July 2026)
-        </span>
+        {rotationDate && (
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block px-1.5 py-0.5 rounded bg-yellow-50 text-yellow-800 border border-yellow-200 font-semibold text-xs">Legal ⚠</span>
+            {rotationNote(rotationDate)}
+          </span>
+        )}
         <span className="flex items-center gap-1.5">
           <span className="inline-block px-1.5 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 font-semibold text-xs">Banned</span>
           Banned in Infinity

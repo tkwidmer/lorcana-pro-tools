@@ -1,29 +1,6 @@
 import { drawOddsAtLeast } from './drawOddsMath'
 
 
-// --- Legality constants ---
-const ROTATION_DATE = new Date('2026-07-01')
-const WARN_WINDOW_MS = 180 * 24 * 60 * 60 * 1000
-const SHOW_ROTATION_WARNING = (ROTATION_DATE - Date.now()) <= WARN_WINDOW_MS
-const ROTATING_SETS = new Set(['5', '6', '7', '8'])
-
-const SET_NAMES = {
-  '1': 'The First Chapter',
-  '2': 'Rise of the Floodborn',
-  '3': 'Into the Inklands',
-  '4': "Ursula's Return",
-  '5': 'Shimmering Skies',
-  '6': 'Azurite Sea',
-  '7': "Archazia's Island",
-  '8': 'Lorcana Anniversary',
-  '9': 'Destiny Awaits',
-  '10': 'Set 10',
-  '11': 'Set 11',
-  '12': 'Set 12',
-  'Q1': 'Quest 1',
-  'Q2': 'Quest 2',
-}
-
 const TRACKED_KEYWORDS = ['Shift', 'Singer', 'Bodyguard', 'Rush', 'Evasive', 'Ward', 'Reckless', 'Support', 'Challenger']
 
 // LorcanaJSON keyword abilities have a `keyword` field (e.g. "Shift", "Singer");
@@ -347,11 +324,10 @@ export function buildMulliganAdvice(cards, costMap, inkwellMap, roleMap, medianC
 
 // --- Legality helpers ---
 
-export function setLabel(setCode) {
-  const name = SET_NAMES[setCode]
-  if (!name) return `Set ${setCode}`
-  const num = parseInt(setCode)
-  return isNaN(num) ? name : `${name} (Set ${setCode})`
+// A set's name from LorcanaJSON's `sets` (code → set), with its number for a numbered set.
+export function setLabel(setCode, sets) {
+  const set = sets[setCode]
+  return set.type === 'expansion' ? `${set.name} (Set ${setCode})` : set.name
 }
 
 export function toSimpleName(str) {
@@ -390,14 +366,16 @@ export function buildCardIndex(cards) {
   return bySimpleName
 }
 
-export function getLegality(card) {
-  if (!card) return { core: null, infinity: null, rotationRisk: false }
+// A printing's Core and Infinity status, and `rotatesOn`: the date LorcanaJSON's `sets`
+// (code → set) gives for its set leaving Core, for a card Core still allows, else null.
+export function getLegality(card, sets) {
+  if (!card) return { core: null, infinity: null, rotatesOn: null }
   const formats = card.allowedInFormats ?? {}
   const coreAllowed = formats.Core?.allowed === true
   const infAllowed = formats.Infinity?.allowed === true
   const isBanned = !infAllowed && !!formats.Infinity?.bannedSinceDate
-  const rotationRisk = coreAllowed && SHOW_ROTATION_WARNING && ROTATING_SETS.has(card.setCode)
-  return { core: coreAllowed, infinity: infAllowed, banned: isBanned, rotationRisk }
+  const rotatesOn = coreAllowed ? (sets[card.setCode].allowedInFormats.Core.allowedUntilDate ?? null) : null
+  return { core: coreAllowed, infinity: infAllowed, banned: isBanned, rotatesOn }
 }
 
 // [{ name, count }] → CardGrid / DeckListCard rows, each with its LorcanaJSON

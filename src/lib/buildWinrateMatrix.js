@@ -8,8 +8,8 @@ export function buildWinrateMatrixFromGames(games) {
     const myPlayerNum = game.myPlayerNum
     if (myPlayerNum == null) continue
 
-    const myColors = (game.myInkCombo ?? []).sort()
-    const oppColors = (game.oppInkCombo ?? []).sort()
+    const myColors = [...(game.myInkCombo ?? [])].sort()
+    const oppColors = [...(game.oppInkCombo ?? [])].sort()
 
     // Skip games without clear color info
     if (myColors.length === 0 || oppColors.length === 0) continue

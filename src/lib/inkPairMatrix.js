@@ -2,7 +2,8 @@
 // `colorPairs` are the pairs with their overall records, `matchups` the
 // head-to-head records, stored once per pair of ink pairs.
 
-const pairKey = colors => JSON.stringify(colors)
+import { matchupKey } from './inkColors'
+import { matchupLookup } from './practicePlan'
 
 function twoInkPairs(stats) {
   return (stats.colorPairs || []).filter(cp => cp.colors.length === 2)
@@ -10,32 +11,17 @@ function twoInkPairs(stats) {
 
 // The matrix: two-ink pairs that appear in a matchup, best win rate first,
 // and `cell(rowKey, colKey)`, the row pair's record against the column pair
-// (null when they never met). A matchup is stored from one side; read from
-// the other, its wins and win rate are flipped.
+// (null when they never met), from practicePlan's matchupLookup(): a matchup
+// is stored from one side and flipped when read from the other, and a mirror
+// is read as stored. Keys are matchupKey()s.
 export function inkPairMatrix(stats) {
-  const matchups = stats.matchups || []
-  const cells = new Map()
-  const seen = new Set()
-  for (const m of matchups) {
-    const a = pairKey(m.colorsA)
-    const b = pairKey(m.colorsB)
-    cells.set(`${a}-${b}`, { ...m, isReverse: false })
-    cells.set(`${b}-${a}`, {
-      ...m,
-      colorsA: m.colorsB,
-      colorsB: m.colorsA,
-      winsA: m.games - m.winsA,
-      winRate: 100 - m.winRate,
-      isReverse: true,
-    })
-    if (Array.isArray(m.colorsA) && m.colorsA.length === 2) seen.add(a)
-    if (Array.isArray(m.colorsB) && m.colorsB.length === 2) seen.add(b)
-  }
+  const cells = matchupLookup(stats)
+  const seen = new Set((stats.matchups || []).flatMap(m => [matchupKey(m.colorsA), matchupKey(m.colorsB)]))
   const pairs = twoInkPairs(stats)
-    .filter(cp => seen.has(pairKey(cp.colors)))
+    .map(cp => ({ key: matchupKey(cp.colors), colors: cp.colors, winRate: cp.winRate, games: cp.games }))
+    .filter(cp => seen.has(cp.key))
     .sort((x, y) => y.winRate - x.winRate)
-    .map(cp => ({ key: pairKey(cp.colors), colors: cp.colors, winRate: cp.winRate, games: cp.games }))
-  return { pairs, cell: (rowKey, colKey) => cells.get(`${rowKey}-${colKey}`) ?? null }
+  return { pairs, cell: (rowKey, colKey) => cells.get(`${rowKey}|${colKey}`) ?? null }
 }
 
 // Every two-ink pair, most played first.

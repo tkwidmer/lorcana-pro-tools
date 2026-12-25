@@ -223,6 +223,7 @@ export function gamelogMeta(game, { myName = '', deckNames = {} } = {}) {
     deck_id: game.your_deck_id ?? null,
     queue_name: game.queue_name,
     replay_url: game.replay_id ?? game.replay_url,
+    userId: game.your_user_id ?? null,
   }
 }
 

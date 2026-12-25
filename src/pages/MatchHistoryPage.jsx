@@ -128,8 +128,7 @@ export function MatchHistoryPage() {
     let done = 0, errors = 0
     for (const game of toImport) {
       try {
-        const meta = { ...gamelogMeta(game, { myName, deckNames }), userId: game.your_user_id ?? null }
-        await importGamelog(game.gamelog_id, meta, (id) => retryRateLimited(() => fetchGamelogBuffer(id), onWait))
+        await importGamelog(game.gamelog_id, gamelogMeta(game, { myName, deckNames }), (id) => retryRateLimited(() => fetchGamelogBuffer(id), onWait))
         done++
       } catch (err) {
         console.error(`Gamelog import failed for ${game.gamelog_id}:`, err)

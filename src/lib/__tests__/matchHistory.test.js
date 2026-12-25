@@ -373,7 +373,7 @@ describe('gamelogMeta', () => {
       oppColors: 'ruby', wentFirst: false, endReason: 'lore', yourDecklist: row.your_decklist,
       startedAt: '2026-12-20T10:00:00Z', mmr_delta: 5, mmr_before: 1500, mmr_after: 1505, duration_seconds: 600,
       match_id: 'm1', match_format: 'bo3', match_game_number: 2, deckName: 'Tempo', deck_id: 'd1',
-      queue_name: 'Core Bo3', replay_url: 'rp1',
+      queue_name: 'Core Bo3', replay_url: 'rp1', userId: null,
     })
   })
 
@@ -391,8 +391,9 @@ describe('gamelogMeta', () => {
     expect(gamelogMeta({ ...row, replay_id: undefined }).replay_url).toBe('https://duels.ink/replay/old')
   })
 
-  it('does not set userId', () => {
-    expect(gamelogMeta({ ...row, your_user_id: 'u1' })).not.toHaveProperty('userId')
+  it('carries the player\'s duels.ink user id, which Analytics filters by', () => {
+    expect(gamelogMeta({ ...row, your_user_id: 'u1' }).userId).toBe('u1')
+    expect(gamelogMeta(row).userId).toBeNull()
   })
 })
 

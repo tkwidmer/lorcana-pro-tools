@@ -78,12 +78,12 @@ describe('legalityResults / legalitySummary', () => {
 })
 
 describe('deckCostArray / deckInkableArray', () => {
-  it('lays the list out copy by copy, unknown costs and empty slots as 999', () => {
-    expect([...deckCostArray(DECK, lookups.costMap, 14)]).toEqual([2, 2, 2, 2, 7, 7, 3, 3, 3, 4, 999, 999, 999, 999])
+  it('lays the list out copy by copy, unknown costs as 999, with no slots past its last card', () => {
+    expect([...deckCostArray(DECK, lookups.costMap, 14)]).toEqual([2, 2, 2, 2, 7, 7, 3, 3, 3, 4, 999, 999])
   })
 
-  it('treats an unknown card as inkable and leaves empty slots at 0', () => {
-    expect([...deckInkableArray(DECK, lookups.inkwellMap, 14)]).toEqual([1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0])
+  it('treats an unknown card as inkable', () => {
+    expect([...deckInkableArray(DECK, lookups.inkwellMap, 14)]).toEqual([1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1])
   })
 
   it('stops at the deck size', () => {
@@ -112,6 +112,22 @@ describe('buildBrickability', () => {
     expect(buildBrickability([{ name: 'Mystery Card', count: 60 }], lookups, 60, 0)).toMatchObject({ medianCost: 3, curveThreshold: 2 })
   })
 
+  // A list shorter than the deck size is simulated as the cards it holds:
+  // 30 cards at 20% non-inkable brick like 60 cards at 20%, not like a
+  // 60-card deck whose missing half is non-inkable and unplayable.
+  it('rates a short list by its own cards, not by empty slots', () => {
+    const deck = (inkable, bricks) => [{ name: 'Tipo - Growing Son', count: inkable }, { name: 'Big Finisher - Of Doom', count: bricks }]
+    const short = buildBrickability(deck(24, 6), lookups, 60, 0)
+    const full = buildBrickability(deck(48, 12), lookups, 60, 0)
+    expect(full.uninkableRisk).toBeGreaterThan(0.1)
+    expect(Math.abs(short.uninkableRisk - full.uninkableRisk)).toBeLessThan(0.03)
+    expect(Math.abs(short.curveRisk - full.curveRisk)).toBeLessThan(0.03)
+  })
+
+  it('is null for fewer cards than an opening hand', () => {
+    expect(buildBrickability([{ name: 'Tipo - Growing Son', count: 6 }], lookups, 60, 0)).toBeNull()
+  })
+
   it('is a certain dead draw and an F when nothing is playable early', () => {
     const b = buildBrickability([{ name: 'Big Finisher - Of Doom', count: 60 }], lookups, 60, 7)
     expect(b).toMatchObject({ playableCount: 0, curveRisk: 1, uninkableRisk: 1, grade: 'F' })
@@ -135,6 +151,19 @@ describe('buildCurveProbability', () => {
     const probs = buildCurveProbability([{ name: 'Tipo - Growing Son', count: 60 }], lookups.costMap, settings)
     expect(probs.map(p => p.turn)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
     expect(probs.map(p => p.prob)).toEqual([0, 1, 1, 1, 1, 1, 1, 1])
+  })
+})
+
+describe('buildCurveProbability on a short list', () => {
+  const settings = { deckSize: 60, maxMulligan: 0, goingFirst: true, additionalDraws: 0 }
+
+  it('deals from the cards listed, not from empty slots', () => {
+    const probs = buildCurveProbability([{ name: 'Tipo - Growing Son', count: 30 }], lookups.costMap, settings)
+    expect(probs.map(p => p.prob)).toEqual([0, 1, 1, 1, 1, 1, 1, 1])
+  })
+
+  it('is null for fewer cards than an opening hand', () => {
+    expect(buildCurveProbability([{ name: 'Tipo - Growing Son', count: 6 }], lookups.costMap, settings)).toBeNull()
   })
 })
 

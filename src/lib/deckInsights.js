@@ -51,33 +51,39 @@ export function legalitySummary(results) {
   }
 }
 
-// One ink cost per deck position, for the simulations. Positions past the list's last card
-// and copies with no known cost are unplayable.
+// The simulations deal from the cards the list holds, up to the deck size: a list shorter
+// than the deck size is its own deck, not one padded with blank cards. A hand is 7 cards.
+const HAND_SIZE = 7
+const listedCopies = (cards, deckSize) => Math.min(deckSize, cards.reduce((n, card) => n + card.count, 0))
+
+// One ink cost per listed copy, for the simulations. Copies with no known cost are unplayable.
 export function deckCostArray(cards, costMap, deckSize) {
-  const deckCosts = new Int16Array(deckSize).fill(UNKNOWN_COST)
+  const deckCosts = new Int16Array(listedCopies(cards, deckSize))
   let idx = 0
   for (const card of cards) {
     const cost = costMap.get(toSimpleName(card.name)) ?? UNKNOWN_COST
-    for (let i = 0; i < card.count && idx < deckSize; i++) deckCosts[idx++] = cost
+    for (let i = 0; i < card.count && idx < deckCosts.length; i++) deckCosts[idx++] = cost
   }
   return deckCosts
 }
 
-// 1 = inkable, 0 = non-inkable per deck position. A listed card the data doesn't know
-// counts as inkable; positions past the list's last card stay 0.
+// 1 = inkable, 0 = non-inkable per listed copy. A listed card the data doesn't know
+// counts as inkable.
 export function deckInkableArray(cards, inkwellMap, deckSize) {
-  const deckInkable = new Uint8Array(deckSize)
+  const deckInkable = new Uint8Array(listedCopies(cards, deckSize))
   let idx = 0
   for (const card of cards) {
     const ink = inkwellMap.get(toSimpleName(card.name)) === false ? 0 : 1
-    for (let i = 0; i < card.count && idx < deckSize; i++) deckInkable[idx++] = ink
+    for (let i = 0; i < card.count && idx < deckInkable.length; i++) deckInkable[idx++] = ink
   }
   return deckInkable
 }
 
 // Brickability: the two opening-hand risks after a mulligan, and the grade of the worse one.
+// Null until the list holds an opening hand.
 export function buildBrickability(cards, { costMap, inkwellMap }, deckSize, maxMulligan) {
-  if (cards.length === 0) return null
+  const deckInkable = deckInkableArray(cards, inkwellMap, deckSize)
+  if (deckInkable.length < HAND_SIZE) return null
   let uninkableCount = 0
   let unknownCount = 0
   const costCopies = []
@@ -100,20 +106,21 @@ export function buildBrickability(cards, { costMap, inkwellMap }, deckSize, maxM
   const curveThreshold = Math.max(1, Math.min(3, medianCost - 1))
   const playableCount = costCopies.filter(cost => cost <= curveThreshold).length
   // Uninkable hand: if 3+ non-inkables, send them back and redraw.
-  const uninkableRisk = uninkableRiskMC(deckInkableArray(cards, inkwellMap, deckSize), deckSize, maxMulligan)
+  const uninkableRisk = uninkableRiskMC(deckInkable, deckInkable.length, maxMulligan)
   // Dead draw: if no ≤curveThreshold card, send non-playables back and redraw.
   const curveRisk = playableCount > 0
-    ? deadDrawRiskMC(deckCostArray(cards, costMap, deckSize), deckSize, curveThreshold, maxMulligan)
+    ? deadDrawRiskMC(deckCostArray(cards, costMap, deckSize), deckInkable.length, curveThreshold, maxMulligan)
     : 1
   const grade = brickGrade(Math.max(uninkableRisk, curveRisk))
   return { uninkableRisk, curveRisk, grade, uninkableCount, playableCount, unknownCount, curveThreshold, medianCost }
 }
 
 // Curve Probability: P(can play at least one card) for each turn T1-T8, after a mulligan
-// that keeps playable cards and sends back the rest.
+// that keeps playable cards and sends back the rest. Null until the list holds an opening hand.
 export function buildCurveProbability(cards, costMap, { deckSize, maxMulligan, goingFirst, additionalDraws }) {
-  if (cards.length === 0) return null
-  return curveProbMC(deckCostArray(cards, costMap, deckSize), deckSize, maxMulligan, goingFirst, additionalDraws)
+  const deckCosts = deckCostArray(cards, costMap, deckSize)
+  if (deckCosts.length < HAND_SIZE) return null
+  return curveProbMC(deckCosts, deckCosts.length, maxMulligan, goingFirst, additionalDraws)
     .map((prob, i) => ({ turn: i + 1, prob }))
 }
 

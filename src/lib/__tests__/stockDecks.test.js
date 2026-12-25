@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildStockDecks } from '../stockDecks'
+import { buildStockDecks, stockDeckEntries } from '../stockDecks'
 
 const profile = (id, colors, archetypeName, gamesPlayed, centroidCounts) => ({
   id, colors, archetypeName, gamesPlayed, wins: gamesPlayed / 2, centroidCounts,
@@ -30,5 +30,22 @@ describe('buildStockDecks', () => {
     expect(deck.totalCards).toBe(6)
     expect(deck.gamesPlayed).toBe(80)
     expect(deck.metaShare).toBe(40)
+  })
+})
+
+describe('stockDeckEntries', () => {
+  const deck = { cards: [{ cardId: '1-1', count: 4 }, { cardId: '1-2', count: 2 }, { cardId: '9-9', count: 1 }] }
+  const ariel = { fullName: 'Ariel - On Human Legs', name: 'Ariel' }
+  const song = { name: 'Be Our Guest' }
+
+  it('pairs each card with its LorcanaJSON card, named by full name, else name', () => {
+    expect(stockDeckEntries(deck, { '1-1': ariel, '1-2': song }).slice(0, 2)).toEqual([
+      { key: '1-1', count: 4, card: ariel, name: 'Ariel - On Human Legs' },
+      { key: '1-2', count: 2, card: song, name: 'Be Our Guest' },
+    ])
+  })
+
+  it('names a card LorcanaJSON does not know by its id, with no card', () => {
+    expect(stockDeckEntries(deck, {})[2]).toEqual({ key: '9-9', count: 1, card: null, name: '9-9' })
   })
 })

@@ -11,17 +11,12 @@ import { Button } from '../components/ui/Button'
 import { Select } from '../components/ui/Field'
 import { Badge } from '../components/ui/Badge'
 import { WordDiff } from './RulesChangesPage'
+import { readJson, writeJson } from '../lib/localJson'
 
 // One key: { '<doc slug>:<version>': progress } (see trainer.js for progress).
 const STORAGE_KEY = 'lorcana_rules_trainer'
 
-function readStore() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}
-  } catch {
-    return {}
-  }
-}
+const readStore = () => readJson(STORAGE_KEY, {})
 
 // Only documents with an earlier version have changes to drill.
 const DOCS = getDocuments().filter(doc => getVersions(doc.slug).length > 1)
@@ -69,7 +64,7 @@ function Drill({ doc, version, previous }) {
 
   const save = next => {
     setProgress(next)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...readStore(), [deckKey]: next }))
+    writeJson(STORAGE_KEY, { ...readStore(), [deckKey]: next })
   }
 
   const cards = data?.cards || []

@@ -1,4 +1,5 @@
 import { supabase, getCurrentUser } from './supabaseClient'
+import { readJson, writeJson } from './localJson'
 
 // Data access for Stream Overlay tables (`stream_tables`, see
 // supabase/migrations/012_stream_tables.sql). Owner reads/writes go straight
@@ -114,10 +115,10 @@ export function subscribeToTable(id, surface, onRow, onPresence) {
 // players' decklists.
 const ROOM_KEY = 'lorcana_stream_room'
 export function readUploadedRoom() {
-  try { return JSON.parse(localStorage.getItem(ROOM_KEY)) } catch { return null }
+  return readJson(ROOM_KEY, null)
 }
 export function storeUploadedRoom(room) {
-  if (room) localStorage.setItem(ROOM_KEY, JSON.stringify(room))
+  if (room) writeJson(ROOM_KEY, room)
   else localStorage.removeItem(ROOM_KEY)
 }
 

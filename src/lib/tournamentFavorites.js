@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient'
+import { readJson, writeJson } from './localJson'
 
 // Tournament Lookup favorites: `{ [rphPlayerId]: { name } }`. Signed in, they
 // live in `tournament_favorites` (migration 034); signed out, in localStorage.
@@ -7,18 +8,14 @@ import { supabase } from './supabaseClient'
 
 const LOCAL_KEY = 'lorcana_tournament_favorites'
 
-function readLocal() {
-  try { return JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '{}') } catch { return {} }
-}
-
 function unwrap({ data, error }) {
   if (error) throw error
   return data
 }
 
 export async function loadFavorites(userId) {
-  if (!userId) return readLocal()
-  const local = Object.entries(readLocal())
+  if (!userId) return readJson(LOCAL_KEY, {})
+  const local = Object.entries(readJson(LOCAL_KEY, {}))
   if (local.length > 0) {
     const rows = local.map(([playerId, fav]) => ({ user_id: userId, player_id: playerId, name: fav.name }))
     unwrap(await supabase.from('tournament_favorites').upsert(rows, { onConflict: 'user_id,player_id', ignoreDuplicates: true }))
@@ -35,7 +32,7 @@ export async function toggleFavorite(userId, favorites, playerId, name) {
   else next[key] = { name }
 
   if (!userId) {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(next))
+    writeJson(LOCAL_KEY, next)
   } else if (favorites[key]) {
     unwrap(await supabase.from('tournament_favorites').delete().eq('user_id', userId).eq('player_id', key))
   } else {

@@ -6,17 +6,18 @@ import { ScoutInks } from './ScoutInks'
 import { matchResultForPlayer } from '../lib/tournamentApi'
 import { generateShareImage } from '../lib/tournamentShareImage'
 import { ShareCardModal } from './ShareCardModal'
+import { readJson, writeJson } from '../lib/localJson'
 
 const ANNOTATIONS_KEY = 'lorcana_tournament_match_annotations'
 
 function getAnnotations() {
-  try { return JSON.parse(localStorage.getItem(ANNOTATIONS_KEY) ?? '{}') } catch { return {} }
+  return readJson(ANNOTATIONS_KEY, {})
 }
 
 function saveAnnotation(matchId, patch) {
   const all = getAnnotations()
   all[String(matchId)] = { ...all[String(matchId)], ...patch }
-  localStorage.setItem(ANNOTATIONS_KEY, JSON.stringify(all))
+  writeJson(ANNOTATIONS_KEY, all)
 }
 
 // Round-by-round match history for one player within a single loaded

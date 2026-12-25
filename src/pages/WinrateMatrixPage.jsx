@@ -10,6 +10,7 @@ import { SectionHeader } from '../components/winrateMatrix/SectionHeader'
 import { MatrixGrid } from '../components/winrateMatrix/MatrixGrid'
 import { WinRateList } from '../components/winrateMatrix/WinRateList'
 import { MetaDrift } from '../components/winrateMatrix/MetaDrift'
+import { writeJson } from '../lib/localJson'
 
 const QUEUES = [
   { id: 'infinity-bo1', label: 'Infinity BO1' },
@@ -53,11 +54,11 @@ export function WinrateMatrixPage() {
   const [focusedArchetypeKey, setFocusedArchetypeKey] = useState(null)
 
   useEffect(() => {
-    localStorage.setItem(FILTERS_KEY, JSON.stringify({
+    writeJson(FILTERS_KEY, {
       queue: selectedQueue,
       period: selectedPeriod,
       band: selectedBand,
-    }))
+    })
   }, [selectedQueue, selectedPeriod, selectedBand])
 
   useEffect(() => {

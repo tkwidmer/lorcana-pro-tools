@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { getAllGamelogs, deleteGamelog, saveGamelog } from '../lib/gamelogHistory'
 import { importGamesFromZip } from '../lib/gameImport'
 import { downloadGameIds } from '../lib/exportGameIds'
 import { decompressGzip, parseGamelog } from '../lib/parseGamelog'
-import { fetchDecks, fetchPersonalStats, getToken, getTokens } from '../lib/duelsApi'
+import { fetchDecks, fetchPersonalStats, getToken, getTokens, subscribeTokens } from '../lib/duelsApi'
 import { useCards } from '../hooks/useCards'
 import { buildCardIdToName } from '../lib/cardIdResolver'
 import { cardLinkIndex } from '../lib/cardPrintings'
@@ -63,6 +63,8 @@ export function AnalyticsPage() {
   const [activeId, setActiveId] = useState(null)
   const [deckVersionsByDeckId, setDeckVersionsByDeckId] = useState({})
 
+  // Tokens load after sign-in resolves, so on a direct visit there is none at first render.
+  const hasToken = !!useSyncExternalStore(subscribeTokens, getToken)
   const navigate = useNavigate()
   const { cards } = useCards()
   const cardHref = useMemo(() => {
@@ -90,7 +92,7 @@ export function AnalyticsPage() {
   }, [])
 
   useEffect(() => {
-    if (!getToken()) return
+    if (!hasToken) return
     fetchDecks()
       .then(data => {
         const names = {}
@@ -98,7 +100,7 @@ export function AnalyticsPage() {
         setApiDeckNames(names)
       })
       .catch(() => {})
-  }, [])
+  }, [hasToken])
 
   async function loadGames() {
     const allGames = await getAllGamelogs()
@@ -214,7 +216,8 @@ export function AnalyticsPage() {
     const map = {}
     for (const t of getTokens()) if (t.userId) map[t.userId] = t.username || t.label
     return map
-  }, [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getTokens() changes when the token store does
+  }, [hasToken])
 
   // Player filter — derived from tokens whose userId matches games in the library
   const playerOptions = useMemo(() => {
@@ -223,7 +226,8 @@ export function AnalyticsPage() {
     return getTokens()
       .filter(t => t.userId && gameUserIds.has(t.userId))
       .map(t => ({ userId: t.userId, label: t.username || t.label }))
-  }, [games])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getTokens() changes when the token store does
+  }, [games, hasToken])
 
   const { games: colorFilteredGames, ...filterOptions } = filterGames(games, filters)
   const deckStats = buildDeckStats(colorFilteredGames, apiDeckNames)
@@ -237,12 +241,12 @@ export function AnalyticsPage() {
   const deckVersions = selectedDeckId ? deckVersionsByDeckId[selectedDeckId] : null
 
   useEffect(() => {
-    if (!selectedDeckId || !getToken() || deckVersionsByDeckId[selectedDeckId]) return
+    if (!selectedDeckId || !hasToken || deckVersionsByDeckId[selectedDeckId]) return
     fetchPersonalStats({ deckId: selectedDeckId })
       .then(data => setDeckVersionsByDeckId(prev => ({ ...prev, [selectedDeckId]: data.deckVersions ?? [] })))
       .catch(() => setDeckVersionsByDeckId(prev => ({ ...prev, [selectedDeckId]: [] })))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDeckId])
+  }, [selectedDeckId, hasToken])
 
   const importedGames = filteredGames.filter(g => importedIds.has(g.id))
   const personalGames = filteredGames.filter(g => !importedIds.has(g.id))
@@ -362,7 +366,7 @@ export function AnalyticsPage() {
             <TurningPoints games={enrichedGames} />
           </PageSection>
           <PageSection title="Card Impact (WAR)" {...section('cardImpact')}>
-            <CardImpactView games={enrichedGames} deckSelected={filterDeck != null} deckVersions={deckVersions} hasToken={!!getToken()} />
+            <CardImpactView games={enrichedGames} deckSelected={filterDeck != null} deckVersions={deckVersions} hasToken={hasToken} />
             {filterDeck != null && (
               <div className="mt-6">
                 <button

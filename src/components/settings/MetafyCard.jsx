@@ -56,7 +56,7 @@ function useMetafyStatus() {
 // the result of the OAuth round trip, which comes back as `?metafy=`.
 export function MetafyCard() {
   const { status, refresh } = useMetafyStatus()
-  const [banner, setBanner] = useState(() => { // null | 'connected' | 'error'
+  const [banner, setBanner] = useState(() => { // null | 'connected' | 'error' | 'disconnect-error'
     const result = new URLSearchParams(window.location.search).get('metafy')
     return result === 'connected' || result === 'error' ? result : null
   })
@@ -86,9 +86,12 @@ export function MetafyCard() {
 
   async function handleDisconnect() {
     setBusy(true)
+    setBanner(null)
     try {
       await metafyFetch('DELETE')
       await refresh()
+    } catch {
+      setBanner('disconnect-error')
     } finally {
       setBusy(false)
     }
@@ -114,6 +117,9 @@ export function MetafyCard() {
       )}
       {banner === 'error' && (
         <p className="text-sm text-red-600 font-medium mb-4">Something went wrong connecting Metafy. Please try again.</p>
+      )}
+      {banner === 'disconnect-error' && (
+        <p className="text-sm text-red-600 font-medium mb-4">Something went wrong disconnecting Metafy. Please try again.</p>
       )}
 
       {status === null && (

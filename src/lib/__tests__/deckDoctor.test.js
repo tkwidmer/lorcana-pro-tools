@@ -148,6 +148,11 @@ describe('colorPairField', () => {
     expect(m.get(matchupKey(['ruby', 'sapphire']))).toEqual({ games: 200, winRate: 55 })
     expect(m.get(matchupKey(['sapphire', 'steel']))).toEqual({ games: 80, winRate: 60 })
   })
+
+  it('reads a mirror as the feed stores it', () => {
+    const stats = { matchups: [{ colorsA: ['amber', 'emerald'], colorsB: ['amber', 'emerald'], games: 100, winRate: 49.9 }] }
+    expect(colorPairField(stats, ['amber', 'emerald']).get(matchupKey(['amber', 'emerald']))).toEqual({ games: 100, winRate: 49.9 })
+  })
 })
 
 describe('personalMatchups', () => {

@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { inkPairMatrix, inkPairList, matchupUnit } from '../inkPairMatrix'
+import { matchupKey } from '../inkColors'
 
 const AS = ['amber', 'steel']
 const AE = ['amber', 'emerald']
 const RS = ['ruby', 'sapphire']
-const key = JSON.stringify
+const key = matchupKey
 
 const stats = {
   colorPairs: [
@@ -31,18 +32,34 @@ describe('inkPairMatrix', () => {
 
   it('reads a matchup from the side it is stored on', () => {
     const cell = inkPairMatrix(stats).cell(key(AS), key(AE))
-    expect(cell).toMatchObject({ colorsA: AS, colorsB: AE, games: 200, winsA: 80, winRate: 40, isReverse: false })
+    expect(cell).toMatchObject({ colorsA: AS, colorsB: AE, games: 200, winsA: 80, winRate: 40 })
   })
 
   it('flips wins and win rate when read from the other side', () => {
     const cell = inkPairMatrix(stats).cell(key(AE), key(AS))
-    expect(cell).toMatchObject({ colorsA: AE, colorsB: AS, games: 200, winsA: 120, winRate: 60, isReverse: true })
+    expect(cell).toMatchObject({ colorsA: AE, colorsB: AS, games: 200, winsA: 120, winRate: 60 })
   })
 
   it('keeps the first player\'s win rate on a mirror', () => {
     const cell = inkPairMatrix(stats).cell(key(AS), key(AS))
     expect(cell.games).toBe(100)
     expect(cell.firstPlayerWinRate).toBe(57)
+  })
+
+  // The feed holds a mirror once; side A of it is an arbitrary seat.
+  it('reads a mirror as the feed stores it, not flipped onto itself', () => {
+    const mirror = { colorsA: RS, colorsB: RS, games: 100, winsA: 60, winRate: 60, firstPlayerGames: 50, firstPlayerWinRate: 70 }
+    const cell = inkPairMatrix({ colorPairs: stats.colorPairs, matchups: [mirror] }).cell(key(RS), key(RS))
+    expect(cell).toMatchObject({ games: 100, winsA: 60, winRate: 60, firstPlayerWinRate: 70 })
+  })
+
+  // Side A went first in 120 of 200 and won 60% of those (72); it won 80 in
+  // all, so 8 of the 80 games side B went first: B won 72 of 80 on the play.
+  it('flips the first-player figures to the other side too', () => {
+    const row = { colorsA: AS, colorsB: AE, games: 200, winsA: 80, winRate: 40, firstPlayerGames: 120, firstPlayerWinRate: 60 }
+    const cell = inkPairMatrix({ colorPairs: stats.colorPairs, matchups: [row] }).cell(key(AE), key(AS))
+    expect(cell.firstPlayerGames).toBe(80)
+    expect(cell.firstPlayerWinRate).toBeCloseTo(90)
   })
 
   it('is null for two pairs that never met', () => {

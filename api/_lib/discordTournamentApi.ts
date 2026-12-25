@@ -68,7 +68,7 @@ export async function fetchEventDetails(eventId: string) {
 
 // A round's full standings in one call, with match_points normalized to the
 // current total (the standings snapshot field is stale mid-event).
-export async function fetchAllStandings(roundId: string) {
+export async function fetchAllStandings(roundId: string): Promise<any[]> {
   assertValidId(roundId, 'roundId')
   const { standings } = await ravenFetch(`/tournament-rounds/${encodeURIComponent(roundId)}/standings/`)
   return standings

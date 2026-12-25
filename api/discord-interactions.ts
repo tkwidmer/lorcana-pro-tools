@@ -183,6 +183,8 @@ async function handleFavorite(interaction: any) {
   const url = options.find((o) => o.name === 'url')?.value
   const playerQuery = options.find((o) => o.name === 'player')?.value
 
+  if (!playerQuery) return { content: 'Please provide a player name.' }
+
   const resolved = await resolveEventAndPlayer(url, playerQuery)
   if ('error' in resolved) return { content: resolved.error }
 

@@ -121,3 +121,10 @@ export function buildPlaybook({ stats, field, deckGames = [], gamelogs = [], dec
     })
     .sort((a, b) => b.share - a.share || (b.record?.games ?? 0) - (a.record?.games ?? 0))
 }
+
+// Game-plan notes, one per deck and opposing ink pair (`matchup_playbook_notes`).
+export const NOTE_MAX = 4000
+export const noteKey = (deckKey, oppKey) => `${deckKey}|${oppKey}`
+export function notesByKey(rows) {
+  return Object.fromEntries(rows.map((r) => [noteKey(r.deck_key, r.opp_key), r.note]))
+}

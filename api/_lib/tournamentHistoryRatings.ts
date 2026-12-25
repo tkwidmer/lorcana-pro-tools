@@ -104,6 +104,17 @@ export async function searchRatings(query: string, limit = 50) {
   return data ?? []
 }
 
+// The rating history of each given player who has one. At most 1,000 ids.
+export async function listRatingHistories(playerIds: string[]) {
+  const supabase = getSupabaseServiceClient()
+  const { data, error } = await supabase
+    .from('tournament_history_ratings')
+    .select('player_id, history')
+    .in('player_id', playerIds)
+  if (error) throw error
+  return data ?? []
+}
+
 // One player's rating with their rank among established players (null when
 // provisional), or null when they have no rated match.
 export async function getPlayerRating(playerId: string) {

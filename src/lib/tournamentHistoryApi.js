@@ -72,6 +72,15 @@ export async function searchRatings(query) {
   return publicFetch(`?endpoint=ratings&q=${encodeURIComponent(query)}`)
 }
 
+// Map of player id → { rating, rd } going into an event on `date`, for the
+// players with an earlier archived event. 500 ids per request, the server's cap.
+export async function fetchRatingsBefore(playerIds, date) {
+  const ids = [...playerIds].sort()
+  const chunks = Array.from({ length: Math.ceil(ids.length / 500) }, (_, i) => ids.slice(i * 500, (i + 1) * 500))
+  const pages = await Promise.all(chunks.map((c) => publicFetch(`?endpoint=ratings-before&date=${date}&playerIds=${c.join(',')}`)))
+  return new Map(pages.flatMap((p) => Object.entries(p.ratings)))
+}
+
 export async function recomputeRatings() {
   return apiFetch('?endpoint=recompute-ratings', { method: 'POST' })
 }

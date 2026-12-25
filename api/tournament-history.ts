@@ -11,6 +11,7 @@ import {
   handleEventPlayer,
   handlePlayer,
   handleRatings,
+  handleRatingsBefore,
   handleDisqualifiedPlayers,
   handleQualifications,
   handlePairingBadges,
@@ -46,7 +47,7 @@ import {
 //
 // Auth is each handler's first step. The archive reads (`events`, `event`,
 // `event-matches`, `event-player`, `player`, `player-history`,
-// `head-to-head`, `search-players`, `ratings`, `disqualified-players`,
+// `head-to-head`, `search-players`, `ratings`, `ratings-before`, `disqualified-players`,
 // `qualifications`) are public and edge-cached — the data only changes on an
 // admin write, so the cache is the abuse/cost control. `import`, `ink-pairs`,
 // `best-of-prizing`, `disqualify`, `recent-imports` and `suggested-imports`
@@ -85,6 +86,7 @@ const GET_ENDPOINTS: Record<string, Handler> = {
   'event-player': handleEventPlayer,
   'player': handlePlayer,
   'ratings': handleRatings,
+  'ratings-before': handleRatingsBefore,
   'disqualified-players': handleDisqualifiedPlayers,
   'qualifications': handleQualifications,
   'teams': handleTeams,

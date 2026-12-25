@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { updatePlayer, inflate, rateEvents, INITIAL_RATING, INITIAL_RD } from '../glicko'
+import { updatePlayer, inflate, rateEvents, INITIAL_RATING, INITIAL_RD, ratingBefore, predictedScore } from '../glicko'
 
 const win = (a: string, b: string) => ({ player1Id: a, player2Id: b, winnerId: a, isDraw: false })
 
@@ -63,5 +63,24 @@ describe('glicko', () => {
     expect(() =>
       rateEvents([{ rphEventId: '1', eventDate: '2026-01-10', matches: [{ player1Id: 'a', player2Id: 'b', winnerId: 'z', isDraw: false }] }])
     ).toThrow(/neither player/)
+  })
+})
+
+describe('ratings going into an event', () => {
+  const history = [
+    { rphEventId: '1', eventDate: '2026-01-01', rating: 1600, rd: 80 },
+    { rphEventId: '2', eventDate: '2026-02-01', rating: 1700, rd: 70 },
+  ]
+  it('ignores the event itself and later ones, and grows the deviation', () => {
+    const r = ratingBefore(history, '2026-02-01')!
+    expect(r.rating).toBe(1600)
+    expect(r.rd).toBeGreaterThan(80)
+    expect(ratingBefore(history, '2026-01-01')).toBeNull()
+  })
+  it('predicts symmetrically', () => {
+    const a = { rating: 1700, rd: 60 }
+    const b = { rating: 1500, rd: 150 }
+    expect(predictedScore(a, b) + predictedScore(b, a)).toBeCloseTo(1)
+    expect(predictedScore(a, b)).toBeGreaterThan(0.5)
   })
 })

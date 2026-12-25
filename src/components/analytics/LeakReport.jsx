@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { detectLeaks, summarizeLeaks, LEAK_TYPES } from '../../lib/leakDetection'
 import { Section } from './StatTables'
+import { Chevron } from './Chevron'
 
 // --- Leak / mistake detection ---
 
@@ -55,9 +56,7 @@ export function LeakReport({ enrichedGames }) {
                   )}
                   <div className="text-xs text-gray-400">win rate when present</div>
                 </div>
-                <svg className={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
+                <Chevron open={isOpen} className="flex-shrink-0" />
               </button>
               {isOpen && (
                 <div className="px-4 pb-4 pt-1 border-t border-gray-100 bg-gray-50/50">

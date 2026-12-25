@@ -12,6 +12,12 @@ export function replayViewerUrl(replayUrl) {
   return match ? `https://duels.ink/replay/${match[1]}` : replayUrl
 }
 
+// Callers that may not know the player's side check myPlayerNum first: an
+// unfinished game has a null winner, which would match a null side.
+export function wonGame(game, myPlayerNum = game.myPlayerNum) {
+  return game.winner === myPlayerNum || game.winner === String(myPlayerNum)
+}
+
 export function getMyPlayerNum(gamelog, myName) {
   if (!myName?.trim()) return null
   const n = myName.trim().toLowerCase()
@@ -22,13 +28,29 @@ export function getMyPlayerNum(gamelog, myName) {
   return null
 }
 
+// Per-card counters the parser keeps under the same name on a stored card and
+// on an enriched one (plays and inks are renamed: played → playedCount).
+const CARD_STATS = [
+  'loreGained', 'effectDraws', 'oppForcedDiscards', 'extraInks', 'effectRemovals', 'exerts',
+  'cardsRecovered', 'sings', 'oppRestrictions', 'statModifiers', 'oppLoreLoss', 'damageHealed', 'infoGained',
+]
+const CARD_TOTALS = ['playedCount', 'inkedCount', ...CARD_STATS]
+
+const cardKey = card => card.fullName || card.name
+const withFullName = cards => (cards ?? []).map(c => ({ ...c, fullName: c.name }))
+
+function countByName(cards) {
+  const counts = {}
+  for (const card of cards) counts[cardKey(card)] = (counts[cardKey(card)] ?? 0) + 1
+  return counts
+}
+
 export function enrichGame(gamelog, myName) {
   const myPlayerNum = gamelog.myPlayerNum ?? getMyPlayerNum(gamelog, myName)
   if (!myPlayerNum) return null
 
   const myP = myPlayerNum === 1 ? gamelog.p1 : gamelog.p2
   const opponentName = myPlayerNum === 1 ? gamelog.p2Name : gamelog.p1Name
-  const won = gamelog.winner === myPlayerNum || gamelog.winner === String(myPlayerNum)
 
   const myCards = {}
   for (const [name, card] of Object.entries(myP.cards ?? {})) {
@@ -38,19 +60,7 @@ export function enrichGame(gamelog, myName) {
       id: card.id,
       playedCount: card.played ?? 0,
       inkedCount: card.inked ?? 0,
-      loreGained: card.loreGained ?? 0,
-      effectDraws: card.effectDraws ?? 0,
-      oppForcedDiscards: card.oppForcedDiscards ?? 0,
-      extraInks: card.extraInks ?? 0,
-      effectRemovals: card.effectRemovals ?? 0,
-      exerts: card.exerts ?? 0,
-      cardsRecovered: card.cardsRecovered ?? 0,
-      sings: card.sings ?? 0,
-      oppRestrictions: card.oppRestrictions ?? 0,
-      statModifiers: card.statModifiers ?? 0,
-      oppLoreLoss: card.oppLoreLoss ?? 0,
-      damageHealed: card.damageHealed ?? 0,
-      infoGained: card.infoGained ?? 0,
+      ...Object.fromEntries(CARD_STATS.map(stat => [stat, card[stat] ?? 0])),
     }
   }
 
@@ -65,7 +75,7 @@ export function enrichGame(gamelog, myName) {
     ...gamelog,
     myPlayerNum,
     opponentName,
-    won,
+    won: wonGame(gamelog, myPlayerNum),
     wentFirst: iWentFirst,
     victoryReason: gamelog.victoryReason ?? null,
     disconnected: gamelog.disconnected ?? false,
@@ -75,10 +85,10 @@ export function enrichGame(gamelog, myName) {
     myInkCombo: gamelog.myInkCombo ?? [],
     oppInkCombo: gamelog.oppInkCombo ?? [],
     mulligan: {
-      openingHand: (myP.initialHand ?? []).map(c => ({ ...c, fullName: c.name })),
-      sentBack: (myP.mulliganSent ?? []).map(c => ({ ...c, fullName: c.name })),
-      kept: (myP.mulliganKept ?? []).map(c => ({ ...c, fullName: c.name })),
-      replacements: (myP.mulliganDrawn ?? []).map(c => ({ ...c, fullName: c.name })),
+      openingHand: withFullName(myP.initialHand),
+      sentBack: withFullName(myP.mulliganSent),
+      kept: withFullName(myP.mulliganKept),
+      replacements: withFullName(myP.mulliganDrawn),
       tookMulligan: (myP.mulliganSent?.length ?? 0) > 0,
       wentFirst: iWentFirst,
     },
@@ -90,30 +100,8 @@ export function aggregateMyCards(games) {
   for (const game of games) {
     for (const card of Object.values(game.myCards ?? {})) {
       const key = card.fullName
-      if (!map[key]) {
-        map[key] = {
-          fullName: key, name: key,
-          playedCount: 0, inkedCount: 0, loreGained: 0,
-          effectDraws: 0, oppForcedDiscards: 0, extraInks: 0, effectRemovals: 0, exerts: 0, cardsRecovered: 0, sings: 0, oppRestrictions: 0, statModifiers: 0,
-          oppLoreLoss: 0, damageHealed: 0, infoGained: 0,
-        }
-      }
-      const m = map[key]
-      m.playedCount += card.playedCount
-      m.inkedCount += card.inkedCount
-      m.loreGained += card.loreGained
-      m.effectDraws += card.effectDraws
-      m.oppForcedDiscards += card.oppForcedDiscards
-      m.extraInks += card.extraInks
-      m.effectRemovals += card.effectRemovals
-      m.exerts += card.exerts ?? 0
-      m.cardsRecovered += card.cardsRecovered ?? 0
-      m.sings += card.sings ?? 0
-      m.oppRestrictions += card.oppRestrictions ?? 0
-      m.statModifiers += card.statModifiers ?? 0
-      m.oppLoreLoss += card.oppLoreLoss ?? 0
-      m.damageHealed += card.damageHealed ?? 0
-      m.infoGained += card.infoGained ?? 0
+      map[key] ??= { fullName: key, name: key, ...Object.fromEntries(CARD_TOTALS.map(stat => [stat, 0])) }
+      for (const stat of CARD_TOTALS) map[key][stat] += card[stat] ?? 0
     }
   }
   return Object.values(map)
@@ -122,19 +110,9 @@ export function aggregateMyCards(games) {
 export function aggregateMulliganSentBack(games) {
   const map = {}
   for (const game of games) {
-    const openingHand = game.mulligan?.openingHand ?? []
-    const sentBack = game.mulligan?.sentBack ?? []
-    const handCounts = {}
-    for (const card of openingHand) {
-      const key = card.fullName || card.name
-      handCounts[key] = { key, count: (handCounts[key]?.count ?? 0) + 1 }
-    }
-    const sentBackCounts = {}
-    for (const card of sentBack) {
-      const key = card.fullName || card.name
-      sentBackCounts[key] = (sentBackCounts[key] ?? 0) + 1
-    }
-    for (const [key, { count: inHand }] of Object.entries(handCounts)) {
+    const handCounts = countByName(game.mulligan?.openingHand ?? [])
+    const sentBackCounts = countByName(game.mulligan?.sentBack ?? [])
+    for (const [key, inHand] of Object.entries(handCounts)) {
       if (!map[key]) map[key] = { fullName: key, sentBackCount: 0, keptCount: 0, openingHandCount: 0 }
       map[key].openingHandCount++
       if ((sentBackCounts[key] ?? 0) >= inHand) map[key].sentBackCount++
@@ -158,14 +136,28 @@ export function aggregateMulliganWinRates(games) {
     else won ? map[key].sentWins++ : map[key].sentLosses++
   }
   for (const game of games) {
-    const kept = game.mulligan?.kept ?? []
-    const sentBack = game.mulligan?.sentBack ?? []
-    const keptNames = new Set(kept.map(c => c.fullName || c.name))
-    const sentNames = new Set(sentBack.map(c => c.fullName || c.name))
-    for (const name of keptNames) bump(name, 'kept', game.won)
-    for (const name of sentNames) bump(name, 'sent', game.won)
+    for (const name of new Set((game.mulligan?.kept ?? []).map(cardKey))) bump(name, 'kept', game.won)
+    for (const name of new Set((game.mulligan?.sentBack ?? []).map(cardKey))) bump(name, 'sent', game.won)
   }
   return Object.values(map)
+}
+
+// aggregateMulliganWinRates as whole-number win rates by card name, for the
+// Card Impact table's "Kept % / Sent %" column. A side never taken is null.
+export function mulliganRatesByCard(games) {
+  const byCard = {}
+  for (const m of aggregateMulliganWinRates(games)) {
+    const keptTotal = m.keptWins + m.keptLosses
+    const sentTotal = m.sentWins + m.sentLosses
+    if (keptTotal === 0 && sentTotal === 0) continue
+    byCard[m.fullName] = {
+      keptPct: keptTotal > 0 ? Math.round((m.keptWins / keptTotal) * 100) : null,
+      sentPct: sentTotal > 0 ? Math.round((m.sentWins / sentTotal) * 100) : null,
+      keptTotal,
+      sentTotal,
+    }
+  }
+  return byCard
 }
 
 // For games where 2+ copies of a card were in the opening hand, breaks down what
@@ -174,18 +166,8 @@ export function aggregateMulliganWinRates(games) {
 export function aggregateMultiCopyMulligan(games) {
   const map = {}
   for (const game of games) {
-    const openingHand = game.mulligan?.openingHand ?? []
-    const sentBack = game.mulligan?.sentBack ?? []
-    const handCounts = {}
-    for (const card of openingHand) {
-      const key = card.fullName || card.name
-      handCounts[key] = (handCounts[key] ?? 0) + 1
-    }
-    const sentCounts = {}
-    for (const card of sentBack) {
-      const key = card.fullName || card.name
-      sentCounts[key] = (sentCounts[key] ?? 0) + 1
-    }
+    const handCounts = countByName(game.mulligan?.openingHand ?? [])
+    const sentCounts = countByName(game.mulligan?.sentBack ?? [])
     for (const [key, inHand] of Object.entries(handCounts)) {
       if (inHand < 2) continue
       if (!map[key]) {

@@ -288,16 +288,25 @@ describe('selectionSummary', () => {
   const games = [game({ game_id: 'a' }), game({ game_id: 'b', gamelog_id: null }), game({ game_id: 'c', your_player: 3 })]
 
   it('reports nothing selected', () => {
-    expect(selectionSummary(games, new Set())).toEqual({ importable: 0, allSelected: false, someSelected: false })
+    expect(selectionSummary(games, new Set())).toEqual({ count: 0, toImport: [], allSelected: false, someSelected: false })
   })
 
-  it('counts only importable games among the selected', () => {
-    expect(selectionSummary(games, new Set(['a', 'b']))).toEqual({ importable: 1, allSelected: false, someSelected: true })
-    expect(selectionSummary(games, new Set(['a', 'b', 'c']))).toEqual({ importable: 1, allSelected: true, someSelected: false })
+  it('lists only importable games among the selected', () => {
+    expect(selectionSummary(games, new Set(['a', 'b']))).toEqual({ count: 2, toImport: [games[0]], allSelected: false, someSelected: true })
+    expect(selectionSummary(games, new Set(['a', 'b', 'c']))).toEqual({ count: 3, toImport: [games[0]], allSelected: true, someSelected: false })
   })
 
   it('ignores selected games that are not in view', () => {
-    expect(selectionSummary([games[1]], new Set(['a', 'c']))).toEqual({ importable: 0, allSelected: false, someSelected: false })
+    expect(selectionSummary([games[1]], new Set(['a', 'c']))).toEqual({ count: 0, toImport: [], allSelected: false, someSelected: false })
+  })
+
+  it('counts and imports the same games once a filter hides part of the selection', () => {
+    const all = [game({ game_id: 'a', queue_name: 'Core' }), game({ game_id: 'b', queue_name: 'Infinity' })]
+    const selected = new Set(['a', 'b'])
+    const { filteredGames } = applyFilters(all, { ...NO_FILTERS, queue: 'Core' })
+    const { count, toImport } = selectionSummary(filteredGames, selected)
+    expect(count).toBe(1)
+    expect(toImport.map(g => g.game_id)).toEqual(['a'])
   })
 
   it('is not "all selected" with no games', () => {

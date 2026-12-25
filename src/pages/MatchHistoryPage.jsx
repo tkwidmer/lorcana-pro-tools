@@ -4,7 +4,7 @@ import { getToken, getTokens, getActiveTokenId, setTokenUserId, fetchMatchHistor
 import { activeToken } from '../lib/duelsTokens'
 import { importGamelog } from '../lib/gamelogImport'
 import {
-  NO_FILTERS, applyFilters, canImportGamelog, deckInsightsText, gamelogMeta, mergeDeckNames,
+  NO_FILTERS, applyFilters, deckInsightsText, gamelogMeta, mergeDeckNames,
   retryRateLimited, selectionSummary, toggleSelection,
 } from '../lib/matchHistory'
 import { readDeckNames, saveDeckNames, readMyName } from '../lib/matchHistoryStore'
@@ -118,8 +118,6 @@ export function MatchHistoryPage() {
   }
 
   async function handleBulkImportGamelogs() {
-    const toImport = games.filter(g => selected.has(g.game_id) && canImportGamelog(g))
-    if (!toImport.length) return
     const myName = readMyName()
     const setLabel = (label) => setBulkOp(prev => ({ ...prev, label }))
     const onWait = (seconds) => setLabel(seconds ? `Rate limited, waiting ${seconds}s…` : IMPORTING)
@@ -145,7 +143,7 @@ export function MatchHistoryPage() {
     }
   }
 
-  const { importable, allSelected, someSelected } = selectionSummary(filteredGames, selected)
+  const { count, toImport, allSelected, someSelected } = selectionSummary(filteredGames, selected)
 
   return (
     <div className="w-full px-6 py-8">
@@ -189,10 +187,10 @@ export function MatchHistoryPage() {
         <p className="text-sm text-gray-500">No games found.</p>
       )}
 
-      {selected.size > 0 && !bulkOp && (
+      {count > 0 && !bulkOp && (
         <BulkActionBar
-          count={selected.size}
-          importable={importable}
+          count={count}
+          importable={toImport.length}
           onImport={handleBulkImportGamelogs}
           onClear={() => setSelected(new Set())}
         />

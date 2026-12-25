@@ -36,9 +36,7 @@ export function MatchHistoryPage() {
   const [selected, setSelected] = useState(new Set())
   const [bulkOp, setBulkOp] = useState(null) // null | { done, total, errors, label }
   const [filters, setFilters] = useState(NO_FILTERS)
-  const [deckNames, setDeckNames] = useState(() => {
-    try { return readDeckNames() } catch { return {} }
-  })
+  const [deckNames, setDeckNames] = useState(readDeckNames)
   const { cards } = useCards()
   const cardIdToName = useMemo(() => buildCardIdToName(cards), [cards])
   useToolUsed('/match-history', 'history_loaded', games.length > 0)

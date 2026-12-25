@@ -153,6 +153,12 @@ export const SECTIONS = [
         description: 'One sheet per matchup to read before a round: the field\'s win rate, your own with its range, the opposing archetypes\' key cards, your cards that win and lose the matchup with their mulligan records, and your own game plan.',
       },
       {
+        path: '/puzzles',
+        name: 'Play Puzzles',
+        icon: 'crosshair',
+        description: 'Find the clean kill: turns from your own imported games where a challenge that banishes and survives was open, the board as it stood, and what you played.',
+      },
+      {
         path: '/game-scraper',
         name: 'Game Scraper',
         icon: 'eye',

@@ -45,6 +45,7 @@ import { PracticePlanPage } from './pages/PracticePlanPage'
 import { DeckDoctorPage } from './pages/DeckDoctorPage'
 import { DeckLabPage } from './pages/DeckLabPage'
 import { MatchupPlaybookPage } from './pages/MatchupPlaybookPage'
+import { PuzzlesPage } from './pages/PuzzlesPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { ReviewSharedPage } from './pages/ReviewSharedPage'
 import { CoachingLogPage } from './pages/CoachingLogPage'
@@ -125,6 +126,7 @@ const ROUTE_ELEMENTS = (
     <Route path="/deck-doctor" element={<SupporterRoute><DeckDoctorPage /></SupporterRoute>} />
     <Route path="/deck-lab" element={<SupporterRoute><DeckLabPage /></SupporterRoute>} />
     <Route path="/matchup-playbook" element={<SupporterRoute><MatchupPlaybookPage /></SupporterRoute>} />
+    <Route path="/puzzles" element={<SupporterRoute><PuzzlesPage /></SupporterRoute>} />
     <Route path="/review" element={<SupporterRoute><ReviewPage /></SupporterRoute>} />
     {/* Unguarded: a coach opens a share link without an account, and it
         shows only what its token's owner shared. */}

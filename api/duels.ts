@@ -1,9 +1,8 @@
 import { VercelRequest, VercelResponse } from '@vercel/node'
 import { firstValue } from './_lib/request.js'
 
-// Single consolidated proxy for all duels.ink endpoints, dispatched by `?endpoint=`.
-// Folded into one function because Vercel's Hobby plan caps a deployment at 12
-// serverless functions — see CLAUDE.md's API Routes table for the full endpoint list.
+// Single consolidated proxy for all duels.ink endpoints, dispatched by `?endpoint=`;
+// docs/agents/api-routes.md's routes table has the full endpoint list.
 
 function requireBearer(req: VercelRequest, res: VercelResponse): string | null {
   const auth = req.headers.authorization

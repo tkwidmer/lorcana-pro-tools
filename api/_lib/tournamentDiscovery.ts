@@ -134,7 +134,7 @@ export async function discoverCandidateEvents(): Promise<DiscoveredEvent[]> {
   })
 
   // Name searches and the side-event store pass only need the template
-  // results, so they run together: the function has a 10 s budget on Hobby.
+  // results, so they run together.
   const parents = Array.from(seen.values()).filter(
     (e) => (e.label === 'DLC' || e.label === 'Championship') && e.store?.id && e.start_datetime
   )

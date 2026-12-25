@@ -1,6 +1,6 @@
 # [Format Coconut]
 
-Read before touching `coconutCards.js`, `coconutFormat.js`, `coconutDecklistText.js`, `CoconutDeckBuilderPage.jsx` or the Proxy Generator's Coconut panel. The `add-coconut-card` skill is the procedure for a new card and for syncing the set with the Drive print sheet after a buff or nerf (`sync.py` beside it).
+Read before touching `coconutCards.js`, `coconutFormat.js`, `coconutDeck.js`, `coconutCardFilters.js`, `coconutDecklistText.js`, `CoconutDeckBuilderPage.jsx`, `src/components/coconut/` or the Proxy Generator's Coconut panel. The `add-coconut-card` skill is the procedure for a new card and for syncing the set with the Drive print sheet after a buff or nerf (`sync.py` beside it).
 
 ## [Format Coconut] Deck Builder
 
@@ -12,6 +12,8 @@ Read before touching `coconutCards.js`, `coconutFormat.js`, `coconutDecklistText
 - At least 60 total cards (`MIN_DECK_SIZE`).
 
 Decks are saved to IndexedDB via `coconutDecks.js` (autosaved with a short debounce as the user edits, consistent with the "no server-side game data" ethos — decks never leave the browser).
+
+**Where the code is.** `CoconutDeckBuilderPage.jsx` holds only which step is showing and the saved-deck list; each step is a view in `src/components/coconut/`: `DeckListView` (the saved decks), `PickCoconutCardView`, `PickInksView`, and `BuildView`, which holds the deck being edited, autosaves it, opens the share image and lays out `CardBrowser` (search, `CardFilterModal`, `CardResults` as rows or tiles) or `DeckOverview` beside `DeckSidebar`; `DecklistModal` is Copy/Import List. The pure half is in `src/lib/`, unit-tested: `coconutDeck.js` (a deck's entries: `deckEntry`, `addCard`, `setCardQty`, `groupByType`, `deckInsights`, `newDeck`) and `coconutCardFilters.js` (which cards are browsable in the deck's inks, the filters, sorts and `browseResults`).
 
 ## Coconut Decklist Text (duels.ink interop)
 
@@ -56,7 +58,7 @@ keep it on any new surface that displays the art.
 Coconut cards have their own printed face rather than reusing the base card's
 LorcanaJSON art, so all 31 are bundled as local assets at
 `public/coconut-cards/<card id>.jpg` — the filename is the card's `id`, which is
-what `coconutCardImageUrl(id)` builds. Both `CoconutDeckBuilderPage` and the
+what `coconutCardImageUrl(id)` builds. Both the deck builder's views and the
 Proxy Generator read them through that helper; nothing fetches them remotely.
 
 The Proxy Generator's "+ Coconut cards" panel lists every face from

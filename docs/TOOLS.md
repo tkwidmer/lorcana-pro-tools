@@ -211,6 +211,11 @@ Every version of each constructed deck you still have on duels.ink, read from yo
 
 Pick one of your decks and get one sheet per opposing ink pair, most common first, to read in the two minutes before a round. Each sheet shows the field's win rate for your archetype in that matchup; your own win rate with this deck, pulled toward the field's while your sample is small, with its 95% range and your record on the play and on the draw; the most-played archetypes in those inks and the cards that lift each one's win rate; your best and worst cards by WAR from the gamelogs you've imported for that matchup, with your record when you kept each in your opening hand and when you sent it back; and a game plan you write yourself, saved to your account. Rare ink pairs you've barely faced are hidden until you tick Every ink pair. Print gives a paper copy.
 
+### Play Puzzles
+`/puzzles` · Supporter · needs imported gamelogs
+
+Find the clean kill. Each puzzle is a turn from one of your own imported games (your 300 most recent) where a challenge that banishes a character and survives, by printed stats, was open when you made your first move. You see both boards as they stood (characters and locations, exerted, damage), pick a quest, challenge or end of turn, and then see which options were clean kills, what you played, and whether you took one that turn. Turns where you ended with the kill still open come first, and the page says how often that happens. Across the team's ranked games, taking an open clean kill goes with a win rate 12 to 14 points higher. Hands, ink, items and temporary buffs are not shown: the log does not hold them. Import gamelogs in Match History.
+
 ### Gamelog Viewer
 `/gamelog?id=<gamelog id>` · Free · needs a duels.ink token
 

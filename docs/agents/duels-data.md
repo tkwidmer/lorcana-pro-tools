@@ -12,7 +12,7 @@ Key fields on game objects from the duels.ink API:
 
 ## Match History Filters
 
-`MatchHistoryPage` uses a cascading filter pattern where each filter layer narrows the options available to filters below it:
+Match History uses a cascading filter pattern where each filter layer narrows the options available to filters below it. The cascade is `applyFilters(games, filters)` in `matchHistory.js` (pure, tested), which returns the option lists, the deck stats and `filteredGames`:
 
 ```
 games → afterDate → afterQueue → afterMyColors → afterOppColors → filteredGames
@@ -20,7 +20,9 @@ games → afterDate → afterQueue → afterMyColors → afterOppColors → filt
 
 `SessionInsights` (the Sessions & Tilt card) reads `filteredGames`, so every filter above scopes it too.
 
-Color options exclude 3+ ink entries (sealed/limited formats). Deck identity uses `your_deck_id` (stable API field) with `deckFingerprint(your_decklist)` as fallback. Deck names are stored in localStorage under `lorcana_deck_names`.
+Color options exclude 3+ ink entries (sealed/limited formats). Deck identity uses `your_deck_id` (stable API field) with `deckFingerprint(your_decklist)` as fallback (`deckKey()` in `matchHistory.js`). Deck names are stored in localStorage under `lorcana_deck_names`.
+
+`MatchHistoryPage` is state and layout: loading, the filter state, the selection and the bulk gamelog import. The rest of its logic is in `matchHistory.js` (Bo3 series grouping `groupMatches()`, `toggleSelection()`/`selectionSummary()`, `gamelogMeta()` for an import, `retryRateLimited()`), its localStorage in `matchHistoryStore.js` (`lorcana_deck_names`, `lorcana_deck_details`, `lorcana_deleted_deck_ids`, `lorcana_my_name`), and its markup in `components/matchHistory/` (`MatchFilters`, `DeckStats`, `MatchTable` over `GameRows`, `BulkBar`, `ImportGamelogButton`). `useDeckDetails` fetches each deck's current duels.ink list once, caches it and remembers a 404, so a deleted deck is not asked for again. One game's import is `importGamelog()` in `gamelogImport.js` (download, `parseGamelog`, `saveGamelog`), used by the bulk import and by a row's Gamelog button.
 
 `sessionStats.js` behind the Sessions & Tilt card: `buildSessions()` excludes bot games and starts a new session after a `SESSION_GAP_MINUTES` (30) gap between `ended_at` and the next `started_at`; it throws on a row missing either timestamp. Also `winRateByPosition()`, `winRateAfterLossStreak()` (streaks reset at session boundaries, and draws don't move them), `winRateByTimeOfDay()`/`winRateByDayOfWeek()` (browser-local time), and `stopLossSuggestion()`, which only suggests a break when the after-streak gap's `diffInterval()` is entirely below zero with at least 15 games.
 
@@ -31,17 +33,24 @@ This is the most complex data flow in the app:
 1. `fetchGamelogBuffer(gameId)` in `duelsApi.js` hits `/api/duels?endpoint=gamelog`, which fetches a gzip binary from `https://duels.ink/g/{id}`
 2. `decompressGzip(arrayBuffer)` in `parseGamelog.js` decompresses via native `DecompressionStream('gzip')`
 3. `parseGamelog(id, logs, meta)` processes an array of log entries with `{type, player, turnNumber, data, visibility}` shape into a structured object with per-player draw sequences, challenges, lore events, and card effects
-4. The result is saved to IndexedDB via `gamelogHistory.js` and displayed in `AnalyticsPage` or `GameView`
+4. The result is saved to IndexedDB via `gamelogHistory.js` and displayed in `AnalyticsPage` (the drilldown is `components/analytics/GamelogDetail.jsx` over `components/gamelog/*`, with its derivations in `gamelogView.js`)
+
+Steps 1 to 4 for one game are `importGamelog()` in `gamelogImport.js`. `/gamelog` (`GamelogViewerPage`) does not run the full parser: it shows `summarizeGamelog()` (`gamelogSummary.js`: names, winner, rounds, each player's opening hand, mulligan and card counts) through the same `components/gamelog/` pieces.
 
 Key parsing details in `parseGamelog.js`:
 - Junior Woodchuck Guidebook's activation (draw 2) logs no ability event, only two same-tick `CARD_DRAWN` not preceded by `ABILITY_TRIGGERED`/`TURN_DRAW`; `isGuidebookActivation` credits those to the Guidebook while the player has an unactivated copy in play (`guidebooksInPlay`)
 - `CARD_PUT_INTO_INKWELL` with `fromZone === 'field'` means the *other* player caused the removal (e.g. Let It Go, Hades) — attribute as effectRemovals on the other player's last played card
 - `lastPlayedByPlayer` tracks the most recently played card per player for effect attribution
 - `plays: [{ turn, player, cardName, cardId }]` lists every `CARD_PLAYED` in event order; `turns[].plays` is only a count
+- The raw-entry readers (`toSeat`, `cardRefsOf`, `mulliganHands`, `toCardList`) are in `gamelogEntries.js`, shared with `gamelogSummary.js`, and the opponent's inferred decklist is `inferDecklist()` in `inferredDecklist.js`. `mcp-server` imports the parser under plain node, so every import on that path keeps its `.js` extension
+
+## Analytics
+
+`AnalyticsPage` is state and layout over libs and `components/analytics/*`: it loads the stored gamelogs, holds the filter state and which sections are open (`PageSection`), and enriches the filtered games (`enrichGame()` in `analyticsAggregation.js`). The filter cascade, the deck cards and the headline numbers are `analyticsOverview.js` (`filterGames()`, `buildDeckStats()`, `summarizeRecord()`), drawn by `AnalyticsFilters`, `DeckPicker` and `OverviewStats`. The chart series and their SVG maths are `analyticsTrends.js`, drawn by `TrendCharts` and `CardImpactViews` on `chartParts` (`useChartWidth` sets each chart's viewBox to its rendered width). The Card Stats and Challenge Stats rows are `cardStatTables.js` (`StatTables`, `ChallengeStats`), and the matchup matrix is `matchupGrid.js` over `buildWinrateMatrixFromGames()` (`MatchupViews`).
 
 ## Turning points
 
-The Analytics section of that name (`components/analytics/TurningPoints.jsx`) and the drilldown's lore race (`LoreRaceChart` in `GamelogDetail.jsx`) run on `turningPoints.js` (pure, tested). A round is duels.ink's shared `turnNumber` (the first player's opening round is solo), and the UI says "round".
+The Analytics section of that name (`components/analytics/TurningPoints.jsx`) and the drilldown's lore race (`LoreRaceChart` in `components/gamelog/GameCharts.jsx`) run on `turningPoints.js` (pure, tested). A round is duels.ink's shared `turnNumber` (the first player's opening round is solo), and the UI says "round".
 - **Lore curve** (`loreCurve`): each player's total after each round 0..N, carried forward from `loreEvents`, both starting at 0.
 - **Decisive round** (`decisiveRound`): the first round after which the winner's lead is never lost or tied again; a wire-to-wire game's is the round of the winner's first lore. Null for a game without a winner and for one the winner did not finish ahead on lore (a concession or timeout while level or behind), so those count as games but not in the decisive-round stats.
 - **Deficit** (losses): the winner's lead at the decisive round. **Comeback**: a win in which you trailed by `COMEBACK_LORE` (5) or more at any round from round 3 on. **Late-deficit win rate**: your win rate in games where you trailed by 5 or more after round 5.
@@ -61,11 +70,13 @@ Data flow when spectating a duels.ink game:
 3. `relay.js` (ISOLATED world) receives `postMessage` from `patch.js` and forwards to `background.js`
 4. `background.js` (service worker) stores game state in `chrome.storage.local` under `lorcana_active_games`, keyed by UUID; prunes entries older than 2 hours
 5. `bridge.js` (injected on lorcana-pro-tools pages) polls `chrome.storage.local` and posts a `lorcana_active_games` message to the page
-6. `GameScraperPage` listens for the message and renders the live game state
+6. `GameScraperPage` listens for the message and renders the live game state: `parseLiveGame()` in `liveGame.js` (pure, tested) turns a `spectator_update` payload into the display shape `GameView` renders and `scoutedGames.js` stores. For browsers without the extension, `components/gameScraper/BookmarkletPanel.jsx` offers the bookmarklets built by `scraperBookmarklet.js`; `RawPayloadInspector` is the page's debug view of a relayed game
 
 The extension merges incoming `spectator_update` payloads — any field that ever appeared in a game's `meta` is retained across updates.
 
 ## Unified Opponent Profiles
+
+`LibraryPage` loads the scouted games and the gamelogs and hands them to `components/library/` (`HistoryTab`, `PlayersTab`, `ImportPanel` for a shared snapshot); the Players tab's name and ink filter is `filterPlayers()` in `scoutingLibrary.js`, and the players hidden from it are a localStorage list (`ignoredPlayers.js`, `lorcana_ignored_players`).
 
 `/library?tab=players` and `/players/:name` merge two independent opponent-tracking systems into one view — there is no route dedicated to gamelog-only opponent data anymore (`/opponent-directory` redirects to `/library?tab=players`):
 - **Scouted games** (`scoutedGames.js`) — full board-state snapshots captured via the Chrome extension or an imported shared snapshot. Games may not even involve the signed-in user (spectating two strangers is possible), so stats here are tracked per named player as *that player's own* record, not "my record against them".
@@ -79,14 +90,16 @@ The two sources can't be deduplicated against each other — there's no shared g
 
 ## Winrate Matrix & Metagame Analysis
 
-`AnalyticsPage` builds its matchup matrix from imported gamelogs (`gamelogHistory.js`) via `buildWinrateMatrix.js`. (`WinrateMatrixPage` is unrelated — it pulls public meta stats from the duels.ink API via `fetchStats`, not local records.) `buildWinrateMatrix.js`:
+`AnalyticsPage` builds its matchup matrix from imported gamelogs (`gamelogHistory.js`) via `buildWinrateMatrix.js`, laid out as my ink pairs against the opponents' by `matchupGrid()` in `matchupGrid.js`. (`WinrateMatrixPage` is unrelated — it pulls public meta stats from the duels.ink API via `fetchStats`, not local records.) `buildWinrateMatrix.js`:
 - Groups games by `(myColors, oppColors)` pair using sorted JSON string keys
 - Tracks wins, games, and first/second player splits per matchup
 - Returns `{ matchups, colorPairs, totalGames, winLossMatrix }` — the matrix is a nested map `[playerColorKey][oppColorKey]`
 
 `metagameAnalysis.js` (`analyzeOpponentMetagame`) groups by opponent color pair and returns frequency + win rate sorted by game count.
 
-`WinrateMatrixPage` (defaults to Core Bo1) has two collapsible sections. **Win Rates** (open by default) groups by Archetypes (default) or Ink pairs and shows a Matrix (default) or a List; the archetype matrix is `archetypeMatrix()` (`metaSynthesis.js`) — archetypes with ≥1% of the meta, pairings under 30 games blanked — and the archetype list expands a row's matchups inline. **Archetype Meta Drift** is built on grouped archetypes (`aggregateArchetypes`, below). When opened, it fetches the last 5 of `meta.availableWeeks` (`period=week:<startDate>`) for the selected queue/ranks in parallel. `archetypeDrift()` (`metaDrift.js`) gives one row per archetype with each week's win rate, games and play rate, plus the overall change from the first week to the latest complete week (not week-over-week), plus a "Last week" column for the latest complete week vs the one before; each change header names its span. The in-progress week is shown but excluded, since its sample is partial. Rows sort by the latest complete week's games or win rate. Clicking an archetype expands `archetypeMatchupDrift()` in a row directly beneath it: its win rate vs each other archetype per week (mirrors omitted). Nothing is stored — it works on a first visit. "% of the meta" everywhere (this page, Meta Synthesis) is `metaShare()` (`metaSynthesis.js`): share of decks, archetype games ÷ (2 × `activity.totalGames`), since every game has two decks (`colorPairs` games sum to exactly 2× `totalGames`). duels.ink's own "play rate" divides by games and is twice this. Named archetypes cover ~80% of decks in Core, so their shares sum to less than 100%. (Drift used to diff daily color-pair snapshots saved in IndexedDB; `db.js` v5 drops that `metaSnapshots` store.)
+`WinrateMatrixPage` (defaults to Core Bo1) has two collapsible sections. **Win Rates** (open by default) groups by Archetypes (default) or Ink pairs and shows a Matrix (default) or a List; the archetype matrix is `archetypeMatrix()` (`metaSynthesis.js`) — archetypes with ≥1% of the meta, pairings under 30 games blanked (`ARCHETYPE_MATRIX_MIN_META_SHARE`, `ARCHETYPE_CELL_MIN_GAMES` in `winrateMatrixView.js`); the ink-pair matrix and list are `inkPairMatrix()` and `inkPairList()` in `inkPairMatrix.js` (not the Tournament Lookup function of the same name in `tournamentInks.js`) — and the archetype list expands a row's matchups inline. **Archetype Meta Drift** is built on grouped archetypes (`aggregateArchetypes`, below). When opened, it fetches the last 5 of `meta.availableWeeks` (`period=week:<startDate>`) for the selected queue/ranks in parallel. `archetypeDrift()` (`metaDrift.js`) gives one row per archetype with each week's win rate, games and play rate, plus the overall change from the first week to the latest complete week (not week-over-week), plus a "Last week" column for the latest complete week vs the one before; each change header names its span. The in-progress week is shown but excluded, since its sample is partial. Rows sort by the latest complete week's games or win rate. Clicking an archetype expands `archetypeMatchupDrift()` in a row directly beneath it: its win rate vs each other archetype per week (mirrors omitted). Nothing is stored — it works on a first visit. "% of the meta" everywhere (this page, Meta Synthesis) is `metaShare()` (`metaSynthesis.js`): share of decks, archetype games ÷ (2 × `activity.totalGames`), since every game has two decks (`colorPairs` games sum to exactly 2× `totalGames`). duels.ink's own "play rate" divides by games and is twice this. Named archetypes cover ~80% of decks in Core, so their shares sum to less than 100%. (Drift used to diff daily color-pair snapshots saved in IndexedDB; `db.js` v5 drops that `metaSnapshots` store.)
+
+The page itself is state, fetching and layout. The queue, period and rank-band filters and their saved choices (`lorcana_winrate_matrix_filters`) are `metaFilters.js`, shared with Meta Synthesis; how numbers are worded and coloured is `winrateMatrixView.js`; the markup is `components/winrateMatrix/` (`MatrixGrid`, `WinRateList`, `MetaDrift` over `DriftTable`, `StatsTable`, `SectionHeader`).
 
 The page's Archetypes table uses `aggregateArchetypes()` (`metaSynthesis.js`), same as Meta Synthesis: duels.ink's `profiles` are per-build-variant clusters, it reuses one `archetypeName` across several `archetypeSlug`s of the same colors, and one slug can carry several names — so profiles are grouped by colors + `archetypeName`, the only distinction a player can see (Core Bo1 Set 13: 89 named profiles → 30 archetypes). `archetypeMatchups` is keyed by profile `id` and is rolled up to the same groups by `archetypeMatchupSummary()`.
 
@@ -97,7 +110,7 @@ The page's Archetypes table uses `aggregateArchetypes()` (`metaSynthesis.js`), s
 - `buildSynthesis()` covers most-played, top and bottom win rate with a sample floor, matchup summaries, and best/worst signature cards.
 - `compareRankBands()` / `compareWeeks()` produce the "higher ranks vs lower" and "this week vs last" deltas.
 
-The page defaults to the user's own rank band (`fetchCurrentMmr` → `rankTiers.js`) and the latest week, offers Core/Infinity × Bo1/Bo3, persists filters in localStorage (`lorcana_meta_synthesis_filters`), and has a share image (`metaSynthesisShareImage.js`).
+The page defaults to the user's own rank band (`fetchCurrentMmr` → `rankTiers.js`) and the latest week, offers Core/Infinity × Bo1/Bo3, persists filters in localStorage (`lorcana_meta_synthesis_filters`, read through `loadFilters()` and `parseSynthesisFilters()` in `metaFilters.js`, which also holds the queue, period and rank-band helpers it shares with Winrate Matrix), and has a share image (`metaSynthesisShareImage.js`). Its trend charts' series are `archetypeTrendSeries()` in `metaTrend.js`, and its filter bar, tables, panels and text blocks are `components/metaSynthesis/` (`SynthesisFilters`, `SynthesisTables`, `Panel`, `Blocks`).
 
 ## Deck Doctor
 
@@ -120,6 +133,14 @@ Every read of the undocumented fields is null-safe and hides its own section. Wi
 - **Your key cards**: `keyCards()` runs `computeCardImpact()` and `aggregateMulliganWinRates()` over the deck's gamelogs against that pair (`oppInkCombo`); the Kept and Sent columns are win-loss records, not percentages.
 - **Game plan** notes live in Supabase `matchup_playbook_notes` (migration 049, owner RLS), one row per deck and opposing ink pair; `matchupPlaybookStore.js` is the I/O (`loadNotes()` once per page load, `saveNote()` when a field loses focus and its text changed; an emptied note deletes its row). A failed load or save shows above the sheets. The chosen deck stays in localStorage `lorcana_matchup_playbook` (`{ deckKey }`). Print uses the `no-print` class on the controls.
 
+## Play Puzzles
+
+`PuzzlesPage` (`/puzzles`, supporter-gated, Coaching Tools) reads the saved gamelogs (`getAllGamelogs()`, the 300 newest with `_rawLogs`) and runs them through `puzzles.js`: `puzzlesFromGames(games, buildCardIdToCard(cards))` calls `extractPuzzles(rawLogs, myPlayerNum, cardById)` per game. One puzzle type only, the clean kill, because it is the only board choice shown to go with winning (`docs/analysis/best-play-puzzles.md`). A puzzle is a trusted turn of the player's (`boardRows()`) with a clean kill among the options at the turn's first quest, challenge or end-turn choice, on which they took one (`played: 'took'`) or ended the turn with one open (`'left'`): the two groups `scripts/clean-kills.py` compares. Turns where the kill went away some other way are not puzzles. The board is cloned from a second `createBoard()` pass that counts decisions the way `boardRows()` does, so a change to what counts as a decision there must be mirrored in `isDecision()`. `judge()` calls any clean kill right and the one on the most expensive character best. `dry` on the opponent's entries is stale on the player's turn and is not shown. Do not add a puzzle type without the same kind of evidence.
+
+## Practice Plan
+
+`PracticePlanPage` (`/practice-plan`) is state and layout over `practicePlan.js` (pure, tested) and `components/practicePlan/`. The lib joins the player's match history with the public matchup matrix into one row per opposing ink pair (`buildPlanRows()`, keyed by `matchupKey()`), with the meta shares the player can edit (`effectiveMeta()`, `planningShares()`), the decks they have reps on ranked by expected event win rate (`deckAlternatives()`) and the leaks to drill by matchup (`leaksByMatchup()`, `weakMatchupDrills()` over `leakDetection.js`). The simulated tournament is `tournamentOutlook()` in `practiceSim.js`, beside the interval and shrinkage maths (`wilsonInterval()`, `diffInterval()`, `shrinkWR()`). Components: `PlanControls`, `PlanTable`, `TournamentOutlook`, `SkillsToDrill`, `DeckAlternatives`, `Methodology`.
+
 ## Deck Iteration Lab
 
 `DeckLabPage` (`/deck-lab`, supporter-gated, Coaching Tools) loads the whole match history (`fetchAllMatchHistory({ limit: 250, maxPages: Infinity, onPage })`, progress shown as it pages) and runs it through `deckVersions.js`: `fromMatchHistoryRow()` → `buildDeckVersions(games, buildCardIdToName(cards))`. Versions are keyed by card *name*, so a reprint or promo swap stays one version (`docs/FEATURE_PROPOSALS.md` §3 has the evidence). A card id missing from LorcanaJSON makes `buildDeckVersions()` throw, and the page shows that error rather than guessing. The timeline and compare views are `components/deckVersions/DeckVersionTimeline` and `DeckVersionCompare`, built to be reused by Match History and Analytics (build steps 4 and 5). Sealed and draft games are dropped first (`isLimited()` from `deckDoctor.js`), and only decks still returned by `fetchDecks()` (your current duels.ink decks, which also supply the names) are shown, since a deck missing there was deleted and isn't being iterated on; a failed `fetchDecks()` is an error, not a silent fallback. Decks are listed most recently played first. `?deck=<your_deck_id>` selects a deck.
@@ -132,7 +153,14 @@ Every read of the undocumented fields is null-safe and hides its own section. Wi
 
 ## Deck Insights and hand inference
 
-**Draw odds** (`DrawOddsPage.jsx`, which exports `DeckInsightsPage`): `drawOddsMath.js` uses log-space binomial coefficients to avoid overflow and the hypergeometric distribution for exact draw probabilities; `monteCarloSim.js` runs 10,000-iteration simulations for mulligan decisions, scry effects, multi-group joint probabilities and 12-turn quest-pressure curves.
+**Deck Insights** (`DrawOddsPage.jsx`, which exports `DeckInsightsPage`) is state and layout over these libs and the tiles in `components/deckInsights/`:
+- `drawOddsMath.js`: log-space binomial coefficients to avoid overflow and the hypergeometric distribution for exact draw probabilities.
+- `monteCarloSim.js`: the group and joint simulations that model mulligans (`keepInMulligan`) and scry effects, 25,000 iterations (`MC_ITERS`). `targetedOdds.js` runs them for the Targeted Card Odds groups and their combinations (`simulateTargetedOdds()`; a combo's per-turn overview uses 8,000).
+- `consistencySim.js`: Curve Probability and the two Brickability risks (20,000 iterations each).
+- `questPressureSim.js`: cumulative lore over `SIM_TURNS` (12) turns, 15,000 iterations.
+- `simDeck.js`: what those three share: a seed hashed from each simulation's own inputs (so the same deck and settings always show the same numbers), the shuffle and the mulligan pool.
+- `deckInsights.js` (pure, tested): what each tile shows, from the parsed list and LorcanaJSON (`buildCardLookups()`, legality, ink curve, colour balance, lore density, the quest-pressure chart).
+- `deckInsightsStore.js`: the saved state under localStorage `drawOdds.*` (the list, deck size, turn order, mulligan size, bonus draws, card groups, scry sources) and the "Copy link" URL, which carries the same state in its `#d=` hash. Match History, Analytics and `DeckListCard` hand a list over by writing `drawOdds.deckText`.
 
 **Hand inference** (`handInference.js` + `HandPredictor.jsx`): hypergeometric P(≥1 copy in hand) given remaining deck size and current hand size, combining observed deck composition with historical player profiles as a prior.
 

@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import {
-  buildCardLookups, parseLegalityEntries, legalityResults, legalitySummary,
+  buildCardLookups, legalityResults, legalitySummary,
   deckCostArray, deckInkableArray, buildBrickability, buildCurveProbability,
   buildInkCurve, buildColorBalance, colorBalanceLabel, buildLoreDensity, buildQuestDeck,
   shiftLineNames, questPressureChart,
 } from '../deckInsights'
 import { buildCardIndex } from '../cardAnalysis'
+import { parseDeckList } from '../parseDeckList'
 
 const legal = { Core: { allowed: true }, Infinity: { allowed: true } }
 const API = [
@@ -42,32 +43,25 @@ describe('buildCardLookups', () => {
   })
 })
 
-describe('parseLegalityEntries', () => {
-  it('keeps one row per line in pasted order, duplicates included', () => {
-    expect(parseLegalityEntries('2 Old Song\n\n4x Tipo - Growing Son\n  1 Old Song  ')).toEqual([
-      { name: 'Old Song', count: 2 },
-      { name: 'Tipo - Growing Son', count: 4 },
-      { name: 'Old Song', count: 1 },
-    ])
-  })
-
-  it('skips lines without a leading count, and zero counts', () => {
-    expect(parseLegalityEntries('Old Song\n0 Tipo\n# comment\n3')).toEqual([])
-  })
-
-  it('keeps a trailing printing tag as part of the name', () => {
-    expect(parseLegalityEntries('3 Be Prepared (14-229)')).toEqual([{ name: 'Be Prepared (14-229)', count: 3 }])
-  })
-})
-
 describe('legalityResults / legalitySummary', () => {
-  const results = legalityResults(parseLegalityEntries('4 Tipo - Growing Son\n3 Old Song\n2 Mystery Card'), cardIndex)
+  const results = legalityResults(parseDeckList('4 Tipo - Growing Son\n3 Old Song\n2 Mystery Card'), cardIndex)
 
   it('matches each line to its card and legality', () => {
     expect(results.map(r => r.cardData?.fullName)).toEqual(['Tipo - Growing Son', 'Old Song', undefined])
     expect(results[0].legality).toMatchObject({ core: true, infinity: true })
     expect(results[1].legality).toMatchObject({ core: false, infinity: true })
     expect(results[2].legality).toMatchObject({ core: null, infinity: null })
+  })
+
+  // The page hands it the same parsed list as every other tile, so a deck builder's printing
+  // tag and a repeated line are already gone.
+  it('finds a line with a printing tag, and counts a repeated name once', () => {
+    const tagged = legalityResults(parseDeckList('2 Old Song (14-229)\n1 Old Song\n4 Tipo - Growing Son (9-RPH-1)'), cardIndex)
+    expect(tagged.map(r => [r.entry.name, r.entry.count, r.cardData?.fullName])).toEqual([
+      ['Tipo - Growing Son', 4, 'Tipo - Growing Son'],
+      ['Old Song', 3, 'Old Song'],
+    ])
+    expect(legalitySummary(tagged)).toMatchObject({ totalNames: 2, notFoundNames: 0 })
   })
 
   it('counts names, and an unknown card fails both formats', () => {

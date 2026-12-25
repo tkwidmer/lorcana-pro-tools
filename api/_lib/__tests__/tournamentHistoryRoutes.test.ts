@@ -245,6 +245,11 @@ describe('archive reads', () => {
     expect(db.fns.searchPlayers).not.toHaveBeenCalled()
   })
 
+  it('search-players: the matching players', async () => {
+    db.fns.searchPlayers = vi.fn(async () => [{ player_id: '1', player_name: 'Ann' }])
+    expect(await get('search-players', { q: 'ann' })).toMatchObject({ status: 200, json: { players: [{ player_id: '1', player_name: 'Ann' }] } })
+  })
+
   const rating = { player_id: '1', player_name: 'Ann', rating: '1712.5', rd: '60', matches: 30, wins: 20, losses: 9, draws: 1, last_event_date: '2026-11-14', updated_at: 'now', history: [{ rating: 1700 }, { rating: 1712.5 }] }
 
   it('ratings: the ranked leaderboard, or a name search', async () => {

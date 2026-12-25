@@ -39,6 +39,12 @@ export const SECTIONS = [
         description: 'Browse the Comprehensive Rules, Tournament Rules, and Play Correction Guidelines. Each new version shows what changed.',
       },
       {
+        path: '/rules/trainer',
+        name: 'Rules Trainer',
+        icon: 'flashcards',
+        description: 'Drill what each rules update changed: pick the current wording of a changed rule, see the difference word by word, and the ones you miss come back sooner.',
+      },
+      {
         path: '/winrate-matrix',
         name: 'Winrate Matrix',
         icon: 'grid',
@@ -139,6 +145,12 @@ export const SECTIONS = [
         name: 'Deck Iteration Lab',
         icon: 'flask',
         description: 'Every version of each deck you\'ve played, with its record and card changes, and whether version B is better than version A or the sample is still too small to tell.',
+      },
+      {
+        path: '/matchup-playbook',
+        name: 'Matchup Playbook',
+        icon: 'clipboard',
+        description: 'One sheet per matchup to read before a round: the field\'s win rate, your own with its range, the opposing archetypes\' key cards, your cards that win and lose the matchup with their mulligan records, and your own game plan.',
       },
       {
         path: '/puzzles',

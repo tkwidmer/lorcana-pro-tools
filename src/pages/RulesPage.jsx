@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { getDocuments, getLatestVersionMeta } from '../lib/rules'
 import { PageHeader } from '../components/ui/PageHeader'
+import { Button } from '../components/ui/Button'
 
 export function RulesPage() {
   const documents = getDocuments()
@@ -10,6 +11,7 @@ export function RulesPage() {
       <PageHeader
         title="Rules"
         description="Browse the current Disney Lorcana rules documents. When a document updates, the new version shows what changed."
+        actions={<Button to="/rules/trainer" size="sm">Rules Trainer</Button>}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

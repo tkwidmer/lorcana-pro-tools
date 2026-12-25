@@ -1,15 +1,11 @@
 import { VercelRequest, VercelResponse } from '@vercel/node'
 import { fetchSetChamps } from './_lib/setChamps.js'
+import { firstValue } from './_lib/request.js'
 
 const RAVEN_BASE = 'https://api.ravensburgerplay.com/api/v2'
 // A Cloudflare-fronted cache of the same API; the Play Hub reads match lists
 // through it (RAVEN_BASE serves them too, as of Nov 2026).
 const HYDRA_BASE = 'https://api.cloudflare.ravensburgerplay.com/hydraproxy/api/v2'
-
-function str(v: string | string[] | undefined): string | undefined {
-  if (Array.isArray(v)) return v[0]
-  return v
-}
 
 // Tournament/round IDs are short alphanumeric tokens (numeric or UUID-style).
 // Reject anything else so they can't traverse paths or inject into the upstream
@@ -60,14 +56,14 @@ function clampInt(v: string | undefined, def: number, max: number): number {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const type = str(req.query.type)
-  const eventId = str(req.query.eventId)
-  const roundId = str(req.query.roundId)
-  const storeId = str(req.query.storeId)
-  const storeNumericId = str(req.query.storeNumericId)
-  const deckId = str(req.query.deckId)
-  const page = clampInt(str(req.query.page), 1, 10000)
-  const pageSize = clampInt(str(req.query.pageSize), 10, 500)
+  const type = firstValue(req.query.type)
+  const eventId = firstValue(req.query.eventId)
+  const roundId = firstValue(req.query.roundId)
+  const storeId = firstValue(req.query.storeId)
+  const storeNumericId = firstValue(req.query.storeNumericId)
+  const deckId = firstValue(req.query.deckId)
+  const page = clampInt(firstValue(req.query.page), 1, 10000)
+  const pageSize = clampInt(firstValue(req.query.pageSize), 10, 500)
 
   // Every upcoming Set Championship as trimmed rows, paged and merged here so
   // a visit is one request. The list is the same for every visitor: the CDN

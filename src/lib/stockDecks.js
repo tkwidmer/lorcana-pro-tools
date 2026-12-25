@@ -42,3 +42,12 @@ export function buildStockDecks(stats) {
     .map(pair => ({ ...pair, decks: pair.decks.sort(byGames) }))
     .sort((a, b) => a.key.localeCompare(b.key))
 }
+
+// A stock deck's cards as DeckListCard entries: each with its LorcanaJSON
+// card from `cardById`, or named by its id when the card isn't known.
+export function stockDeckEntries(deck, cardById) {
+  return deck.cards.map(({ cardId, count }) => {
+    const card = cardById[cardId] ?? null
+    return { key: cardId, count, card, name: card ? card.fullName ?? card.name : cardId }
+  })
+}

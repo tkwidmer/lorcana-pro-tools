@@ -30,11 +30,13 @@ The proposals below each cover one of those gaps.
 | 2 | Game Review Journal | Reflect on decisions | M | Supporter |
 | 3 | Deck Iteration Lab | Measure changes honestly | M | Supporter |
 | 4 | Session & Tilt Insights | Mental game | S | Supporter · **Shipped** |
-| 5 | Rules Trainer | Rules knowledge | M | Free |
+| 5 | Rules Trainer | Rules knowledge | M | Free · ***What changed* shipped** |
 
 ---
 
 ## 1. Matchup Playbook
+
+> **Shipped** as `/matchup-playbook` (`MatchupPlaybookPage`, `src/lib/matchupPlaybook.js`). Differences from the proposal below: game plans are kept in Supabase (`matchup_playbook_notes`, owner RLS) rather than a new IndexedDB store, so they follow the account; the personal record comes from match history, as on Deck Doctor, and only the card section needs imported gamelogs; there is no separate Round view (the sheets stack to one column on a phone), and Print is the browser's.
 
 **Player problem.** The app already knows a lot about each of a player's matchups, but it's spread across four pages:
 - the public win rate (Winrate Matrix),
@@ -222,6 +224,8 @@ Each step can ship as its own PR:
 ---
 
 ## 5. Rules Trainer
+
+> ***What changed* drill shipped** at `/rules/trainer` (`src/lib/rules/trainer.js`, `src/pages/RulesTrainerPage.jsx`): "which wording is current?" cards from each update's changed rules, with Leitner-box progress in localStorage. The interaction flashcards are still open.
 
 **Player problem.** Rules mistakes cost games and create judge calls, and every rules update changes some interactions. The Rules browser already stores every version of the official documents and computes exactly what changed. Right now players can only *read* it; they can't *practise* it.
 

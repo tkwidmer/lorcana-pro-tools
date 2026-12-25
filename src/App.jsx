@@ -18,6 +18,7 @@ import { LimitedGuidePage } from './pages/LimitedGuidePage'
 import { RulesPage } from './pages/RulesPage'
 import { RulesDocumentPage } from './pages/RulesDocumentPage'
 import { RulesChangesPage } from './pages/RulesChangesPage'
+import { RulesTrainerPage } from './pages/RulesTrainerPage'
 import { DeckInsightsPage } from './pages/DrawOddsPage'
 import { GameScraperPage } from './pages/GameScraperPage'
 import { ExtensionPage } from './pages/ExtensionPage'
@@ -43,6 +44,7 @@ import { ForgeDecksPage } from './pages/ForgeDecksPage'
 import { PracticePlanPage } from './pages/PracticePlanPage'
 import { DeckDoctorPage } from './pages/DeckDoctorPage'
 import { DeckLabPage } from './pages/DeckLabPage'
+import { MatchupPlaybookPage } from './pages/MatchupPlaybookPage'
 import { PuzzlesPage } from './pages/PuzzlesPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { ReviewSharedPage } from './pages/ReviewSharedPage'
@@ -89,6 +91,7 @@ const ROUTE_ELEMENTS = (
     <Route path="/stock-decks" element={<StockDecksPage />} />
     <Route path="/forge-decks" element={<ForgeDecksPage />} />
     <Route path="/rules" element={<RulesPage />} />
+    <Route path="/rules/trainer" element={<RulesTrainerPage />} />
     <Route path="/rules/:doc/changes" element={<RulesChangesPage />} />
     <Route path="/rules/:doc/:chapterSlug" element={<RulesDocumentPage />} />
     <Route path="/rules/:doc" element={<RulesDocumentPage />} />
@@ -122,6 +125,7 @@ const ROUTE_ELEMENTS = (
     <Route path="/practice-plan" element={<SupporterRoute><PracticePlanPage /></SupporterRoute>} />
     <Route path="/deck-doctor" element={<SupporterRoute><DeckDoctorPage /></SupporterRoute>} />
     <Route path="/deck-lab" element={<SupporterRoute><DeckLabPage /></SupporterRoute>} />
+    <Route path="/matchup-playbook" element={<SupporterRoute><MatchupPlaybookPage /></SupporterRoute>} />
     <Route path="/puzzles" element={<SupporterRoute><PuzzlesPage /></SupporterRoute>} />
     <Route path="/review" element={<SupporterRoute><ReviewPage /></SupporterRoute>} />
     {/* Unguarded: a coach opens a share link without an account, and it

@@ -96,7 +96,7 @@ Pages in `src/pages/` are self-contained; shared logic lives in `src/lib/` as pu
 | `/results/qualifications` | `ResultsQualificationsPage` | Who has earned an invite to Worlds or a region's championship this season, derived from the archive: `api/_lib/qualifications.ts` classifies each imported event and applies its region's rule |
 | `/results/disqualifications` | `ResultsDisqualificationsPage` | Every disqualification marked in the archive: player, event and date. Off, with every other disqualification display, while `SHOW_DISQUALIFICATIONS` in `tournamentHistoryApi.js` is false; admins still mark them on a results event page |
 | `/results/ratings` | `ResultsRatingsPage` | Glicko player ratings over the archive, top 100 established players, and a name search over every rated player |
-| `/teams`, `/teams/:slug`, `/teams/:slug/manage` | `TeamsPage`, `TeamPage`, `TeamManagePage` | Team Tracker: directory, a team's roster and archive results and the live majors its players are in, and the roster editor (admin or the team's manager) |
+| `/teams`, `/teams/:slug`, `/teams/:slug/manage` | `TeamsPage`, `TeamPage`, `TeamManagePage` | Team Tracker: directory, a team's roster and archive results, how many of its players are qualified for Worlds and each championship, and the live majors its players are in, and the roster editor (admin or the team's manager) |
 | `/lore-tracker` | `LoreTrackerPage` | Mobile lore counter |
 | `/store-lookup` | `StoreLookupPage` | RPH store details and store-tier status |
 | `/set-championships` | `SetChampionshipsPage` | Upcoming Set Championships from Play Hub, worldwide (Local Qualifiers, regular ones or both), by country, region or distance from a postal code, as a list or a map |

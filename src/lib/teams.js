@@ -1,6 +1,7 @@
 // Pure helpers for the Team Tracker pages and Tournament Lookup's Teams tab
 // (spec: docs/superpowers/specs/2026-11-06-team-tracker-design.md). Members
 // arrive in the API's shape: { id, playerId, playerName, joinedOn, leftOn }.
+import { qualificationGroups } from './resultsArchive'
 
 // Current members by join date (unknown starts first, they are the longest
 // standing); former members by most recent departure.
@@ -8,6 +9,14 @@ export function splitRoster(members) {
   const current = members.filter((m) => m.leftOn === null).sort((a, b) => (a.joinedOn ?? '').localeCompare(b.joinedOn ?? ''))
   const former = members.filter((m) => m.leftOn !== null).sort((a, b) => b.leftOn.localeCompare(a.leftOn))
   return { current, former }
+}
+
+// What a roster has qualified for: the groups of qualificationGroups() over
+// the invites its members hold (Worlds first, then each championship), each
+// with those members as `players`. `list` is the qualifications read.
+export function teamQualifications(list, members) {
+  const ids = new Set(members.map((m) => String(m.playerId)))
+  return qualificationGroups(list.filter((q) => q.playerId && ids.has(String(q.playerId))))
 }
 
 // Parses RPH's "W-L-D" record string into integer parts, defaulting missing

@@ -52,6 +52,11 @@ describe('matchupGrid', () => {
     expect(only.cell(RS, AS)).toMatchObject({ colorsA: RS, colorsB: AS, winsA: 4 })
   })
 
+  it('reads a mirror as recorded, never flipped', () => {
+    const mirror = matchup(AS, AS, { games: 5, winsA: 4 })
+    expect(matchupGrid([mirror]).cell(AS, AS)).toBe(mirror)
+  })
+
   it('is undefined for a pairing never played', () => {
     expect(grid.cell(RS, RS)).toBeUndefined()
   })

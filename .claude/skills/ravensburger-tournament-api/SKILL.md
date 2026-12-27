@@ -123,7 +123,8 @@ None is wired up yet; use them before building the same thing by hand.
   `started_at`, `completed_at`, `timer_duration_minutes`,
   `has_manual_pairing_modifications`. This is "how far along is the
   round" in one call; today the site counts reported matches from the full
-  match list (`roundProgress()` in `tournamentStandings.js`).
+  match list (`roundProgress()` in `tournamentStandings.js`; a bye counts as
+  reported, `isPlayedResult` is a reported match with two players).
 - `GET …/api/magic-events/{eventId}/` — the event with the store expanded:
   `twitch_url`, `discord_url`, `legacy_carde_id`, `carde_store_number`.
 - `GET {RAVEN_BASE}/player/events/{eventId}/tv/` + `tv/standings/`,

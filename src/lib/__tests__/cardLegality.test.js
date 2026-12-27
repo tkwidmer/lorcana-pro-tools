@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { FORMATS, formatStatus, legality } from '../cardLegality'
+import { FORMATS, formatStatus, legality, coreLegalSets } from '../cardLegality'
 
 const card = allowedInFormats => ({ allowedInFormats })
 
@@ -39,5 +39,15 @@ describe('legality', () => {
     const l = legality(card({ Core: { allowed: true }, Infinity: { allowed: true } }))
     expect(Object.keys(l)).toEqual(FORMATS.map(f => f.key))
     expect(l.FormatCoconut).toEqual({ status: 'legal' })
+  })
+})
+
+describe('coreLegalSets', () => {
+  const set = (type, number, allowed) => ({ type, number, allowedInFormats: { Core: { allowed } } })
+
+  it('lists the expansion sets Core allows, lowest first', () => {
+    const sets = { 10: set('expansion', 10, true), 9: set('expansion', 9, true), 8: set('expansion', 8, false), Q1: set('quest', 1, false) }
+    expect(coreLegalSets(sets)).toEqual([9, 10])
+    expect(coreLegalSets({})).toEqual([])
   })
 })

@@ -122,4 +122,12 @@ describe('buildWinrateMatrixFromGames', () => {
     const result = buildWinrateMatrixFromGames([makeGame({ winner: '1' })])
     expect(result.matchups[0].winRate).toBe(100)
   })
+
+  it('leaves each game\'s ink arrays in the order it was given', () => {
+    const game = makeGame({ myInkCombo: ['sapphire', 'ruby'], oppInkCombo: ['steel', 'amber'] })
+    const result = buildWinrateMatrixFromGames([game])
+    expect(game.myInkCombo).toEqual(['sapphire', 'ruby'])
+    expect(game.oppInkCombo).toEqual(['steel', 'amber'])
+    expect(result.matchups[0]).toMatchObject({ colorsA: ['ruby', 'sapphire'], colorsB: ['amber', 'steel'] })
+  })
 })

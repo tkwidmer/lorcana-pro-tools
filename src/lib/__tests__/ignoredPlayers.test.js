@@ -35,4 +35,11 @@ describe('ignoredPlayers', () => {
     store.lorcana_ignored_players = '{oops'
     expect(getIgnored()).toEqual([])
   })
+
+  it.each(['{bad', 'null', '{}', '5'])('reads a stored %s as no ignored players, and the next change replaces it', (text) => {
+    store.lorcana_ignored_players = text
+    expect(getIgnored()).toEqual([])
+    ignorePlayer('Alice')
+    expect(store.lorcana_ignored_players).toBe('["Alice"]')
+  })
 })

@@ -14,3 +14,13 @@ export function TeamLogo({ name, logoUrl, size = 'h-8 w-8', muted = false, class
     </span>
   )
 }
+
+// A team's small logo beside its name: a row of an event's team ranking.
+export function TeamName({ team }) {
+  return (
+    <span className="inline-flex items-center gap-2 font-medium text-gray-900">
+      <TeamLogo name={team.name} logoUrl={team.logoUrl} size="h-6 w-6" className="text-xs" />
+      {team.name}
+    </span>
+  )
+}

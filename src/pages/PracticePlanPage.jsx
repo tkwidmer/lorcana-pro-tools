@@ -1,6 +1,6 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
-import { getToken, fetchAllMatchHistory, fetchStats } from '../lib/duelsApi'
+import { getToken, subscribeTokens, fetchAllMatchHistory, fetchStats } from '../lib/duelsApi'
 import { getAllGamelogs } from '../lib/gamelogHistory'
 import { summarizeLeaks } from '../lib/leakDetection'
 import { tournamentOutlook } from '../lib/practiceSim'
@@ -19,7 +19,8 @@ import { PlanTable } from '../components/practicePlan/PlanTable'
 import { Methodology } from '../components/practicePlan/Methodology'
 
 export function PracticePlanPage() {
-  const hasToken = !!getToken()
+  // Tokens load after sign-in resolves, so on a direct visit there is none at first render.
+  const hasToken = !!useSyncExternalStore(subscribeTokens, getToken)
   const [queue, setQueue] = useState('infinity-bo1')
   const [stats, setStats] = useState(null)
   const [games, setGames] = useState([])

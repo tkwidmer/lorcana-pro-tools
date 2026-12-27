@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { writeJson } from '../lib/localJson'
 
 const STORAGE_KEY = 'lorcana_lore_tracker'
 
@@ -19,7 +20,7 @@ function loadState() {
 
 function saveState(player1, player2, auditLog) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ player1, player2, auditLog }))
+    writeJson(STORAGE_KEY, { player1, player2, auditLog })
   } catch {
     // ignore quota errors
   }

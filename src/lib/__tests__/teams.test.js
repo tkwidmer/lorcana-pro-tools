@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { splitRoster, teamLiveSummary, formatMembership, teamInitials, parseRecord, teamsAtEvent, topTeamsByBestPlacement } from '../teams'
+import { splitRoster, teamLiveSummary, formatMembership, teamInitials, parseRecord, teamsAtEvent, topTeamsByBestPlacement, activeTeams } from '../teams'
 
 const members = [
   { id: 'a', playerId: '1', playerName: 'Later Joiner', joinedOn: '2026-02-01', leftOn: null },
@@ -66,6 +66,14 @@ describe('teamInitials', () => {
     expect(teamInitials('Inkborn Forge')).toBe('IF')
     expect(teamInitials('Gloomstone')).toBe('G')
     expect(teamInitials('les encreurs de paris')).toBe('LE')
+  })
+})
+
+describe('activeTeams', () => {
+  it('leaves out disbanded teams and keeps the order', () => {
+    const teams = [{ slug: 'a', disbandedOn: null }, { slug: 'b', disbandedOn: '2026-10-01' }, { slug: 'c', disbandedOn: null }]
+    expect(activeTeams(teams).map((t) => t.slug)).toEqual(['a', 'c'])
+    expect(activeTeams([])).toEqual([])
   })
 })
 

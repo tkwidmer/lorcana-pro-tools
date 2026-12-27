@@ -12,6 +12,7 @@ import {
   compareRankBands,
   compareWeeks,
   archetypeMatrix,
+  archetypeTurnOrder,
 } from '../metaSynthesis'
 
 // Flattens a block list (see metaSynthesis.js's textBlock/listBlock) into
@@ -323,7 +324,7 @@ describe('archetypeMatrix', () => {
       { id: 'x1', colors: ['ruby', 'steel'], archetypeName: 'Rare', gamesPlayed: 10, wins: 5 },
     ],
     archetypeMatchups: [
-      { archetypeIdA: 'p1', archetypeIdB: 'd1', games: 40, winsA: 30 },
+      { archetypeIdA: 'p1', archetypeIdB: 'd1', games: 40, winsA: 30, firstPlayerGames: 20, firstPlayerWins: 18 },
       { archetypeIdA: 'd1', archetypeIdB: 'p2', games: 10, winsA: 5 },
       { archetypeIdA: 'p1', archetypeIdB: 'p2', games: 20, winsA: 10, firstPlayerGames: 10, firstPlayerWins: 6 },
     ],
@@ -349,5 +350,40 @@ describe('archetypeMatrix', () => {
   it('returns null for archetypes that never met', () => {
     const { cell } = archetypeMatrix(matrixStats)
     expect(cell('amber/emerald|Dogs', 'amber/emerald|Dogs')).toBeNull()
+  })
+
+  // Only the p1 v d1 row has first-player counts: Princesses 18 of 20 on the
+  // play and 12 of 20 on the draw. The d1 v p2 row adds nothing to either.
+  it('splits each ordered pair by turn order, from each side', () => {
+    const { cell } = archetypeMatrix(matrixStats)
+    const princesses = cell('amber/steel|Princesses', 'amber/emerald|Dogs')
+    expect(princesses.play).toEqual({ games: 20, winRate: 90 })
+    expect(princesses.draw).toEqual({ games: 20, winRate: 60 })
+    const dogs = cell('amber/emerald|Dogs', 'amber/steel|Princesses')
+    expect(dogs.play).toEqual({ games: 20, winRate: 40 })
+    expect(dogs.draw).toEqual({ games: 20, winRate: 10 })
+  })
+
+  // Seat A: 6 of 10 on the play, 4 of 10 on the draw; the first player won 12 of 20.
+  it('counts both seats of a mirror on each side', () => {
+    const mirror = archetypeMatrix(matrixStats).cell('amber/steel|Princesses', 'amber/steel|Princesses')
+    expect(mirror.play).toEqual({ games: 20, winRate: 60 })
+    expect(mirror.draw).toEqual({ games: 20, winRate: 40 })
+  })
+
+  it('sums an archetype\'s matchups by turn order', () => {
+    const turnOrder = archetypeTurnOrder(matrixStats)
+    // 18 of 20 against Dogs plus 12 of 20 in the mirror.
+    expect(turnOrder.get('amber/steel|Princesses').play).toEqual({ games: 40, winRate: 75 })
+    expect(turnOrder.get('amber/steel|Princesses').draw).toEqual({ games: 40, winRate: 50 })
+    expect(turnOrder.get('amber/emerald|Dogs').play).toEqual({ games: 20, winRate: 40 })
+    expect(turnOrder.has('ruby/steel|Rare')).toBe(false)
+  })
+
+  it('gives the focused archetype\'s matchup rows their play and draw rates', () => {
+    const { rows } = archetypeMatchupSummary(matrixStats, 'amber/emerald|Dogs', { minGames: 1 })
+    expect(rows).toHaveLength(1)
+    expect(rows[0].play).toEqual({ games: 20, winRate: 40 })
+    expect(rows[0].draw).toEqual({ games: 20, winRate: 10 })
   })
 })

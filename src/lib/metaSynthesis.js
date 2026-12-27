@@ -5,6 +5,7 @@
 // MetaSynthesisPage's fetching/UI.
 
 import { getCuratedArchetypes } from './archetypeStats'
+import { turnOrderSplit, otherSide, addSplits, mirrorSplit, splitRates } from './turnOrder'
 
 // duels.ink's clustering algorithm splits one conceptual archetype (e.g.
 // "Amber/Amethyst Midrange") into several profile rows — one per detected
@@ -105,7 +106,8 @@ export function listReliableArchetypes(stats, { minGames } = {}) {
 // archetype it has faced, rolling duels.ink's per-build-variant
 // `archetypeMatchups` rows up to the same colors+archetypeName grouping
 // `aggregateArchetypes` uses everywhere else. Returns null if `archetypeKey`
-// isn't a known archetype in this stats response.
+// isn't a known archetype in this stats response. Each row also has the
+// archetype's record on the play and on the draw (`play`, `draw`).
 export function archetypeMatchupSummary(stats, archetypeKey, { minGames = 30 } = {}) {
   const aggregates = aggregateArchetypes(stats?.profiles)
   const idToKey = new Map()
@@ -113,19 +115,22 @@ export function archetypeMatchupSummary(stats, archetypeKey, { minGames = 30 } =
   const keyToName = new Map(aggregates.map(a => [a.key, a.name]))
   if (!keyToName.has(archetypeKey)) return null
 
-  const totals = new Map() // opponentKey -> { games, wins }
+  const totals = new Map() // opponentKey -> { games, wins, split }
   for (const m of stats?.archetypeMatchups ?? []) {
     const keyA = idToKey.get(m.archetypeIdA)
     const keyB = idToKey.get(m.archetypeIdB)
+    const split = archetypeMatchupSplit(m)
     if (keyA === archetypeKey && keyB) {
-      const t = totals.get(keyB) ?? { games: 0, wins: 0 }
+      const t = totals.get(keyB) ?? { games: 0, wins: 0, split: null }
       t.games += m.games
       t.wins += m.winsA
+      t.split = addSplits(t.split, keyA === keyB ? mirrorSplit(split) : split)
       totals.set(keyB, t)
     } else if (keyB === archetypeKey && keyA && keyA !== keyB) {
-      const t = totals.get(keyA) ?? { games: 0, wins: 0 }
+      const t = totals.get(keyA) ?? { games: 0, wins: 0, split: null }
       t.games += m.games
       t.wins += (m.games - m.winsA)
+      t.split = addSplits(t.split, otherSide(split))
       totals.set(keyA, t)
     }
   }
@@ -137,6 +142,7 @@ export function archetypeMatchupSummary(stats, archetypeKey, { minGames = 30 } =
       games: t.games,
       winRate: t.games > 0 ? (t.wins / t.games) * 100 : 0,
       isMirror: key === archetypeKey,
+      ...splitRates(t.split),
     }))
     .filter(r => r.games >= minGames)
     .sort((a, b) => b.games - a.games)
@@ -407,6 +413,35 @@ export function compareWeeks(thisWeekStats, lastWeekStats, { thisLabel = 'this w
   return { risers, fallers, blocks }
 }
 
+// Side A's record by turn order in one `archetypeMatchups` row.
+function archetypeMatchupSplit(m) {
+  return turnOrderSplit({ games: m.games, wins: m.winsA, firstPlayerGames: m.firstPlayerGames, firstPlayerWins: m.firstPlayerWins })
+}
+
+// Each aggregated archetype's record on the play and on the draw, summed
+// over `archetypeMatchups`: a Map of archetype key to splitRates. Those rows
+// only cover games against other named archetypes, so the games here add up
+// to fewer than the archetype's `gamesPlayed`.
+export function archetypeTurnOrder(stats) {
+  const idToKey = new Map()
+  for (const a of aggregateArchetypes(stats?.profiles)) for (const id of a.ids) idToKey.set(id, a.key)
+  const splits = new Map()
+  const add = (key, split) => splits.set(key, addSplits(splits.get(key), split))
+  for (const m of stats?.archetypeMatchups ?? []) {
+    const keyA = idToKey.get(m.archetypeIdA)
+    const keyB = idToKey.get(m.archetypeIdB)
+    if (!keyA || !keyB) continue
+    const split = archetypeMatchupSplit(m)
+    if (keyA === keyB) {
+      add(keyA, mirrorSplit(split))
+    } else {
+      add(keyA, split)
+      add(keyB, otherSide(split))
+    }
+  }
+  return new Map([...splits].map(([key, split]) => [key, splitRates(split)]))
+}
+
 // Archetype-vs-archetype win rate matrix: every archetype with at least
 // `minMetaShare`% of the meta, most played first, and the rolled-up record of
 // each ordered pair. duels.ink's `archetypeMatchups` are per build variant
@@ -415,32 +450,35 @@ export function compareWeeks(thisWeekStats, lastWeekStats, { thisLabel = 'this w
 // against the column archetype, or null if they never met. On the diagonal
 // (mirror) `firstPlayerWinRate` is the win rate of whoever went first —
 // duels.ink records first-player games from side A, which in a mirror is
-// simply the first player.
+// simply the first player. Every cell also has the row archetype's record on
+// the play and on the draw (`play`, `draw`); a mirror's count both seats.
 export function archetypeMatrix(stats, { minMetaShare = 1 } = {}) {
   const totalGames = stats?.activity?.totalGames ?? 0
   const aggregates = aggregateArchetypes(stats?.profiles)
   const idToKey = new Map()
   for (const a of aggregates) for (const id of a.ids) idToKey.set(id, a.key)
 
-  const totals = new Map() // "rowKey::colKey" -> { games, wins, firstPlayerGames, firstPlayerWins }
-  const add = (row, col, games, wins, firstPlayerGames = 0, firstPlayerWins = 0) => {
+  const totals = new Map() // "rowKey::colKey" -> { games, wins, firstPlayerGames, firstPlayerWins, split }
+  const add = (row, col, games, wins, split, firstPlayerGames = 0, firstPlayerWins = 0) => {
     const k = `${row}::${col}`
-    const t = totals.get(k) ?? { games: 0, wins: 0, firstPlayerGames: 0, firstPlayerWins: 0 }
+    const t = totals.get(k) ?? { games: 0, wins: 0, firstPlayerGames: 0, firstPlayerWins: 0, split: null }
     t.games += games
     t.wins += wins
     t.firstPlayerGames += firstPlayerGames
     t.firstPlayerWins += firstPlayerWins
+    t.split = addSplits(t.split, split)
     totals.set(k, t)
   }
   for (const m of stats?.archetypeMatchups ?? []) {
     const keyA = idToKey.get(m.archetypeIdA)
     const keyB = idToKey.get(m.archetypeIdB)
     if (!keyA || !keyB) continue
+    const split = archetypeMatchupSplit(m)
     if (keyA === keyB) {
-      add(keyA, keyB, m.games, m.winsA, m.firstPlayerGames, m.firstPlayerWins)
+      add(keyA, keyB, m.games, m.winsA, mirrorSplit(split), m.firstPlayerGames, m.firstPlayerWins)
     } else {
-      add(keyA, keyB, m.games, m.winsA)
-      add(keyB, keyA, m.games, m.games - m.winsA)
+      add(keyA, keyB, m.games, m.winsA, split)
+      add(keyB, keyA, m.games, m.games - m.winsA, otherSide(split))
     }
   }
 
@@ -455,6 +493,7 @@ export function archetypeMatrix(stats, { minMetaShare = 1 } = {}) {
       games: t.games,
       winRate: (t.wins / t.games) * 100,
       firstPlayerWinRate: t.firstPlayerGames > 0 ? (t.firstPlayerWins / t.firstPlayerGames) * 100 : null,
+      ...splitRates(t.split),
     }
   }
 

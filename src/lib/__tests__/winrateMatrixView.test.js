@@ -54,12 +54,27 @@ describe('winRatesDescription', () => {
     )
   })
 
+  it('explains a play or draw matrix, with the floor on that side\'s games', () => {
+    expect(winRatesDescription('matrix', 'archetypes', 'games', 'play')).toBe(
+      'Win rate of each archetype with at least 1% of the meta (row) against every other (column) in the games it was on the play, in the selected period. Pairings under 30 such games are left blank.',
+    )
+    expect(winRatesDescription('matrix', 'colors', 'games', 'draw')).toBe(
+      'Win rate of each ink pair (row) against every other (column) in the games it was on the draw, in the selected period.',
+    )
+  })
+
+  it('says what on the play means in a best-of-three queue', () => {
+    expect(winRatesDescription('matrix', 'colors', 'matches', 'draw')).toBe(
+      'Win rate of each ink pair (row) against every other (column) in the matches it was on the draw, in the selected period. A match counts as on the draw for the player who did not start game 1.',
+    )
+  })
+
   it('explains the lists, and that an archetype opens its matchups', () => {
     expect(winRatesDescription('list', 'archetypes', 'games')).toBe(
-      'Every archetype in the selected period, with its win rate, % of the meta and games, most played first. Click an archetype to see its win rate against each other archetype.',
+      'Every archetype in the selected period, with its win rate, its win rate on the play and on the draw, % of the meta and games, most played first. Play and draw rates count its games against other named archetypes only. Click an archetype to see its win rate against each other archetype.',
     )
     expect(winRatesDescription('list', 'colors', 'games')).toBe(
-      'Every ink pair in the selected period, with its win rate, % of the meta and games, most played first.',
+      'Every ink pair in the selected period, with its win rate, its win rate on the play and on the draw, % of the meta and games, most played first.',
     )
   })
 })

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchTeam, fetchMyTeams } from '../lib/tournamentHistoryApi'
 import { fetchAllRegistrations } from '../lib/tournamentApi'
-import { splitRoster, formatMembership } from '../lib/teams'
+import { splitRoster, formatMembership, teamQualifications } from '../lib/teams'
 import { formatEventDate, ordinal } from '../lib/resultsArchive'
 import { useSupporter } from '../hooks/useSupporter'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -14,6 +14,8 @@ import { InkIcons } from '../components/InkIcons'
 import { TeamLogo } from '../components/TeamLogo'
 import { LiveMajorsDetails, LiveMajorsList } from '../components/LiveMajorsList'
 import { useLiveMajors } from '../hooks/useLiveMajors'
+import { useQualifications } from '../hooks/useQualifications'
+import { QualBadges } from '../components/PlayerTags'
 import { ArchiveFootnote, ArchiveLoading, ArchiveError } from '../components/ResultsArchive'
 
 const INITIAL_EVENTS = 5
@@ -54,6 +56,39 @@ function useRegisteredCounts(liveEvents, rosterIds) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveEvents, key])
   return counts
+}
+
+// How many of the current roster hold each invite: "3 / 5" per championship
+// and Worlds, with who. Nothing until the invites load, or when none is held.
+function TeamQualifications({ members }) {
+  const list = useQualifications()?.list
+  const groups = useMemo(() => (list ? teamQualifications(list, members) : []), [list, members])
+  if (groups.length === 0) return null
+  return (
+    <Card className="p-5 mb-6" title="Qualified">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {groups.map((g) => (
+          <div key={g.key} className="bg-gray-50 p-3 rounded-lg">
+            <div className="text-xs text-gray-500 uppercase tracking-wide">{g.year} {g.title}</div>
+            <div className="text-2xl font-bold text-gray-900 tabular-nums">
+              {g.players.length} <span className="text-base font-normal text-gray-500">of {members.length} qualified</span>
+            </div>
+            <div className="text-sm text-gray-700 mt-1">
+              {g.players.map((p, i) => (
+                <span key={p.playerId}>
+                  {i > 0 && ', '}
+                  <Link to={`/results/players/${p.playerId}`} className="hover:underline">{p.playerName}</Link>
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-gray-400 mt-3">
+        Current members with an invite earned at this season's DLCs and CCQs. <Link to="/results/qualifications" className="hover:underline">All qualified players →</Link>
+      </p>
+    </Card>
+  )
 }
 
 function EventResults({ event }) {
@@ -188,6 +223,8 @@ function TeamPageBody({ slug }) {
         <StatCard label="Best finish" value={best ? ordinal(best.rank) : '—'} hint={best?.eventName} size="lg" />
       </div>
 
+      {!disbanded && <TeamQualifications members={currentMembers} />}
+
       {!disbanded && (
         <LiveMajorsDetails
           events={teamLiveEvents}
@@ -236,7 +273,12 @@ function TeamPageBody({ slug }) {
                   <tbody>
                     {currentMembers.map((m) => (
                       <tr key={m.id} className="border-b border-gray-100">
-                        <td className="py-1.5 pr-4"><Link to={`/results/players/${m.playerId}`} className="hover:underline">{m.playerName}</Link></td>
+                        <td className="py-1.5 pr-4">
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            <Link to={`/results/players/${m.playerId}`} className="hover:underline">{m.playerName}</Link>
+                            <QualBadges playerId={m.playerId} />
+                          </span>
+                        </td>
                         <td className="py-1.5 text-gray-500">{formatMembership(m).replace(/^Since /, '')}</td>
                       </tr>
                     ))}

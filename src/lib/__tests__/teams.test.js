@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { splitRoster, teamLiveSummary, formatMembership, teamInitials, parseRecord, teamsAtEvent, topTeamsByBestPlacement } from '../teams'
+import { splitRoster, teamLiveSummary, formatMembership, teamInitials, parseRecord, teamsAtEvent, topTeamsByBestPlacement, teamQualifications } from '../teams'
 
 const members = [
   { id: 'a', playerId: '1', playerName: 'Later Joiner', joinedOn: '2026-02-01', leftOn: null },
@@ -115,5 +115,23 @@ describe('topTeamsByBestPlacement', () => {
     const top = topTeamsByBestPlacement(rows, 3)
     expect(top.map((r) => r.name)).toEqual(['Has #2', 'Tie High Points', 'Tie Low Points'])
     expect(top[0].topPlayer).toEqual({ name: 'Kim', rank: 2, record: '5-1-0' })
+  })
+})
+
+describe('teamQualifications', () => {
+  const q = (playerId, region, worlds = false) => ({
+    playerId, playerName: `P${playerId}`, eventId: `e-${region}`, event: `Event ${region}`, region, year: 2027, rank: 1, worlds,
+  })
+
+  it('counts the roster members holding each invite, Worlds first', () => {
+    const roster = [{ playerId: 1 }, { playerId: '2' }, { playerId: '5' }]
+    const list = [q('1', 'Europe', true), q('2', 'Europe'), q('1', 'North America'), q('9', 'Europe'), { ...q(null, 'Europe'), playerName: 'Off Play Hub' }]
+    expect(teamQualifications(list, roster).map((g) => [g.key, g.players.map((p) => p.playerId)])).toEqual([
+      ['worlds-2027', ['1']], ['Europe-2027', ['1', '2']], ['North America-2027', ['1']],
+    ])
+  })
+
+  it('is empty for a roster with no invites', () => {
+    expect(teamQualifications([q('9', 'Europe')], [{ playerId: '1' }])).toEqual([])
   })
 })

@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { fetchStats } from '../lib/duelsApi'
-import { aggregateArchetypes, archetypeMatchupSummary, archetypeMatrix } from '../lib/metaSynthesis'
+import { aggregateArchetypes, archetypeMatchupSummary, archetypeMatrix, archetypeTurnOrder } from '../lib/metaSynthesis'
+import { splitRates } from '../lib/turnOrder'
 import { RANK_BANDS, bandLabel, bandRanks, loadFilters, parseMatrixFilters } from '../lib/metaFilters'
 import { inkPairList, inkPairMatrix, matchupUnit } from '../lib/inkPairMatrix'
-import { ARCHETYPE_CELL_MIN_GAMES, ARCHETYPE_MATRIX_MIN_META_SHARE, winRatesDescription } from '../lib/winrateMatrixView'
+import { ARCHETYPE_CELL_MIN_GAMES, ARCHETYPE_MATRIX_MIN_META_SHARE, TURN_ORDERS, winRatesDescription } from '../lib/winrateMatrixView'
 import { PageHeader } from '../components/ui/PageHeader'
 import { FilterPill, FilterPills } from '../components/ui/FilterPill'
 import { SectionHeader } from '../components/winrateMatrix/SectionHeader'
@@ -51,6 +52,7 @@ export function WinrateMatrixPage() {
   const [groupBy, setGroupBy] = useState('archetypes')
   // Phones open on the list: the matrix is 30+ columns wide.
   const [layout, setLayout] = useState(() => (window.matchMedia('(max-width: 639px)').matches ? 'list' : 'matrix'))
+  const [turn, setTurn] = useState('all')
   const [focusedArchetypeKey, setFocusedArchetypeKey] = useState(null)
 
   useEffect(() => {
@@ -140,7 +142,10 @@ export function WinrateMatrixPage() {
   // own win rates and head-to-head records against other archetypes. Its
   // per-variant rows are grouped into the archetypes a player can actually
   // tell apart (see aggregateArchetypes).
-  const archetypes = aggregateArchetypes(stats.profiles).sort((a, b) => b.gamesPlayed - a.gamesPlayed)
+  const turnOrder = archetypeTurnOrder(stats)
+  const archetypes = aggregateArchetypes(stats.profiles)
+    .sort((a, b) => b.gamesPlayed - a.gamesPlayed)
+    .map(a => ({ ...a, ...(turnOrder.get(a.key) ?? splitRates(null)) }))
   const archetypeGrid = archetypeMatrix(stats, { minMetaShare: ARCHETYPE_MATRIX_MIN_META_SHARE })
   const inkPairGrid = inkPairMatrix(stats)
   const unit = matchupUnit(stats)
@@ -208,7 +213,7 @@ export function WinrateMatrixPage() {
       <div className="mb-8">
         <SectionHeader
           title="Win Rates"
-          description={winRatesDescription(layout, groupBy, unit)}
+          description={winRatesDescription(layout, groupBy, unit, turn)}
           open={matrixOpen}
           onToggle={() => setMatrixOpen(o => !o)}
         />
@@ -221,6 +226,11 @@ export function WinrateMatrixPage() {
               <div className="flex gap-2">
                 <FilterPills options={LAYOUTS} value={layout} onChange={setLayout} />
               </div>
+              {layout === 'matrix' && (
+                <div className="flex gap-2">
+                  <FilterPills options={TURN_ORDERS} value={turn} onChange={setTurn} />
+                </div>
+              )}
             </div>
             {layout === 'matrix' && groupBy === 'archetypes' && (
               <MatrixGrid
@@ -228,10 +238,11 @@ export function WinrateMatrixPage() {
                 getCell={archetypeGrid.cell}
                 minGames={ARCHETYPE_CELL_MIN_GAMES}
                 unit={unit}
+                turn={turn}
               />
             )}
             {layout === 'matrix' && groupBy === 'colors' && (
-              <MatrixGrid items={inkPairGrid.pairs} getCell={inkPairGrid.cell} minGames={0} unit={unit} />
+              <MatrixGrid items={inkPairGrid.pairs} getCell={inkPairGrid.cell} minGames={0} unit={unit} turn={turn} />
             )}
             {layout === 'list' && (
               <WinRateList

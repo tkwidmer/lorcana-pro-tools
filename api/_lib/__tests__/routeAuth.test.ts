@@ -12,8 +12,8 @@ const db = vi.hoisted(() => {
     maybeSingle: async () => ({ data: state.profileError ? null : { supporter_tier: state.tier }, error: state.profileError }),
   }
   const supabase = {
-    auth: { getUser: vi.fn(async (_jwt: string) => ({ data: { user: state.user }, error: state.userError })) },
-    from: vi.fn((_table: string) => profile),
+    auth: { getUser: vi.fn(async () => ({ data: { user: state.user }, error: state.userError })) },
+    from: vi.fn(() => profile),
     rpc: vi.fn(async () => ({ data: [], error: null })),
   }
   return { state, supabase }

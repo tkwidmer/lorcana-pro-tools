@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
-import { fetchGamelogBuffer, getToken } from '../lib/duelsApi'
+import { fetchGamelogBuffer, getToken, subscribeTokens } from '../lib/duelsApi'
 import { decompressGzip } from '../lib/parseGamelog'
 import { summarizeGamelog } from '../lib/gamelogSummary'
 import { toSeat } from '../lib/gamelogEntries'
@@ -24,13 +24,15 @@ function PlayerSection({ name, data, isWinner }) {
 export function GamelogViewerPage() {
   const [searchParams] = useSearchParams()
   const gameId = searchParams.get('id')
+  // Tokens load after sign-in resolves, so on a direct visit there is none at first render.
+  const hasToken = !!useSyncExternalStore(subscribeTokens, getToken)
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState(null)
   const [parsed, setParsed] = useState(null)
   const [rawLogs, setRawLogs] = useState(null)
 
   useEffect(() => {
-    if (!gameId || !getToken()) return
+    if (!gameId || !hasToken) return
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setStatus('loading')
     fetchGamelogBuffer(gameId)
@@ -45,9 +47,9 @@ export function GamelogViewerPage() {
         setError(e.message)
         setStatus('error')
       })
-  }, [gameId])
+  }, [gameId, hasToken])
 
-  if (!getToken()) {
+  if (!hasToken) {
     return (
       <div className="w-full px-6 py-12 text-sm text-gray-600">
         Add your duels.ink API token in <Link to="/settings" className="underline">Settings</Link> first.

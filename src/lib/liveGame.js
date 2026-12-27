@@ -38,22 +38,6 @@ export function buildCardLookup(cards) {
   return { byId, byName }
 }
 
-// spectator_update payloads only include a recent window of log entries, not the
-// full game history. Merge by finding where the new window overlaps the tail of
-// what we've already accumulated, so the observed-cards list grows across turns
-// instead of resetting each update.
-export function mergeLogs(prevLogs, newLogs) {
-  if (!prevLogs.length) return newLogs
-  if (!newLogs.length) return prevLogs
-  const maxOverlap = Math.min(prevLogs.length, newLogs.length)
-  for (let k = maxOverlap; k > 0; k--) {
-    if (JSON.stringify(prevLogs.slice(-k)) === JSON.stringify(newLogs.slice(0, k))) {
-      return [...prevLogs, ...newLogs.slice(k)]
-    }
-  }
-  return [...prevLogs, ...newLogs]
-}
-
 const isPlayer = (log, playerNum) => log.player === playerNum || log.player === String(playerNum)
 
 const OBSERVED_ACTIONS = new Set(['CARD_PLAYED', 'CARD_INKED', 'CARD_DISCARDED', 'CARD_DRAWN'])

@@ -12,9 +12,9 @@
 // are two upstream hosts and why match data requires the Hydra-proxied one.
 
 import { normalizeInks } from './deckInks.js'
+import { RAVEN_BASE, phaseSummary } from './playHubEvent.js'
 import type { MatchRow, StandingRow } from './tournamentHistoryWrites.js'
 
-const RAVEN_BASE = 'https://api.ravensburgerplay.com/api/v2'
 const HYDRA_BASE = 'https://api.cloudflare.ravensburgerplay.com/hydraproxy/api/v2'
 
 // RPH event_configuration_template UUID -> tier key. Confirmed against the
@@ -92,12 +92,7 @@ export async function fetchEventDetailsServer(eventId: string): Promise<any> {
 // ranking, including any top-cut results), not just the current round of an
 // in-progress event.
 export function deriveTournamentStructure(eventDetails: any): TournamentStructureLite {
-  const phases = eventDetails?.tournament_phases ?? []
-  const swissPhases = phases.filter((p: any) => p.round_type === 'SWISS')
-  const eliminationPhase = phases.find((p: any) => p.round_type === 'RANKED_SINGLE_ELIMINATION')
-
-  const totalSwissRounds = swissPhases.reduce((sum: number, p: any) => sum + (p.number_of_rounds || 0), 0)
-  const topCutSize = eventDetails?.top_cut_size || eliminationPhase?.rank_required_to_enter_phase || null
+  const { phases, eliminationPhase, totalSwissRounds, topCutSize } = phaseSummary(eventDetails)
 
   let finalRoundId: string | null = null
   for (const phase of phases) {
@@ -126,15 +121,9 @@ export function deriveTournamentStructure(eventDetails: any): TournamentStructur
   }
 }
 
-// RPH's elimination phase, by the same rule getTournamentStructure() uses
-// client-side (src/lib/tournamentApi.js). Swiss phase names vary wildly
-// across organizers ("Phase 1", "Day 1 Swiss", ""), so the bracket is
-// identified by round_type, never by name.
+// The name of RPH's elimination phase.
 export function eliminationPhaseName(eventDetails: any): string | null {
-  const phase = (eventDetails?.tournament_phases ?? []).find(
-    (p: any) => p.round_type === 'RANKED_SINGLE_ELIMINATION'
-  )
-  return phase?.phase_name ?? null
+  return phaseSummary(eventDetails).eliminationPhase?.phase_name ?? null
 }
 
 // Calendar date of the event where it was played: RPH gives start_datetime

@@ -62,4 +62,11 @@ describe('analyzeOpponentMetagame', () => {
     expect(result[0].wins).toBe(1)
     expect(result[0].losses).toBe(0)
   })
+
+  it('leaves each game\'s ink array in the order it was given', () => {
+    const game = makeGame({ oppInkCombo: ['steel', 'amber'] })
+    const result = analyzeOpponentMetagame([game])
+    expect(game.oppInkCombo).toEqual(['steel', 'amber'])
+    expect(result[0]).toMatchObject({ colors: ['amber', 'steel'], colorString: 'amber/steel' })
+  })
 })

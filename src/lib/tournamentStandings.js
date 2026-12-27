@@ -121,12 +121,17 @@ export function splitByPhase(matches, eliminationPhaseNames) {
 // Whether a match has its result in (a bye always has).
 export const isReported = (m) => matchResultForPlayer(m, m.player_match_relationships[0].player.id).result !== 'IN PROGRESS'
 
+// A result two players played: a bye or an assigned loss is in the moment the
+// round is paired, so neither makes a round live.
+export const isPlayedResult = (m) => m.player_match_relationships.length > 1 && isReported(m)
+
 export const latestRound = (matches) => Math.max(0, ...matches.map((m) => m.round_number))
 
-// How much of `round` is in: { round, reported, total } over its matches.
-export function roundProgress(matches, round, reported = isReported) {
+// How much of `round` is in: { round, reported, total } over its matches. A
+// bye counts on both sides, as in the standings, so a finished round is N of N.
+export function roundProgress(matches, round) {
   const inRound = matches.filter((m) => m.round_number === round)
-  return { round, reported: inRound.filter(reported).length, total: inRound.length }
+  return { round, reported: inRound.filter(isReported).length, total: inRound.length }
 }
 
 // The ids (strings) of every player in `matches`: the top cut, from the bracket's.

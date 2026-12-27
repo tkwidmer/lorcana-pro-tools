@@ -38,10 +38,9 @@ function readRawBody(req: VercelRequest): Promise<Buffer> {
 
 class TimeoutError extends Error {}
 
-// Leaves headroom under the platform's own hard execution limit (Vercel
-// Hobby caps functions at 10s regardless of the maxDuration config above)
-// so a slow run gets an explicit reply instead of being killed mid-flight
-// with the interaction stuck on "thinking" forever.
+// Ends a slow run with an explicit reply well inside the function's
+// maxDuration, instead of it being killed mid-flight with the interaction
+// stuck on "thinking" forever.
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new TimeoutError(`Timed out after ${ms}ms`)), ms)
@@ -182,6 +181,8 @@ async function handleFavorite(interaction: any) {
   const options: Array<{ name: string; value: string }> = interaction.data.options ?? []
   const url = options.find((o) => o.name === 'url')?.value
   const playerQuery = options.find((o) => o.name === 'player')?.value
+
+  if (!playerQuery) return { content: 'Please provide a player name.' }
 
   const resolved = await resolveEventAndPlayer(url, playerQuery)
   if ('error' in resolved) return { content: resolved.error }

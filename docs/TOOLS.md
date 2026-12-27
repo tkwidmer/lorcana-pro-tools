@@ -302,7 +302,7 @@ Paste one or more Ravensburger Play store IDs or URLs to see each store's addres
 ### Game Scraper
 `/game-scraper` · **Supporter** · needs the Chrome extension
 
-Open any `duels.ink/spectate/<id>` game with the extension installed, and it appears here live. You see both players' lore, ink, board, hand and deck counts, an action log, and a prediction of the cards the player is likely holding. Every captured game is saved to your Scouting Library automatically. A bookmarklet is available if you can't install the extension.
+Open any `duels.ink/spectate/<id>` game with the extension installed, and it appears here live. You see both players' lore, ink, board, hand and deck counts, an action log, and a prediction of the cards the player is likely holding. Every captured game is saved to your Scouting Library automatically.
 
 ### Scouting Library
 `/library` · **Supporter**

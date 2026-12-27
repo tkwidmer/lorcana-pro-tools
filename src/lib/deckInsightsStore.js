@@ -1,18 +1,17 @@
 // Deck Insights' saved state: localStorage under `drawOdds.*`, and the "Copy link" share
 // URL, which carries the same state in its #d= hash.
+import { readJson, writeJson } from './localJson'
 
 const PREFIX = 'drawOdds.'
 
+// A saved setting, or `fallback` when none is saved or the saved value is not
+// the kind of value `fallback` is.
 export function loadSetting(name, fallback) {
-  try {
-    const raw = localStorage.getItem(PREFIX + name)
-    if (raw === null) return fallback
-    return JSON.parse(raw)
-  } catch { return fallback }
+  return readJson(PREFIX + name, fallback)
 }
 
 export function saveSetting(name, value) {
-  try { localStorage.setItem(PREFIX + name, JSON.stringify(value)) } catch { /* noop */ }
+  try { writeJson(PREFIX + name, value) } catch { /* noop */ }
 }
 
 // The deck text is stored as typed, not as JSON.

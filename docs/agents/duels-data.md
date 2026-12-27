@@ -70,7 +70,7 @@ Data flow when spectating a duels.ink game:
 3. `relay.js` (ISOLATED world) receives `postMessage` from `patch.js` and forwards to `background.js`
 4. `background.js` (service worker) stores game state in `chrome.storage.local` under `lorcana_active_games`, keyed by UUID; prunes entries older than 2 hours
 5. `bridge.js` (injected on lorcana-pro-tools pages) polls `chrome.storage.local` and posts a `lorcana_active_games` message to the page
-6. `GameScraperPage` listens for the message and renders the live game state: `parseLiveGame()` in `liveGame.js` (pure, tested) turns a `spectator_update` payload into the display shape `GameView` renders and `scoutedGames.js` stores. For browsers without the extension, `components/gameScraper/BookmarkletPanel.jsx` offers the bookmarklets built by `scraperBookmarklet.js`; `RawPayloadInspector` is the page's debug view of a relayed game
+6. `GameScraperPage` listens for the message and renders the live game state: `parseLiveGame()` in `liveGame.js` (pure, tested) turns a `spectator_update` payload into the display shape `GameView` renders and `scoutedGames.js` stores. The extension is the only source: `bridge.js` also writes every update to the `games` store itself, so the page never saves. `RawPayloadInspector` is the page's debug view of a relayed game
 
 The extension merges incoming `spectator_update` payloads — any field that ever appeared in a game's `meta` is retained across updates.
 
@@ -156,7 +156,7 @@ Every read of the undocumented fields is null-safe and hides its own section. Wi
 **Deck Insights** (`DrawOddsPage.jsx`, which exports `DeckInsightsPage`) is state and layout over these libs and the tiles in `components/deckInsights/`:
 - `drawOddsMath.js`: log-space binomial coefficients to avoid overflow and the hypergeometric distribution for exact draw probabilities.
 - `monteCarloSim.js`: the group and joint simulations that model mulligans (`keepInMulligan`) and scry effects, 25,000 iterations (`MC_ITERS`). `targetedOdds.js` runs them for the Targeted Card Odds groups and their combinations (`simulateTargetedOdds()`; a combo's per-turn overview uses 8,000).
-- `consistencySim.js`: Curve Probability and the two Brickability risks (20,000 iterations each).
+- `consistencySim.js`: Curve Probability and the two Brickability risks (20,000 iterations each). They deal from the listed copies, capped at the deck size, so a short list is not padded with blanks; under 7 cards the tiles hide. Format Legality's legal-set range, rotation date and set names come from LorcanaJSON's `sets`, never hard-coded.
 - `questPressureSim.js`: cumulative lore over `SIM_TURNS` (12) turns, 15,000 iterations.
 - `simDeck.js`: what those three share: a seed hashed from each simulation's own inputs (so the same deck and settings always show the same numbers), the shuffle and the mulligan pool.
 - `deckInsights.js` (pure, tested): what each tile shows, from the parsed list and LorcanaJSON (`buildCardLookups()`, legality, ink curve, colour balance, lore density, the quest-pressure chart).

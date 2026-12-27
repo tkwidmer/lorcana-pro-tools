@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  TIEBREAKER_ABBR, matchResultForPlayer, swissStats, tiebreakers, splitByPhase, standingsAfterRound, isReported, latestRound,
+  TIEBREAKER_ABBR, matchResultForPlayer, swissStats, tiebreakers, splitByPhase, standingsAfterRound, isReported, isPlayedResult, latestRound,
   roundProgress, matchPlayerIds, matchesPlayerName, recordLookup, deckIdsByPlayer, formatTiebreakers,
 } from '../tournamentStandings'
 import * as api from '../tournamentApi'
@@ -109,9 +109,12 @@ describe('round progress', () => {
     expect(roundProgress(matches, 1)).toEqual({ round: 1, reported: 1, total: 1 })
     expect(roundProgress(matches, 3)).toEqual({ round: 3, reported: 0, total: 0 })
   })
-  it('takes another test for what counts as in', () => {
-    const paired = (m) => m.player_match_relationships.length > 1 && isReported(m)
-    expect(roundProgress(matches, 2, paired)).toEqual({ round: 2, reported: 1, total: 3 })
+  it('knows a played result from a bye, an assigned loss and an open match', () => {
+    const assigned = { match_is_loss: true, status: 'COMPLETE', player_match_relationships: [rel(8)], round_number: 2 }
+    expect([...matches, assigned].map(isPlayedResult)).toEqual([true, true, false, false, false])
+  })
+  it('reaches N of N on a round with a bye once every table is in', () => {
+    expect(roundProgress([match(1, 2), bye(3)], 1)).toEqual({ round: 1, reported: 2, total: 2 })
   })
 })
 

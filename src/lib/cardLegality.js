@@ -36,3 +36,12 @@ export function formatStatus(card, format) {
 export function legality(card) {
   return Object.fromEntries(FORMATS.map(f => [f.key, formatStatus(card, f.key)]))
 }
+
+// The numbers of the sets Core allows today, lowest first, from LorcanaJSON's
+// `sets` (code → set).
+export function coreLegalSets(sets) {
+  return Object.values(sets)
+    .filter(s => s.type === 'expansion' && s.allowedInFormats.Core.allowed)
+    .map(s => s.number)
+    .sort((a, b) => a - b)
+}

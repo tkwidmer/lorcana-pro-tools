@@ -208,22 +208,8 @@ export function colorPairField(stats, myColors) {
   return out
 }
 
-export function personalMatchups(games) {
-  const out = new Map()
-  for (const g of games) {
-    if (g.result !== 'win' && g.result !== 'loss') continue
-    const opp = colorsOf(g.opp_deck_colors)
-    if (opp.length !== 2) continue
-    const k = matchupKey(opp)
-    const cur = out.get(k) ?? { games: 0, wins: 0, losses: 0 }
-    cur.games += 1
-    if (g.result === 'win') cur.wins += 1; else cur.losses += 1
-    out.set(k, cur)
-  }
-  return out
-}
-
-// One row per opponent pair the player has faced: record, win rate shrunk
+// One row per opponent pair the player has faced (`personal` is practicePlan's
+// personalRecords() of the deck's games): record, win rate shrunk
 // toward the field's (practiceSim.shrinkWR), the field's rate, and whether
 // the gap is beyond sample noise (Newcombe interval excludes zero).
 export function matchupTable(personal, field, { minGames = MIN_MATCHUP_GAMES } = {}) {

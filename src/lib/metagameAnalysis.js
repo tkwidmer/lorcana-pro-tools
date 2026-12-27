@@ -7,12 +7,13 @@ export function analyzeOpponentMetagame(games) {
     const myPlayerNum = game.myPlayerNum
     if (myPlayerNum == null) continue
 
-    const colors = (game.oppInkCombo ?? []).sort().join('/')
+    const inks = [...(game.oppInkCombo ?? [])].sort()
+    const colors = inks.join('/')
     if (!colors) continue
 
     if (!deckStats[colors]) {
       deckStats[colors] = {
-        colors: game.oppInkCombo ?? [],
+        colors: inks,
         colorString: colors,
         gameCount: 0,
         wins: 0,

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildCardLookup, mergeLogs, buildObservedDeck, parseLiveGame } from '../liveGame'
+import { buildCardLookup, buildObservedDeck, parseLiveGame } from '../liveGame'
 
 const card = (setCode, number, name, extra = {}) => ({
   setCode, number, name, fullName: `${name} - Version`, color: 'Ruby', allowedInFormats: { Core: { allowed: true } }, ...extra,
@@ -42,32 +42,6 @@ describe('buildCardLookup', () => {
   it('lets the last card of a name win byName', () => {
     const { byName } = buildCardLookup([card('1', 5, 'Ariel', { color: 'Ruby' }), card('2', 9, 'Ariel', { color: 'Amber' })])
     expect(byName.Ariel.color).toBe('Amber')
-  })
-})
-
-describe('mergeLogs', () => {
-  const l = (...ns) => ns.map(n => ({ type: 'E', n }))
-
-  it('returns the other side when one is empty', () => {
-    expect(mergeLogs([], l(1, 2))).toEqual(l(1, 2))
-    expect(mergeLogs(l(1, 2), [])).toEqual(l(1, 2))
-  })
-
-  it('appends only what follows the overlap with the accumulated tail', () => {
-    expect(mergeLogs(l(1, 2, 3, 4), l(3, 4, 5, 6))).toEqual(l(1, 2, 3, 4, 5, 6))
-  })
-
-  it('adds nothing when the new window is already the tail', () => {
-    expect(mergeLogs(l(1, 2, 3), l(2, 3))).toEqual(l(1, 2, 3))
-    expect(mergeLogs(l(1, 2, 3), l(1, 2, 3))).toEqual(l(1, 2, 3))
-  })
-
-  it('concatenates when nothing overlaps', () => {
-    expect(mergeLogs(l(1, 2), l(5, 6))).toEqual(l(1, 2, 5, 6))
-  })
-
-  it('takes the longest overlap when entries repeat', () => {
-    expect(mergeLogs(l(1, 7, 7), l(7, 7, 8))).toEqual(l(1, 7, 7, 8))
   })
 })
 

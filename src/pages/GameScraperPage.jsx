@@ -1,9 +1,7 @@
-import { useState, useEffect, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { buildCardLookup, mergeLogs, parseLiveGame } from '../lib/liveGame'
-import { saveGame } from '../lib/scoutedGames'
+import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import { buildCardLookup, parseLiveGame } from '../lib/liveGame'
 import { GameView } from '../components/GameView'
-import { BookmarkletPanel } from '../components/gameScraper/BookmarkletPanel'
 import { RawPayloadInspector } from '../components/gameScraper/RawPayloadInspector'
 import { PageHeader } from '../components/ui/PageHeader'
 
@@ -36,7 +34,6 @@ function ExtensionPanel({ active }) {
 }
 
 export function GameScraperPage() {
-  const [searchParams, setSearchParams] = useSearchParams()
   const [activeUuid, setActiveUuid] = useState(null)
   const [activeGames, setActiveGames] = useState({}) // uuid → { game, uuid, timestamp }
   const [rawGame, setRawGame] = useState(null)
@@ -44,16 +41,6 @@ export function GameScraperPage() {
   const [lastUpdated, setLastUpdated] = useState(null)
   const [cardLookup, setCardLookup] = useState({ byId: {}, byName: {} })
   const [extensionActive, setExtensionActive] = useState(false)
-  const bookmarkletLogsRef = useRef({}) // uuid → accumulated logs (legacy bookmarklet protocol)
-
-  useEffect(() => {
-    const paramUuid = searchParams.get('uuid')
-    if (paramUuid) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setActiveUuid(paramUuid)
-      setSearchParams({}, { replace: true })
-    }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     loadCardData().then(lookup => setCardLookup(lookup))
@@ -68,7 +55,7 @@ export function GameScraperPage() {
 
   useEffect(() => {
     const handler = (event) => {
-      // Extension: full active-games map (new protocol)
+      // The extension's bridge posts the full active-games map
       if (event.data?.type === 'lorcana_active_games' && event.data?.games) {
         const games = event.data.games
         setExtensionActive(true)
@@ -81,28 +68,10 @@ export function GameScraperPage() {
           return pick
         })
       }
-      // Bookmarklet: one update of the game `uuid`
-      if (event.data?.type === 'lorcana_game_data' && event.data?.game && event.data?.uuid) {
-        const incomingUuid = event.data.uuid
-        setExtensionActive(true)
-        const prevLogs = bookmarkletLogsRef.current[incomingUuid] ?? []
-        const mergedLogs = mergeLogs(prevLogs, event.data.game.logs ?? [])
-        bookmarkletLogsRef.current[incomingUuid] = mergedLogs
-        const mergedGame = { ...event.data.game, logs: mergedLogs }
-        setActiveGames(prev => ({
-          ...prev,
-          [incomingUuid]: { game: mergedGame, uuid: incomingUuid, timestamp: Date.now() },
-        }))
-        setActiveUuid(incomingUuid)
-        setLastUpdated(new Date())
-        const parsed = parseLiveGame(mergedGame, cardLookup)
-        saveGame(incomingUuid, parsed).catch(e => console.error('Failed to save game:', e))
-      }
     }
     window.addEventListener('message', handler)
-    if (window.opener) window.opener.postMessage({ type: 'lorcana_ready' }, '*')
     return () => window.removeEventListener('message', handler)
-  }, [cardLookup])
+  }, [])
 
   // When the selected UUID or games map changes, update displayed game
   useEffect(() => {
@@ -123,7 +92,6 @@ export function GameScraperPage() {
       <PageHeader title="Game Scraper" description="Open a duels.ink spectate tab to view live game state." />
 
       <ExtensionPanel active={extensionActive} />
-      <BookmarkletPanel uuid={activeUuid} />
 
       {gameList.length > 1 && (
         <div className="flex gap-2 my-4 flex-wrap">

@@ -205,7 +205,7 @@ export async function handlePlayer(req: VercelRequest, res: VercelResponse) {
 }
 
 // ponytail: supabase-js caps a request at 1,000 rows; page with .range() once
-// established players near that (647 in Dec 2026).
+// established players near that (907 in Dec 2026).
 const RATINGS_LIMIT = 1000
 
 // The leaderboard: every established player, each with the change from their

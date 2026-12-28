@@ -6,11 +6,13 @@
 export const INITIAL_RATING = 1500
 export const INITIAL_RD = 350
 // A player is ranked once their deviation is at or under this.
-export const ESTABLISHED_RD = 100
+export const ESTABLISHED_RD = 75
 
 const Q = Math.LN10 / 400
-// Per-day RD growth: a well-known player (RD 60) is back to 350 after a year away.
-const C = Math.sqrt((INITIAL_RD ** 2 - 60 ** 2) / 365)
+// Per-day RD growth: a well-known player (RD 60) is back to 350 after eight
+// years away. At one year the latest event swung ratings too far and predicted
+// winners worse; anything from four years up predicted about equally well.
+const C = Math.sqrt((INITIAL_RD ** 2 - 60 ** 2) / (8 * 365))
 const DAY_MS = 86_400_000
 
 export interface Rating {
@@ -53,9 +55,9 @@ export function expectedScore(player: Rating, opponent: Rating): number {
   return 1 / (1 + 10 ** ((-g(opponent.rd) * (player.rating - opponent.rating)) / 400))
 }
 
-// How much of the edge Glicko predicts shows up in results. Measured on 8,921
-// rated matches at five majors (Sep to Nov 2026): 0.63, 0.53 to 0.77 per event;
-// favourites Glicko gave 72% won about 65%.
+// How much of the edge Glicko predicts shows up in results. Measured on 12,221
+// rated matches at seven majors (Sep to Dec 2026): 0.67, 0.63 to 0.79 per event;
+// 0.61 over the whole archive. Favourites Glicko gave 72% won about 65%.
 const EDGE_REALIZED = 0.6
 
 // The score one player should get against another, both ratings uncertain.

@@ -16,8 +16,9 @@ describe('glicko', () => {
 
   it('inflates RD with time away, capped at 350', () => {
     expect(inflate({ rating: 1600, rd: 60 }, 0)).toEqual({ rating: 1600, rd: 60 })
-    expect(inflate({ rating: 1600, rd: 60 }, 365).rd).toBeCloseTo(350, 6)
-    expect(inflate({ rating: 1600, rd: 60 }, 2000).rd).toBe(350)
+    expect(inflate({ rating: 1600, rd: 60 }, 365).rd).toBeCloseTo(165.47, 2)
+    expect(inflate({ rating: 1600, rd: 60 }, 5 * 365).rd).toBeCloseTo(350, 6)
+    expect(inflate({ rating: 1600, rd: 60 }, 5000).rd).toBe(350)
     expect(inflate({ rating: 1600, rd: 60 }, 30).rd).toBeGreaterThan(60)
   })
 

@@ -64,8 +64,8 @@ export function ResultsRatingsPage() {
       </div>
 
       <p className="text-sm text-gray-500 my-6 max-w-3xl">
-        Glicko rating over imported majors and side events; a player is ranked once their rating deviation is 100 or
-        under, which takes about two events.
+        Glicko rating over imported majors and side events; a player is ranked once their rating deviation is 80 or
+        under, which takes at least 25 matches or so.
       </p>
 
       <Card className="p-4">
@@ -103,7 +103,7 @@ export function ResultsRatingsPage() {
               <tbody>
                 {shown.map((p) => (
                   <tr key={p.playerId} className="border-b border-gray-100">
-                    <td className="py-2 pr-4 text-right tabular-nums text-gray-500" title={p.rank == null ? 'Provisional: rating deviation above 100' : undefined}>
+                    <td className="py-2 pr-4 text-right tabular-nums text-gray-500" title={p.rank == null ? 'Provisional: rating deviation above 80' : undefined}>
                       {p.rank ?? '–'}
                     </td>
                     <td className="py-2 pr-4 wrap-anywhere">

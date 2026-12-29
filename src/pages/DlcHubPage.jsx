@@ -142,7 +142,12 @@ function StandingsTable({ eventId, rows, inksById, structure, matches, search, o
                       </div>
                       <div className="text-xs text-gray-400">{e.player.best_identifier}</div>
                     </td>
-                    <td className="px-4 py-2"><InkIcons colors={inksById.get(id) ?? []} size={18} /></td>
+                    <td className="px-4 py-2">
+                      <div className="flex items-center gap-2 whitespace-nowrap">
+                        <InkIcons colors={inksById.get(id) ?? []} size={18} />
+                        {deckIds.has(id) && <span className="text-xs text-forge-ink hover:underline">{open === id ? '▾' : '▸'} Decklist</span>}
+                      </div>
+                    </td>
                     <td className="px-4 py-2 font-mono text-gray-700 whitespace-nowrap">{e.match_record}</td>
                     <td className="px-4 py-2 text-right font-mono text-gray-700">{e.match_points}</td>
                     <td className="px-4 py-2 text-right font-mono text-gray-500 whitespace-nowrap">{e.rank == null ? '—' : formatTiebreakers(e, tiebreakers).ordered.map((t) => t.value).join(' / ')}</td>
@@ -150,8 +155,8 @@ function StandingsTable({ eventId, rows, inksById, structure, matches, search, o
                   {open === id && (
                     <tr className="bg-gray-50">
                       <td colSpan={7} className="px-4 py-4 space-y-3">
-                        <PlayerMatchHistory player={e} allMatches={matches} matchesLoading={false} structure={structure} />
                         {deckIds.has(id) && <PlayerDeck deckId={deckIds.get(id)} cardIndex={cardIndex} />}
+                        <PlayerMatchHistory player={e} allMatches={matches} matchesLoading={false} structure={structure} />
                         <Link to={`/results/players/${id}`} className="inline-block text-sm text-forge-ink hover:underline">Tournament history ↗</Link>
                       </td>
                     </tr>
@@ -324,7 +329,8 @@ export function DlcHubPage() {
                 search={search} onSearchChange={(v) => setParam('q', v, '')} inks={inkFilter} onInksChange={(v) => setParam('ink', v.join(','), '')} />
             : loadingDecks)}
           {tab === 'bestof' && event?.bestOf && (!rows.length ? <p className="text-sm text-gray-500">Best Of shows once round 1 is reported.</p>
-            : inksById.size ? <BestOfTab standings={rows} inksById={inksById} allMatches={live.matches} structure={live.structure} standingsLabel={champion || live.structure.finished ? 'Final standings' : 'Live standings'} />
+            : inksById.size ? <BestOfTab standings={rows} inksById={inksById} allMatches={live.matches} structure={live.structure} standingsLabel={champion || live.structure.finished ? 'Final standings' : 'Live standings'}
+              deckOf={(id) => deckIds.has(id) && <PlayerDeck deckId={deckIds.get(id)} cardIndex={cardIndex} />} />
               : noInks)}
           {tab === 'teams' && (
             <TeamsTab standings={players} topCut={live.structure.topCutSize} where={`in ${label}`}

@@ -292,7 +292,9 @@ export function InkMatrixTab({ allMatches, structure, standings }) {
 
 // "Best of" promo tracker: the best-ranked player on each of the 15 ink pairs
 // when the pair went out (bestOfRows()), so RPH's tiebreakers settle ties.
-export function BestOfTab({ standings, inksById, allMatches, structure, standingsLabel }) {
+// `deckOf(playerId)` gives a player's decklist element, or null when they have
+// no public list; with it each leader and tied player gets a Decklist toggle.
+export function BestOfTab({ standings, inksById, allMatches, structure, standingsLabel, deckOf }) {
   const rows = useMemo(
     () => bestOfRows({ standings, inksById, matches: allMatches, eliminationPhaseNames: structure.eliminationPhaseNames }),
     [standings, inksById, allMatches, structure],
@@ -303,6 +305,15 @@ export function BestOfTab({ standings, inksById, allMatches, structure, standing
     if (!next.delete(key)) next.add(key)
     return next
   })
+  const deckKey = (e) => `deck:${e.player.id}`
+  const deckToggle = (e) => deckOf?.(String(e.player.id)) && (
+    <button type="button" onClick={() => toggle(deckKey(e))} aria-expanded={open.has(deckKey(e))} className="ml-2 text-xs font-normal text-forge-ink hover:underline">
+      {open.has(deckKey(e)) ? '▾' : '▸'} Decklist
+    </button>
+  )
+  const deckRow = (e) => open.has(deckKey(e)) && (
+    <tr className="bg-gray-50"><td colSpan={5} className="px-4 py-4">{deckOf(String(e.player.id))}</td></tr>
+  )
   return (
     <div className="space-y-2">
       <div className="border border-gray-200 rounded-lg overflow-hidden">
@@ -326,6 +337,7 @@ export function BestOfTab({ standings, inksById, allMatches, structure, standing
                     </td>
                     <td className={`px-4 py-2.5 ${r.entry ? 'font-medium text-gray-900' : 'text-gray-400'}`}>
                       {r.entry ? r.entry.user_event_status.best_identifier : 'No player yet'}
+                      {r.entry && deckToggle(r.entry)}
                       {r.tied.length > 0 && (
                         <button
                           type="button"
@@ -341,14 +353,18 @@ export function BestOfTab({ standings, inksById, allMatches, structure, standing
                     <td className="px-4 py-2.5 text-right font-mono text-gray-700">{r.entry ? ordinal(r.entry.rank) : '—'}</td>
                     <td className="px-4 py-2.5 text-right font-mono font-semibold text-gray-900">{r.entry?.match_record ?? '—'}</td>
                   </tr>
+                  {r.entry && deckRow(r.entry)}
                   {open.has(r.key) && r.tied.map((e) => (
-                    <tr key={e.player.id} className="bg-gray-50 text-gray-600">
-                      <td />
-                      <td className="px-4 py-1.5 pl-8">{e.user_event_status.best_identifier}</td>
-                      <td />
-                      <td className="px-4 py-1.5 text-right font-mono">{ordinal(e.rank)}</td>
-                      <td className="px-4 py-1.5 text-right font-mono">{e.match_record}</td>
-                    </tr>
+                    <Fragment key={e.player.id}>
+                      <tr className="bg-gray-50 text-gray-600">
+                        <td />
+                        <td className="px-4 py-1.5 pl-8">{e.user_event_status.best_identifier}{deckToggle(e)}</td>
+                        <td />
+                        <td className="px-4 py-1.5 text-right font-mono">{ordinal(e.rank)}</td>
+                        <td className="px-4 py-1.5 text-right font-mono">{e.match_record}</td>
+                      </tr>
+                      {deckRow(e)}
+                    </Fragment>
                   ))}
                 </Fragment>
               ))}

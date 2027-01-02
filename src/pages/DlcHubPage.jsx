@@ -9,6 +9,7 @@ import { InkToggles } from '../components/InkToggles'
 import { FavoriteStar, QualBadges, DqBadge } from '../components/PlayerTags'
 import { CutForecast } from '../components/CutOutlook'
 import { MyStanding } from '../components/MyStanding'
+import { FieldStrength } from '../components/tournamentLookup/FieldStrength'
 import { PlayerMatchHistory } from '../components/PlayerMatchHistory'
 import { TrackedActivity } from '../components/TrackedActivity'
 import { MatchesTab } from '../components/MatchesTab'
@@ -284,6 +285,7 @@ export function DlcHubPage() {
           score={champion.score} opponent={names.get(champion.loserId)} decks={[{ label: 'Deck', inks: inksById.get(champion.winnerId) ?? [] }]}
           shareUrl="inkbornforge.com/dlc" shareFilename={`${CURRENT_DLC.name}-${label}-champion.png`.toLowerCase().replace(/ /g, '-')} />
       )}
+      {live && <FieldStrength entries={players} eventId={eventId} eventDate={eventDate} />}
       <TrackedActivity key={eventId} allMatches={live?.matches} favorites={favorites} team={NO_TEAM} />
       {live && (
         <MyStanding standings={players} matches={live.matches} structure={live.structure}

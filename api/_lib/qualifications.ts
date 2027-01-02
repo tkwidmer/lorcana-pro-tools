@@ -138,6 +138,27 @@ export interface Qualification {
   worlds: boolean
 }
 
+export interface Championship {
+  eventId: string // Play Hub event id
+  region: string // whose championship it was
+  year: number
+}
+
+// Championships on a template of their own kind: Asia's main event ran on a
+// generic one, Brazil's on the Challenge one.
+const OTHER_CHAMPIONSHIPS: Record<string, string> = { '903021': 'Asia', '943122': 'Brazil' }
+
+// The region's championship an archived event was, or null. RPH's
+// championship template also carries some CCQs (DLC London's, Tampa's). A
+// championship closes its season, so its year is the calendar year it is
+// played in (the 2026 ones ran August and September 2026).
+export function championshipOf(e: ArchiveEvent): Championship | null {
+  const named = OTHER_CHAMPIONSHIPS[e.rph_event_id]
+  const own = e.event_tier === 'challenge_championship' && !CCQ_NAME.test(e.event_name) && !/qualifier/i.test(e.event_name)
+  const region = named ?? (own ? regionOf(e.timezone) : null)
+  return region ? { eventId: e.rph_event_id, region, year: Number(e.event_date.slice(0, 4)) } : null
+}
+
 // The invites one event's final standings earned, best rank first.
 export function qualificationsOf(q: Qualifier, standings: FinalStanding[]): Qualification[] {
   const line = q.ties ? standings.find((s) => s.rank === q.top)?.match_points : undefined

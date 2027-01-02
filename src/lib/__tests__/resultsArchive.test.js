@@ -235,4 +235,22 @@ describe('qualificationGroups', () => {
     ])
     expect(qualificationsByPlayer(off).size).toBe(0)
   })
+
+  it('merges the championships a player played and is invited to into one badge per region', async () => {
+    const { championshipBadges } = await import('../resultsArchive')
+    const played = [{ eventId: '924487', region: 'Europe', year: 2026 }, { eventId: '886104', region: 'North America', year: 2026 }]
+    const invites = [
+      { region: 'Europe', year: 2027 }, { region: 'Europe', year: 2027 }, // two events, one invite
+      { region: 'Europe', year: 2026 }, // invited and played: played
+      { region: null, year: 2027, worlds: true }, // Worlds only
+      { region: 'Asia', year: 2027 },
+    ]
+    expect(championshipBadges(played, invites)).toEqual([
+      { region: 'Europe', years: [{ year: 2026, played: true }, { year: 2027, played: false }] },
+      { region: 'North America', years: [{ year: 2026, played: true }] },
+      { region: 'Asia', years: [{ year: 2027, played: false }] },
+    ])
+    // At the European Championship itself everyone played it: no badge for it.
+    expect(championshipBadges(played, [], '924487').map((b) => b.region)).toEqual(['North America'])
+  })
 })

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { lookupRows, playerCutResult, pointsAsRecord, formatTime, formatAgo } from '../tournamentLookup'
+import { lookupRows, playerCutResult, pointsAsRecord, formatTime, formatAgo, fieldStrength } from '../tournamentLookup'
 
 const rel = (id) => ({ player: { id }, user_event_status: { best_identifier: `P${id}` } })
 const match = (winner, loser, round, over = {}) => ({
@@ -117,5 +117,24 @@ describe('formatAgo', () => {
   })
   it('never goes negative for a time ahead of the clock', () => {
     expect(formatAgo(now + 5_000, now)).toBe('just now')
+  })
+})
+
+describe('fieldStrength', () => {
+  const ratings = new Map([['1', { rating: 1700, rd: 60 }], ['2', { rating: 1500, rd: 200 }]])
+  const played = new Map([['1', [{ eventId: '900' }]], ['3', [{ eventId: '900' }, { eventId: '901' }]]])
+
+  it('averages the rated players and counts championship and Worlds players', () => {
+    expect(fieldStrength([1, 2, 3, 4], ratings, played, new Set(['3']))).toEqual({
+      players: 4, rated: 2, averageRating: 1600, championships: 2, worlds: 1,
+    })
+  })
+
+  it('leaves out the championship being looked at', () => {
+    expect(fieldStrength([1, 3], ratings, played, new Set(), '900').championships).toBe(1)
+  })
+
+  it('has no average when nobody is rated', () => {
+    expect(fieldStrength([4], ratings, played, new Set())).toMatchObject({ rated: 0, averageRating: null })
   })
 })

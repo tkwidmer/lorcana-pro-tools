@@ -6,6 +6,7 @@ const events = [
   { rph_event_id: '10', event_name: 'DLC Test: Main Event 1', event_date: '2026-11-13', event_tier: 'challenge', starting_player_count: 900, timezone: 'Europe/London' },
   { rph_event_id: '20', event_name: 'Test Store CCQ', event_date: '2026-11-20', event_tier: null, starting_player_count: 100, timezone: 'America/New_York' },
   { rph_event_id: '30', event_name: 'Friday Weekly Play', event_date: '2026-11-21', event_tier: null, starting_player_count: 100, timezone: 'America/New_York' },
+  { rph_event_id: '40', event_name: 'European Championship', event_date: '2026-09-12', event_tier: 'challenge_championship', starting_player_count: 200, timezone: 'Europe/Paris' },
   { rph_event_id: '1259658', event_name: 'Challenge Championship Qualifiers', event_date: '2026-12-19', event_tier: null, starting_player_count: 48, timezone: 'Asia/Taipei' },
 ]
 const standing = (eventId: string, id: number, rank: number, match_points: number) => ({
@@ -17,12 +18,14 @@ const through = vi.fn(async (ids: string[], rank: number) => [
   standing('1259658', 7, 1, 18),
 ].filter((s) => ids.includes(s.event.rph_event_id) && s.rank <= rank))
 const levelWith = vi.fn(async (eventId: string) => [standing(eventId, 500, 33, 33)])
+const eventPlayers = vi.fn(async (ids: string[]) => ids.flatMap((id) => [{ rph_player_id: '1', event: { rph_event_id: id } }, { rph_player_id: '9', event: { rph_event_id: id } }]))
 
 vi.mock('../tournamentHistorySupabase.js', async (original) => ({
   ...(await original<object>()),
   listEventsSince: async () => events,
   listStandingsThrough: through,
   listStandingsLevelWith: levelWith,
+  listEventPlayers: eventPlayers,
 }))
 
 describe('qualifications endpoint', () => {
@@ -45,5 +48,12 @@ describe('qualifications endpoint', () => {
     const offArchive = out.json.qualifications.filter((q: any) => q.eventId === null).map((q: any) => q.event)
     expect(offArchive).toEqual(['DLC Kobe', 'DLC Nanjing', 'CCQ Reino de Magos México', 'CCQ Empire Games Seville', 'CCQ RNG Games Paisley'])
     expect(out.json.qualifications.every((q: any) => !('until' in q))).toBe(true)
+    // Everyone in a championship the archive holds played it; it invites nobody.
+    expect(eventPlayers.mock.calls).toEqual([[['40']]])
+    expect(by('40')).toEqual([])
+    expect(out.json.played).toEqual([
+      { playerId: '1', eventId: '40', region: 'Europe', year: 2026 },
+      { playerId: '9', eventId: '40', region: 'Europe', year: 2026 },
+    ])
   })
 })

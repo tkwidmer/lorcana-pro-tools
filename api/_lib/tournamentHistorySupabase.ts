@@ -127,6 +127,14 @@ export async function listStandingsThrough(rphEventIds: string[], rank: number) 
   )
 }
 
+// Every player of the given events, as { rph_player_id, event: { rph_event_id } }.
+export async function listEventPlayers(rphEventIds: string[]) {
+  const supabase = getSupabaseServiceClient()
+  return fetchAllRanges<{ rph_player_id: string; event: { rph_event_id: string } }>(() =>
+    supabase.from('tournament_history_standings').select('rph_player_id, event:tournament_history_events!inner(rph_event_id)').in('event.rph_event_id', rphEventIds).order('id')
+  )
+}
+
 // One event's standings below `rank` that are level on `matchPoints` or better.
 export async function listStandingsLevelWith(rphEventId: string, rank: number, matchPoints: number) {
   const supabase = getSupabaseServiceClient()

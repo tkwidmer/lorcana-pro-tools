@@ -23,6 +23,7 @@ import { finalResult, withTopCut } from '../lib/bracket'
 import { ChampionBanner } from '../components/ChampionBanner'
 import { CutForecast } from '../components/CutOutlook'
 import { MyStanding } from '../components/MyStanding'
+import { FieldStrength } from '../components/tournamentLookup/FieldStrength'
 import { ProjectedBracket } from '../components/ProjectedBracket'
 import { TeamsTab } from '../components/TeamsTab'
 import { DecklistsTab, TopCardsTab, GroupBySwitch } from '../components/DeckTabs'
@@ -176,6 +177,7 @@ export function WorldsHubPage() {
           decks={WORLDS_FORMATS.map((f) => ({ label: f.label, inks: decks.byFormat[f.key].get(champion.winnerId)?.inks ?? [] }))}
           shareUrl="inkbornforge.com/worlds" shareFilename="worlds-2026-champion.png" />
       )}
+      {live && <FieldStrength entries={rows} eventId={WORLDS_EVENT_ID} eventDate={live.structure.eventDate} />}
       {live && (
         <MyStanding standings={rows} matches={live.matches} structure={{ ...live.structure, topCutSize: WORLDS_TOP_CUT }}
           onOpen={(me) => setParams({ player: String(me.player.id) }, { replace: true })} />

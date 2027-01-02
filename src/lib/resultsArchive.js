@@ -230,6 +230,28 @@ export function qualificationsByPlayer(list) {
   return byPlayer
 }
 
+// The championship badges of one player, a region each in the order first
+// seen: [{ region, years: [{ year, played }] }], years ascending. `played` are
+// the championships they played ({ eventId, region, year }), `invites` the
+// ones they are invited to (a Worlds-only invite has no region); a year both
+// played and invited reads as played. The championship being looked at
+// (`eventId`) is left out: everyone there played it.
+export function championshipBadges(played, invites, eventId) {
+  const byRegion = new Map()
+  const add = (region, year, wasPlayed) => {
+    if (!region) return
+    if (!byRegion.has(region)) byRegion.set(region, new Map())
+    const years = byRegion.get(region)
+    years.set(year, wasPlayed || Boolean(years.get(year)))
+  }
+  for (const p of played) if (String(p.eventId) !== String(eventId)) add(p.region, p.year, true)
+  for (const q of invites) add(q.region, q.year, false)
+  return [...byRegion].map(([region, years]) => ({
+    region,
+    years: [...years].sort((a, b) => a[0] - b[0]).map(([year, wasPlayed]) => ({ year, played: wasPlayed })),
+  }))
+}
+
 // A list of invites as what they are for: [{ key, title, year, code, players }],
 // Worlds first, then each region's championship in the list's order. A player
 // shows once per group, under their latest name, with every event that earned

@@ -25,6 +25,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { InkMetaTab, InkMatrixTab, BestOfTab, ConversionTab } from '../components/InkPairStats'
 import { EventPicker } from '../components/tournamentLookup/EventPicker'
 import { EventInfoStrip, EventDetailsCard } from '../components/tournamentLookup/EventSummary'
+import { FieldStrength } from '../components/tournamentLookup/FieldStrength'
 import { LookupTabs } from '../components/tournamentLookup/LookupTabs'
 import { RosterPanel, RosterTable, StandingsPanel } from '../components/tournamentLookup/PlayersTable'
 import { TeamsPanel } from '../components/tournamentLookup/TeamsPanel'
@@ -387,6 +388,7 @@ export function TournamentLookupPage() {
 
       {structure && <EventInfoStrip structure={structure} playerCount={(allStandings ?? roster)?.length ?? null} liveStatus={liveStatus} lastLiveUpdateAt={lastLiveUpdateAt} />}
       {structure && <EventDetailsCard structure={structure} />}
+      {structure && !player && <FieldStrength entries={rosterOrStandings} eventId={currentEventId} eventDate={structure.eventDate} />}
 
       {!player && <MyStanding standings={rows ?? allStandings} matches={allMatches} structure={structure} onOpen={allStandings ? selectPlayer : undefined} />}
       {!player && <CutForecast standings={rows ?? allStandings} matches={allMatches} structure={structure} />}

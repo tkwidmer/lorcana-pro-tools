@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { WORLDS_2026_PLAYER_IDS, WORLDS_EVENT_ID } from '../lib/worldsHub'
 import { useDisqualifiedPlayers } from '../hooks/useDisqualifiedPlayers'
 import { useQualifications } from '../hooks/useQualifications'
-import { championshipRegion } from '../lib/resultsArchive'
+import { championshipBadges, championshipRegion } from '../lib/resultsArchive'
 
 // The favorite toggle and the team-member mark, used by TournamentLookupPage
 // (Standings/Matches/Roster/Favorites/Team tabs) and EliminationBracket —
@@ -93,20 +93,23 @@ export function DqBadge({ playerId, eventId, className = '' }) {
   )
 }
 
-// A player's invites, wherever they show up: one gold Worlds badge listing the
-// years ("Worlds 26, 27": played Worlds 2026, invited to Worlds 2027) and one
-// dark badge per championship invite ("EU 27"). Worlds 26 is left off at
-// Worlds 2026 itself, where everyone is one.
+// A player's invites and championships, wherever they show up: one gold Worlds
+// badge listing the years ("Worlds 26, 27": played Worlds 2026, invited to
+// Worlds 2027) and one dark badge per region's championship ("EU 26, 27":
+// played the 2026 European Championship, invited to 2027's). Worlds 26 is left
+// off at Worlds 2026 itself, and a championship at its own event, where
+// everyone has one.
 const TAG = 'shrink-0 rounded-sm px-1 text-xs font-bold uppercase leading-4 tracking-wide'
 export function QualBadges({ playerId, eventId, className = '' }) {
-  const invites = useQualifications()?.byPlayer.get(String(playerId)) ?? []
+  const data = useQualifications()
+  const invites = data?.byPlayer.get(String(playerId)) ?? []
   const played26 = WORLDS_2026_PLAYER_IDS.has(String(playerId))
   const worlds = [...new Set([
     ...(played26 && String(eventId) !== WORLDS_EVENT_ID ? [2026] : []),
     ...invites.filter((q) => q.worlds).map((q) => q.year),
   ])].sort()
   const worldsTitle = worlds.map((y) => (y === 2026 && played26 ? 'Played Worlds 2026' : `Qualified for Worlds ${y}`)).join(' · ')
-  const championships = [...new Map(invites.map((q) => [`${q.region}-${q.year}`, q])).values()]
+  const championships = championshipBadges(data?.playedByPlayer.get(String(playerId)) ?? [], invites, eventId)
   return (
     <>
       {worlds.length > 0 && (
@@ -114,11 +117,12 @@ export function QualBadges({ playerId, eventId, className = '' }) {
           Worlds {worlds.map((y) => y % 100).join(', ')}
         </span>
       )}
-      {championships.map((q) => {
-        const { code, championship } = championshipRegion(q.region)
+      {championships.map(({ region, years }) => {
+        const { code, championship } = championshipRegion(region)
+        const title = years.map((y) => `${y.played ? 'Played' : 'Qualified for'} the ${y.year} ${championship}`).join(' · ')
         return (
-          <span key={`${q.region}-${q.year}`} title={`Qualified for the ${q.year} ${championship}`} className={`${TAG} bg-gray-900 text-white ${className}`}>
-            {code} {q.year % 100}
+          <span key={region} title={title} className={`${TAG} bg-gray-900 text-white ${className}`}>
+            {code} {years.map((y) => y.year % 100).join(', ')}
           </span>
         )
       })}

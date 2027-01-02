@@ -50,3 +50,21 @@ export function formatAgo(at, now = Date.now()) {
   const seconds = Math.max(0, Math.floor((now - at) / 1000))
   return seconds < 5 ? 'just now' : seconds < 60 ? `${seconds}s ago` : `${Math.floor(seconds / 60)}m ago`
 }
+
+// How strong a field is, from the archive: the players with a rating going
+// into the event and their average (null when none has one), and how many
+// have played a championship or a Worlds before this event. `ratings` is the
+// Map of fetchRatingsBefore, `playedByPlayer` useQualifications' (each
+// championship as { eventId }), `worldsIds` a Set of player ids.
+export function fieldStrength(playerIds, ratings, playedByPlayer, worldsIds, eventId) {
+  const ids = playerIds.map(String)
+  const rated = ids.map((id) => ratings.get(id)).filter(Boolean)
+  const before = (id) => playedByPlayer.get(id)?.some((c) => String(c.eventId) !== String(eventId))
+  return {
+    players: ids.length,
+    rated: rated.length,
+    averageRating: rated.length ? rated.reduce((sum, r) => sum + r.rating, 0) / rated.length : null,
+    championships: ids.filter(before).length,
+    worlds: ids.filter((id) => worldsIds.has(id)).length,
+  }
+}

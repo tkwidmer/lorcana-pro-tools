@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { qualificationsOf, qualifierOf, regionOf } from '../qualifications'
+import { championshipOf, qualificationsOf, qualifierOf, regionOf } from '../qualifications'
 
 const row = (id: number, rank: number, match_points: number, disqualified = false) => ({
   rph_player_id: String(id), player_name: `P${id}`, rank, match_points, disqualified,
@@ -139,6 +139,18 @@ describe('qualifierOf', () => {
     expect(qualifierOf({ ...dlc, event_name: 'Disney Lorcana Challenge: Melbourne', timezone: 'Australia/Melbourne' })).toBeNull()
     expect(qualifierOf({ ...dlc, event_name: 'Disney Lorcana Challenge: São Paulo', timezone: 'America/Sao_Paulo' })).toBeNull()
     expect(qualifierOf({ ...dlc, event_name: 'Disney Lorcana Challenge: Turin', timezone: 'Europe/Rome' })).toMatchObject({ region: 'Europe', top: 32, ties: true, worlds: true })
+  })
+})
+
+describe('championshipOf', () => {
+  it('finds the archive\'s championships, and not the CCQs on their template', () => {
+    const got = ARCHIVE.map(event).map(championshipOf).filter((c) => c !== null)
+    expect(got).toEqual([
+      { eventId: '886104', region: 'North America', year: 2026 },
+      { eventId: '903021', region: 'Asia', year: 2026 },
+      { eventId: '924487', region: 'Europe', year: 2026 },
+      { eventId: '943122', region: 'Brazil', year: 2026 },
+    ])
   })
 })
 

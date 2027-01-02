@@ -20,7 +20,7 @@ vi.mock('../requireAdmin.js', () => ({
 }))
 vi.mock('@vercel/functions', () => ({ dangerouslyDeleteByTag: (...a: any[]) => db.fns.purge(...a) }))
 vi.mock('../tournamentHistorySupabase.js', () =>
-  mocked(['getPlayerHistory', 'getHeadToHead', 'searchPlayers', 'listRecentImports', 'getAllImportedEventIds', 'getPairingBadges', 'listEvents', 'getWinners', 'getEventByRphId', 'getEventStandings', 'getEventMatches', 'getEventAllMatches', 'getEventPlayerMatches', 'getPlayerMatches', 'listDisqualifications', 'listEventsSince', 'listStandingsThrough', 'listStandingsLevelWith', 'getMajorParents'])
+  mocked(['getPlayerHistory', 'getHeadToHead', 'searchPlayers', 'listRecentImports', 'getAllImportedEventIds', 'getPairingBadges', 'listEvents', 'getWinners', 'getEventByRphId', 'getEventStandings', 'getEventMatches', 'getEventAllMatches', 'getEventPlayerMatches', 'getPlayerMatches', 'listDisqualifications', 'listEventsSince', 'listStandingsThrough', 'listStandingsLevelWith', 'listEventPlayers', 'getMajorParents'])
 )
 vi.mock('../tournamentHistoryWrites.js', () =>
   mocked(['upsertEvent', 'upsertStandings', 'upsertMatches', 'setBestOfWinners', 'setBestOfPrizing', 'setStandingDisqualified', 'setStandingInks'])
